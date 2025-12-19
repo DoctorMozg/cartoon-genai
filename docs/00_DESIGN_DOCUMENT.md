@@ -10,7 +10,6 @@ A Python service for automated generation of short-form animated content (50-90 
 
 - Generated visuals (comic-style frames)
 - Character dialogue with speech synthesis
-- Speech bubbles with dynamic placement
 - Simple animation effects (Ken Burns zoom/pan)
 
 **Key Principle:** References (characters, locations, style) are self-contained assets that can be reused across multiple projects/episodes.
@@ -38,25 +37,25 @@ All AI generation handled via cloud APIs for the prototype:
 
 ```
 ┌──────────────┐   ┌─────────────┐   ┌─────────────┐
-│ 1. Group     │ → │  2. Script  │ → │  3. Scenes  │
-│ (Claude+RC)  │   │  (Claude)   │   │ (Recraft)   │
+│ 1. Group     │ → │  2. Script  │ → │  3. Audio   │
+│ (Claude+RC)  │   │  (Claude)   │   │ (ElevenLabs)│
 └──────────────┘   └─────────────┘   └─────────────┘
-        ↓                                   ↓
+                                            ↓
 ┌──────────────┐   ┌─────────────┐   ┌─────────────┐
-│   4. Audio   │ → │ 5. Animate  │ → │ 6. Export   │
-│ (ElevenLabs) │   │  (Runway)   │   │  (FFmpeg)   │
+│   6. Export  │ ← │ 5. Animate  │ ← │  4. Scenes  │
+│   (FFmpeg)   │   │  (Runway)   │   │  (Recraft)  │
 └──────────────┘   └─────────────┘   └─────────────┘
 ```
 
-Each stage is independent, produces artifacts + metadata, and can be run via CLI.
+Audio is generated before scenes so that exact timing is known for animation. Each stage is independent, produces artifacts + metadata, and can be run via CLI. On API failure, the stage fails and user can re-run it.
 
 | Stage | CLI Command | Input | Output |
 |-------|-------------|-------|--------|
 | Group | `cartoon group create` | prompt | group.yaml + images |
 | Script | `cartoon script generate` | group + prompt | script.yaml |
-| Scenes | `cartoon scenes generate` | script | scenes.yaml + images |
 | Audio | `cartoon audio generate` | script | audio.yaml + wav files |
-| Animate | `cartoon animate generate` | scenes | clips.yaml + mp4 clips |
+| Scenes | `cartoon scenes generate` | script | scenes.yaml + images |
+| Animate | `cartoon animate generate` | scenes + audio | clips.yaml + mp4 clips |
 | Export | `cartoon export` | all artifacts | final.mp4 |
 
 ## 5. CLI Interface
@@ -73,13 +72,13 @@ cartoon group show noir_detective
 cartoon script generate --group noir_detective --prompt prompts/episode1.txt
 cartoon script generate --project my_episode  # continue existing
 
+# Audio generation (before scenes - determines timing)
+cartoon audio generate --project my_episode
+cartoon audio generate --project my_episode --scene 2  # regenerate one
+
 # Scene generation
 cartoon scenes generate --project my_episode
 cartoon scenes generate --project my_episode --scene 3  # regenerate one
-
-# Audio generation  
-cartoon audio generate --project my_episode
-cartoon audio generate --project my_episode --scene 2  # regenerate one
 
 # Animation
 cartoon animate generate --project my_episode
@@ -132,10 +131,11 @@ You are an expert screenplay writer for motion comics.
 - Emotional peak at 70% mark
 - Clear resolution or cliffhanger
 
-## Story Principles  
+## Story Principles
 - Show, don't tell
 - Each scene must advance plot or reveal character
-- Dialogue should be punchy, under 5 words per bubble
+- One character speaks per scene (max 5 seconds of dialogue)
+- Dialogue should be punchy, under 10 words
 
 ## Available Characters
 {% for char in group.characters %}
@@ -166,26 +166,45 @@ Each stage produces a YAML manifest + files. Manifests reference files and conta
 
 ```
 /output/my_episode/
+├── project.yaml          # Project settings
 ├── script.yaml           # Stage 2 output
-├── scenes/
-│   ├── scenes.yaml       # Stage 3 manifest
-│   ├── scene_001.png
-│   ├── scene_002.png
-│   └── ...
 ├── audio/
-│   ├── audio.yaml        # Stage 4 manifest  
-│   ├── scene_001.wav
-│   ├── scene_002.wav
+│   ├── audio.yaml        # Stage 3 manifest
+│   ├── scene_001.wav           # mixed audio
+│   ├── scene_001_dialogue.wav  # TTS only
+│   ├── scene_001_sfx.wav       # SFX only
+│   └── ...
+├── scenes/
+│   ├── scenes.yaml       # Stage 4 manifest
+│   ├── scene_001.png
 │   └── ...
 ├── clips/
 │   ├── clips.yaml        # Stage 5 manifest
 │   ├── scene_001.mp4
-│   ├── scene_002.mp4
 │   └── ...
 └── final.mp4             # Stage 6 output
 ```
 
 ### 5.5 Artifact Manifests
+
+**project.yaml:**
+
+```yaml
+name: "my_episode"
+group: "noir_detective"
+created_at: "2025-01-15T10:25:00Z"
+
+output:
+  resolution: [1080, 1920]
+  fps: 30
+  format: "mp4"
+
+audio:
+  sample_rate: 44100
+  channels: 2
+```
+
+Created when project starts, referenced by all stages for consistent settings.
 
 **scenes.yaml:**
 
@@ -197,15 +216,13 @@ source_script: "script.yaml"
 
 scenes:
   - id: 1
-    image: "scene_001.png"
     prompt_used: "young man in trench coat standing on rooftop..."
-    resolution: [1080, 1920]
-    
+
   - id: 2
-    image: "scene_002.png"
-    prompt_used: "..."
-    resolution: [1080, 1920]
+    prompt_used: "detective and femme_fatale facing each other..."
 ```
+
+File naming convention: `scene_{id:03d}.png` (e.g., `scene_001.png`)
 
 **audio.yaml:**
 
@@ -217,24 +234,17 @@ source_script: "script.yaml"
 
 audio:
   - scene_id: 1
-    dialogue_file: "scene_001_dialogue.wav"
-    sfx_file: "scene_001_sfx.wav"
-    mixed_file: "scene_001.wav"
     duration_sec: 4.5
-    audio_prompt: "rain falling on pavement, distant thunder"
-    dialogue:
-      - character: "detective"
-        text: "This city never sleeps..."
-        start_sec: 0.0
-        end_sec: 2.1
-        
+
   - scene_id: 2
-    dialogue_file: "scene_002_dialogue.wav"
-    sfx_file: "scene_002_sfx.wav"
-    mixed_file: "scene_002.wav"
     duration_sec: 3.2
-    audio_prompt: "tense ambient, rain dripping"
 ```
+
+File naming convention:
+
+- Mixed: `scene_{id:03d}.wav`
+- Dialogue: `scene_{id:03d}_dialogue.wav`
+- SFX: `scene_{id:03d}_sfx.wav`
 
 **clips.yaml:**
 
@@ -247,11 +257,11 @@ source_audio: "audio/audio.yaml"
 
 clips:
   - scene_id: 1
-    file: "scene_001.mp4"
     duration_sec: 5.0
-    motion_prompt: "slow zoom in, coat slightly moving in wind"
     runway_job_id: "job_abc123"
 ```
+
+File naming convention: `scene_{id:03d}.mp4`
 
 ## 6. Reference System
 
@@ -276,15 +286,31 @@ Persistent storage organized by **groups** (universe/series):
 
 **Create new reference:**
 
-```
+```text
 User prompt → LLM generates description → Recraft generates image → Save to library
 ```
 
 **Reuse existing:**
 
-```
+```text
 Script generation receives available references → LLM writes script using known characters
 ```
+
+### 6.4 Character Consistency
+
+Maintaining consistent character appearance across scenes:
+
+1. **Reference Image Storage**: Each character has a canonical reference image (`character.png`)
+2. **Style Image Parameter**: Recraft V3 supports `style_image` - pass character reference to influence generation
+3. **Visual Prompt Expansion**: Character IDs in prompts are replaced with full visual descriptions
+4. **Group Style Suffix**: All prompts include the group's `art_direction` for consistent styling
+
+```text
+scene_prompt = f"{expanded_visual_prompt}, {group.style.art_direction}"
+recraft.generate(prompt=scene_prompt, style_image=character.image)
+```
+
+This approach provides reasonable consistency for motion comic style where exact likeness is less critical than overall feel.
 
 ## 7. Key Components
 
@@ -303,16 +329,17 @@ Script generation receives available references → LLM writes script using know
 
 ### 7.3 Scene Generator
 
-- Expands `{character_id}` and `{location_id}` placeholders with visual prompts
+- Expands character/location IDs in visual_prompt with full descriptions from group
 - Appends group style to all prompts
+- Uses character reference images via Recraft V3 `style_image` for consistency
 - Recraft V3 API integration
 
 ### 7.4 Audio Engine
 
-- TTS: Maps characters to ElevenLabs voice IDs
+- TTS: Maps characters to ElevenLabs voice IDs (including narrator)
 - SFX: Generates ambient audio from `audio_prompt` (ElevenLabs Sound Effects)
-- Word-level timestamps for bubble sync
 - Mixes dialogue + SFX per scene
+- Returns actual duration for animation timing
 
 ### 7.5 Animator
 
@@ -323,8 +350,7 @@ Script generation receives available references → LLM writes script using know
 
 ### 7.6 Exporter
 
-- Overlays speech bubbles on video clips (Pillow/CairoSVG)
-- Syncs audio with video using timestamps
+- Syncs audio with video clips
 - Combines clips into timeline
 - Adds transitions between scenes
 - Final encoding (FFmpeg)
@@ -337,6 +363,13 @@ Script generation receives available references → LLM writes script using know
 # library/noir_detective/group.yaml
 id: "noir_detective"
 name: "Noir Detective Series"
+
+backstory:
+  setting: "Los Angeles, California"
+  era: "1947, post-war America"
+  tone: "Cynical, moody, morally ambiguous"
+  premise: "A down-on-his-luck private eye navigates the seedy underbelly of LA."
+
 style:
   art_direction: "dark noir comic, high contrast, dramatic shadows"
   color_palette: "muted blues, deep blacks, yellow accents"
@@ -356,6 +389,9 @@ characters:
     voice_id: "elevenlabs_voice_abc"
     image: "femme_fatale.png"
 
+narrator:
+  voice_id: "elevenlabs_voice_narrator"
+
 locations:
   - id: "city_night"
     name: "Night City"
@@ -372,28 +408,45 @@ group: "noir_detective"
 scenes:
   - id: 1
     location: "city_night"
-    visual_prompt: "{detective} standing on rooftop, {city_night}, dramatic angle"
-    motion_prompt: "slow zoom in, coat slightly moving in wind, city lights flickering"
+    character: "narrator"
+    text: "The city had a way of swallowing people whole."
+    visual_prompt: "city_night skyline, rain, moody atmosphere"
+    motion_prompt: "slow pan across cityscape"
     audio_prompt: "rain falling on pavement, distant thunder, city traffic below"
-    dialogue:
-      - character: "detective"
-        text: "This city never sleeps..."
+    transition: "fade"
 
   - id: 2
     location: "city_night"
-    visual_prompt: "{detective} and {femme_fatale} facing each other, tense mood"
+    character: "detective"
+    text: "This city never sleeps..."
+    visual_prompt: "detective standing on rooftop, city_night, dramatic angle"
+    motion_prompt: "slow zoom in, coat slightly moving in wind, city lights flickering"
+    audio_prompt: "wind howling, distant sirens"
+    transition: "fade"
+
+  - id: 3
+    location: "city_night"
+    character: "femme_fatale"
+    text: "You're in over your head, detective."
+    visual_prompt: "detective and femme_fatale facing each other, tense mood"
     motion_prompt: "subtle camera pan left to right, characters breathing slightly"
     audio_prompt: "tense ambient music, rain dripping, distant police siren"
-    dialogue:
-      - character: "femme_fatale"
-        text: "You're in over your head, detective."
+    transition: "cut"
 ```
+
+**Scene constraints:**
+
+- One voice per scene (character or narrator)
+- Dialogue max 5 seconds (enforced in agent prompt)
+- Character/location IDs in `visual_prompt` are expanded to full descriptions
+- Narrator scenes: voice-over without on-screen speaker
 
 **Prompt types:**
 
-- `visual_prompt` — Scene image generation (Recraft)
+- `visual_prompt` — Scene image generation (Recraft), references expanded
 - `motion_prompt` — Camera/character animation (Runway)
 - `audio_prompt` — Ambient sounds/SFX (ElevenLabs Sound Effects)
+- `transition` — Transition to next scene: `cut`, `fade`, `dissolve`
 
 ## 9. Project Structure
 
@@ -415,27 +468,31 @@ scenes:
 │       └── *.png
 ├── /output                     # Generated projects
 │   └── /my_episode
+│       ├── project.yaml        # Project settings
 │       ├── prompt.txt          # Copy of user prompt
 │       ├── script.yaml         # Stage 2: script
-│       ├── /scenes             # Stage 3: images
-│       │   ├── scenes.yaml
-│       │   └── *.png
-│       ├── /audio              # Stage 4: audio
+│       ├── /audio              # Stage 3: audio
 │       │   ├── audio.yaml
 │       │   └── *.wav
+│       ├── /scenes             # Stage 4: images
+│       │   ├── scenes.yaml
+│       │   └── *.png
 │       ├── /clips              # Stage 5: animated clips
 │       │   ├── clips.yaml
 │       │   └── *.mp4
 │       └── final.mp4           # Stage 6: export
-├── /src
+├── /cartoon_genai              # Main package
 │   ├── cli/                    # CLI commands
 │   ├── agents/                 # PydanticAI agent definitions
-│   ├── group/                  # Group manager
+│   ├── templates/              # Jinja2 templates for prompts
+│   ├── commons/                # Shared utilities and base classes
+│   ├── groups/                 # Group manager
 │   ├── script/                 # Narrative engine
-│   ├── scenes/                 # Scene generator
 │   ├── audio/                  # Audio engine
+│   ├── scenes/                 # Scene generator
 │   ├── animate/                # Animator
-│   └── export/                 # Final export
+│   ├── export/                 # Final export
+│   └── settings.py             # App configuration
 └── config.yaml
 ```
 
@@ -445,7 +502,7 @@ scenes:
 providers:
   llm:
     provider: anthropic
-    model: claude-sonnet-4-20250514
+    model: claude-4-5-opus-20250514
   image:
     provider: recraft
     model: recraftv3
@@ -469,6 +526,7 @@ output:
 ## 11. Requirements
 
 - Python 3.13+
+- UV — Package manager
 - API keys: Anthropic, Recraft, Runway, ElevenLabs
 - FFmpeg installed locally
 
@@ -490,18 +548,22 @@ output:
 | Artifact manifests | Each stage self-contained; easy to inspect/modify |
 | Group-based library | All assets for a universe in one place; portable |
 | References before script | LLM can write for known characters |
+| Audio before scenes | Know exact timing before generating images/animation |
+| One character per scene | Simplifies audio and visual composition |
+| Max 5 sec dialogue | Keeps scenes punchy; fits Runway clip limits |
 | Cloud-only for prototype | Faster dev; no GPU setup; focus on pipeline |
 | Recraft V3 for images | Style references; character consistency; simple API |
-| ElevenLabs for TTS | High quality voices; timestamp support |
+| ElevenLabs for TTS | High quality voices |
 | Runway for animation | Cloud image-to-video; subtle motion; no local GPU |
+| Fail-fast on API errors | User can re-run failed stage; keeps code simple |
 
 ## 13. Next Steps
 
 1. Set up project structure and CLI framework
 2. Implement group manager (`cartoon group`)
 3. Implement script generator (`cartoon script`)
-4. Implement scene generator (`cartoon scenes`)
-5. Implement audio engine (`cartoon audio`)
+4. Implement audio engine (`cartoon audio`)
+5. Implement scene generator (`cartoon scenes`)
 6. Implement animator (`cartoon animate`)
 7. Implement exporter (`cartoon export`)
 8. Add `cartoon run` for full pipeline

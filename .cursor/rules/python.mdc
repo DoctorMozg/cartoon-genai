@@ -1,0 +1,44 @@
+---
+description: Python coding standards for this project
+globs: **/*.py
+---
+
+# Python Coding Standards
+
+## Type Hints
+
+- Always use strict typing with type hints on all function parameters and return values
+- Use `from __future__ import annotations` for forward references
+- Prefer `X | None` over `Optional[X]`
+- Use `list[T]`, `dict[K, V]` instead of `List[T]`, `Dict[K, V]`
+
+## Data Structures
+
+- Never use raw dicts or tuples for data - always use Pydantic models
+- Define models in dedicated `models.py` or `schemas.py` files
+- Use `BaseModel` for data validation and serialization
+
+## Functions
+
+- Keep functions small and focused on a single responsibility
+- Function names should be self-explanatory - no comments needed
+- Extract complex logic into well-named helper functions
+- Prefer early returns over nested conditionals
+
+## Logging
+
+- Never use `print()` - always use Python's `logging` module
+- Get logger via `logging.getLogger(__name__)` at module level
+- Use appropriate log levels: debug, info, warning, error, exception
+- Add logging from the start - every function should have meaningful log statements:
+  - `debug` for detailed flow and variable values
+  - `info` for significant operations (API calls, file writes, stage completions)
+  - `warning` for recoverable issues
+  - `error` for failures that stop the operation
+- Log at function entry/exit for complex operations
+- Include relevant context in log messages (IDs, counts, file paths)
+
+## Imports
+
+- Group imports: stdlib, third-party, local
+- Use absolute imports within the package

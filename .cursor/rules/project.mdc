@@ -1,0 +1,55 @@
+---
+alwaysApply: true
+---
+# Project: Cartoon GenAI
+
+Automated generation of short-form animated content in motion comic style.
+
+## Package Manager
+
+- Use **UV** for all Python operations
+- Install deps: `uv sync`
+- Run commands: `uv run <command>`
+- Add package: `uv add <package>`
+
+## Project Structure
+
+```
+/cartoon_genai/         # Main package
+├── cli/                # Typer CLI commands
+├── agents/             # PydanticAI agents
+├── templates/          # Jinja2 prompt templates
+├── commons/            # Shared utilities, API clients
+├── groups/             # Group management
+└── settings.py         # Configuration
+```
+
+## Running
+
+- CLI: `uv run cartoon <command>`
+- Tests: `uv run pytest`
+- Lint & Format: `uv run pre-commit run --all-files`
+
+## After Code Changes
+
+Always run pre-commit after modifying Python files:
+
+```bash
+uv run pre-commit run --all-files
+```
+
+This ensures consistent formatting and catches lint errors before commit.
+
+## Configuration
+
+- API keys via environment variables or `.env` file
+- App settings in `cartoon_genai/settings.py` using pydantic-settings
+
+## Key Dependencies
+
+- `pydantic-ai` — LLM agents with structured outputs
+- `anthropic` — Claude API (Opus 4.5)
+- `httpx` — HTTP client for Recraft API
+- `typer` — CLI framework
+- `jinja2` — Prompt templates
+- `pyyaml` — YAML serialization

@@ -1,0 +1,49 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "$(check) uv: pre-commit",
+			"type": "shell",
+			"command": "uv",
+			"args": ["run", "pre-commit", "run", "--all-files"],
+			"group": "none",
+			"problemMatcher": [],
+			"presentation": {
+				"reveal": "always",
+				"panel": "shared",
+				"clear": true,
+				"showReuseMessage": false
+			},
+			"options": {
+				"cwd": "${workspaceFolder}",
+				"statusbar": {
+					"color": "#90EE90",
+					"detail": "Running pre-commit hooks"
+				}
+			}
+		},
+		{
+			"label": "$(list-unordered) cartoon: models list",
+			"type": "shell",
+			"command": "uv",
+			"args": ["run", "cartoon", "models", "list"],
+			"group": "none",
+			"problemMatcher": [],
+			"presentation": {
+				"reveal": "always",
+				"panel": "dedicated",
+				"clear": true,
+				"showReuseMessage": false
+			},
+			"options": {
+				"cwd": "${workspaceFolder}",
+				"statusbar": {
+					"color": "#FFD700",
+					"detail": "List available Anthropic models"
+				}
+			}
+		}
+	],
+	"statusbar.default.hide": false
+}
+
