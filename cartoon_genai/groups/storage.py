@@ -5,6 +5,7 @@ from pathlib import Path
 
 import yaml
 
+from cartoon_genai.groups.constants import GROUP_MANIFEST
 from cartoon_genai.groups.schemas import Group
 from cartoon_genai.settings import settings
 
@@ -23,7 +24,7 @@ def save_group(group: Group) -> Path:
     group_path = get_group_path(group.id)
     group_path.mkdir(parents=True, exist_ok=True)
 
-    yaml_path = group_path / "group.yaml"
+    yaml_path = group_path / GROUP_MANIFEST
     logger.info("Saving group to: %s", yaml_path)
 
     content = yaml.dump(
@@ -58,7 +59,7 @@ def list_groups() -> list[str]:
     groups = [
         d.name
         for d in library_path.iterdir()
-        if d.is_dir() and (d / "group.yaml").exists()
+        if d.is_dir() and (d / GROUP_MANIFEST).exists()
     ]
 
     logger.info("Found %d groups", len(groups))
@@ -66,7 +67,7 @@ def list_groups() -> list[str]:
 
 
 def group_exists(group_id: str) -> bool:
-    return (get_group_path(group_id) / "group.yaml").exists()
+    return (get_group_path(group_id) / GROUP_MANIFEST).exists()
 
 
 def save_image(group_id: str, filename: str, content: bytes) -> Path:

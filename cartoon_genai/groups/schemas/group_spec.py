@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -8,6 +10,13 @@ class CharacterSpec(BaseModel):
     name: str = Field(description="Display name")
     description: str = Field(description="Character description, under 50 words")
     visual_prompt: str = Field(description="Image generation prompt, under 30 words")
+    signature: str = Field(
+        description="Instant recognition trait, e.g. 'Lights cigarette when lying'"
+    )
+    want: str = Field(description="Conscious goal - what they pursue")
+    need: str = Field(
+        description="Must learn - conflicts with want, drives transformation"
+    )
 
 
 class LocationSpec(BaseModel):
@@ -27,17 +36,54 @@ class BackstorySpec(BaseModel):
 class StyleSpec(BaseModel):
     art_direction: str = Field(description="Visual style description")
     color_palette: str = Field(description="Color scheme")
+    character_reference: str = Field(
+        description="Neutral portrait with VISIBLE FACE. Describe lighting (Rembrandt, "
+        "split, etc), rendering style, color grading. Say 'person' not specific type. "
+        "NO costume, uniform, props, or character archetype."
+    )
+    location_reference: str = Field(
+        description="Generic environment mood. Describe atmosphere, lighting, "
+        "textures. Say 'interior' or 'street'. NO specific place or landmarks."
+    )
 
 
 class NarratorSpec(BaseModel):
     voice_id: str | None = Field(default=None, description="ElevenLabs voice ID")
 
 
+class ThemeSpec(BaseModel):
+    question: str = Field(description="Thematic question the story explores")
+    answer: str = Field(description="The story's perspective on the question")
+
+
+class POVSpec(BaseModel):
+    character_id: str = Field(description="ID of the POV character")
+    mode: Literal["limited", "omniscient"] = Field(
+        description="Narrative perspective mode"
+    )
+    dramatic_irony: list[str] = Field(
+        default_factory=list,
+        description="Things audience knows but POV character doesn't",
+    )
+
+
+class MotifSpec(BaseModel):
+    verbal: list[str] = Field(default_factory=list, description="Recurring phrases")
+    visual: list[str] = Field(
+        default_factory=list, description="Recurring visual symbols"
+    )
+
+
 class GroupSpec(BaseModel):
     id: str = Field(description="Unique snake_case identifier for the group")
     name: str = Field(description="Display name for the group")
+    mode: Literal["serial", "standalone"] = Field(description="Story mode")
+    central_question: str = Field(description="The driving plot question")
+    theme: ThemeSpec
+    pov: POVSpec
     backstory: BackstorySpec
     style: StyleSpec
     characters: list[CharacterSpec]
     locations: list[LocationSpec]
+    motifs: MotifSpec | None = None
     narrator: NarratorSpec | None = None

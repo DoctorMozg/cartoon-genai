@@ -17,7 +17,7 @@ def _create_group_agent() -> Agent[None, GroupSpec]:
     model = get_anthropic_model()
     return Agent(
         model=model,
-        result_type=GroupSpec,
+        output_type=GroupSpec,
         retries=3,
     )
 
@@ -33,7 +33,7 @@ async def generate_group(user_prompt: str) -> GroupSpec:
 
     logger.info("Calling LLM for group generation")
     result = await agent.run(system_prompt)
-    group: GroupSpec = result.data
+    group: GroupSpec = result.output
 
     logger.info(
         "Group generated: id=%s, characters=%d, locations=%d",

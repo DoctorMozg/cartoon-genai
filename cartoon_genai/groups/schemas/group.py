@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel
 
 
@@ -13,6 +15,10 @@ class Backstory(BaseModel):
 class Style(BaseModel):
     art_direction: str
     color_palette: str
+    character_reference: str
+    location_reference: str
+    character_style_image: str | None = None
+    location_style_image: str | None = None
 
 
 class Character(BaseModel):
@@ -20,6 +26,9 @@ class Character(BaseModel):
     name: str
     description: str
     visual_prompt: str
+    signature: str
+    want: str
+    need: str
     voice_id: str | None = None
     image: str | None = None
 
@@ -36,11 +45,32 @@ class Narrator(BaseModel):
     voice_id: str | None = None
 
 
+class Theme(BaseModel):
+    question: str
+    answer: str
+
+
+class POV(BaseModel):
+    character_id: str
+    mode: Literal["limited", "omniscient"]
+    dramatic_irony: list[str] = []
+
+
+class Motif(BaseModel):
+    verbal: list[str] = []
+    visual: list[str] = []
+
+
 class Group(BaseModel):
     id: str
     name: str
+    mode: Literal["serial", "standalone"]
+    central_question: str
+    theme: Theme
+    pov: POV
     backstory: Backstory
     style: Style
     characters: list[Character]
     locations: list[Location]
+    motifs: Motif | None = None
     narrator: Narrator | None = None

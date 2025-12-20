@@ -6,7 +6,11 @@ from pathlib import Path
 
 import typer
 
-from cartoon_genai.groups.service import create_group, read_prompt_file
+from cartoon_genai.groups.service import (
+    create_group,
+    read_prompt_file,
+    regenerate_entity,
+)
 from cartoon_genai.groups.storage import list_groups, load_group
 
 logger = logging.getLogger(__name__)
@@ -75,3 +79,19 @@ def show(
     for loc in group.locations:
         typer.echo(f"  - {loc.id}: {loc.name}")
         typer.echo(f"    {loc.description}")
+
+
+@app.command()
+def regenerate(
+    group_name: str = typer.Option(..., "--group", "-g", help="Group ID"),
+    entity: str = typer.Option(..., "--entity", "-e", help="Entity ID to regenerate"),
+    no_style: bool = typer.Option(False, "--no-style", help="Skip style reference"),
+) -> None:
+    """Regenerate an image without modifying group.yaml."""
+    logger.info("Regenerating %s in group %s", entity, group_name)
+
+    filename = asyncio.run(
+        regenerate_entity(group_name, entity, use_style=not no_style)
+    )
+
+    typer.echo(f"Regenerated: {filename}")

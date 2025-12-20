@@ -52,6 +52,7 @@ Audio is generated before scenes so that exact timing is known for animation. Ea
 | Stage | CLI Command | Input | Output |
 |-------|-------------|-------|--------|
 | Group | `cartoon group create` | prompt | group.yaml + images |
+| Group | `cartoon group regenerate` | group + entity | updated image |
 | Script | `cartoon script generate` | group + prompt | script.yaml |
 | Audio | `cartoon audio generate` | script | audio.yaml + wav files |
 | Scenes | `cartoon scenes generate` | script | scenes.yaml + images |
@@ -64,9 +65,12 @@ Audio is generated before scenes so that exact timing is known for animation. Ea
 
 ```bash
 # Group management
-cartoon group create --name noir_detective --prompt prompts/noir_universe.txt
+cartoon group create --prompt prompts/noir_universe.txt
 cartoon group list
 cartoon group show noir_detective
+cartoon group regenerate --group noir_detective --entity detective
+cartoon group regenerate --group noir_detective --entity character_style
+cartoon group regenerate --group noir_detective --entity location_style
 
 # Script generation
 cartoon script generate --group noir_detective --prompt prompts/episode1.txt
@@ -269,9 +273,9 @@ File naming convention: `scene_{id:03d}.mp4`
 
 | Type | Content | Usage |
 |------|---------|-------|
-| Character | Visual description, reference image, voice ID | Injected into scene prompts, TTS |
+| Character | Visual description, signature trait, want/need, reference image, voice ID | Scene prompts, TTS, narrative arc |
 | Location | Setting description, reference image | Background consistency |
-| Style | Art direction, color palette, visual rules | Applied to all generations |
+| Style | Art direction, color palette, style reference images | Unified visual style |
 
 ### 6.2 Reference Library
 
@@ -284,10 +288,11 @@ Persistent storage organized by **groups** (universe/series):
 
 ### 6.3 Reference Workflow
 
-**Create new reference:**
+**Create new group:**
 
 ```text
-User prompt → LLM generates description → Recraft generates image → Save to library
+User prompt → Claude generates GroupSpec → Recraft generates style images →
+Recraft generates character/location images with style → Save to library
 ```
 
 **Reuse existing:**
@@ -296,29 +301,46 @@ User prompt → LLM generates description → Recraft generates image → Save t
 Script generation receives available references → LLM writes script using known characters
 ```
 
-### 6.4 Character Consistency
+### 6.4 Unified Style System
 
-Maintaining consistent character appearance across scenes:
+All images in a group share a unified visual style:
 
-1. **Reference Image Storage**: Each character has a canonical reference image (`character.png`)
-2. **Style Image Parameter**: Recraft V3 supports `style_image` - pass character reference to influence generation
-3. **Visual Prompt Expansion**: Character IDs in prompts are replaced with full visual descriptions
-4. **Group Style Suffix**: All prompts include the group's `art_direction` for consistent styling
+1. **Character Style First**: `character_style.png` generated from neutral portrait prompt
+2. **Location Style Derived**: `location_style.png` generated using character style as reference
+3. **All Images Inherit Style**: Characters and locations use the same style_id
 
 ```text
-scene_prompt = f"{expanded_visual_prompt}, {group.style.art_direction}"
-recraft.generate(prompt=scene_prompt, style_image=character.image)
+character_style_id = recraft.create_style(character_style.png)
+location_style.png = recraft.generate(location_prompt, style_id=character_style_id)
+character.png = recraft.generate(char_prompt, style_id=character_style_id)
+location.png = recraft.generate(loc_prompt, style_id=character_style_id)
 ```
 
-This approach provides reasonable consistency for motion comic style where exact likeness is less critical than overall feel.
+**Style reference prompts must be neutral:**
+- Character: "Neutral portrait with VISIBLE FACE. Lighting technique, rendering style. NO specific costume or character type."
+- Location: "Generic environment mood. Atmosphere, lighting, textures. NO specific landmarks."
+
+### 6.5 Image Generation Details
+
+**Character images:**
+- Prompt suffix: `"plain dark background, portrait"`
+- Negative prompt: `"background, scenery, environment, landscape, room"`
+- Result: Clean portraits for compositing
+
+**Location images:**
+- Prompt suffix: `"empty scene, no people, uninhabited"`
+- Negative prompt: `"people, person, human, figure, text, words, letters, signs"`
+- Result: Empty backgrounds without text or people
 
 ## 7. Key Components
 
-### 7.1 Reference Manager
+### 7.1 Group Manager
 
-- CRUD operations for characters, locations, styles
-- Reference image generation via Recraft V3
-- Library persistence (JSON + images)
+- Group creation from user prompt via Claude agent
+- Unified style generation (character_style → location_style)
+- Character/location image generation with style reference
+- Entity regeneration without modifying group.yaml
+- Library persistence (YAML + images)
 
 ### 7.2 Narrative Engine
 
@@ -330,9 +352,9 @@ This approach provides reasonable consistency for motion comic style where exact
 ### 7.3 Scene Generator
 
 - Expands character/location IDs in visual_prompt with full descriptions from group
-- Appends group style to all prompts
-- Uses character reference images via Recraft V3 `style_image` for consistency
-- Recraft V3 API integration
+- Appends group's `art_direction` to all prompts
+- Uses unified style_id from character_style.png for consistency
+- Recraft V3 API with negative prompts (no text, no people in backgrounds)
 
 ### 7.4 Audio Engine
 
@@ -363,6 +385,19 @@ This approach provides reasonable consistency for motion comic style where exact
 # library/noir_detective/group.yaml
 id: "noir_detective"
 name: "Noir Detective Series"
+mode: "serial"  # serial | standalone
+central_question: "Who killed Senator Morrison?"
+
+theme:
+  question: "Can good people survive corrupt systems?"
+  answer: "Only by accepting partial complicity"
+
+pov:
+  character_id: "detective"
+  mode: "limited"  # limited | omniscient
+  dramatic_irony:
+    - "The informant is being followed"
+    - "Captain knows more than he admits"
 
 backstory:
   setting: "Los Angeles, California"
@@ -373,12 +408,19 @@ backstory:
 style:
   art_direction: "dark noir comic, high contrast, dramatic shadows"
   color_palette: "muted blues, deep blacks, yellow accents"
+  character_reference: "Close-up portrait, Rembrandt lighting, comic noir style"
+  location_reference: "Wet urban interior, volumetric light, noir atmosphere"
+  character_style_image: "character_style.png"
+  location_style_image: "location_style.png"
 
 characters:
   - id: "detective"
     name: "Max"
     description: "Young man, 25yo, short black hair, trench coat"
     visual_prompt: "young man, short black hair, worn trench coat, noir style"
+    signature: "Lights cigarette when lying"
+    want: "Solve the case, prove his worth"
+    need: "Accept that justice isn't clean"
     voice_id: "elevenlabs_voice_xyz"
     image: "detective.png"
 
@@ -386,6 +428,9 @@ characters:
     name: "Clara"
     description: "Mysterious woman, red lipstick, elegant dress"
     visual_prompt: "mysterious woman, red lips, black elegant dress, noir style"
+    signature: "Never makes eye contact when telling truth"
+    want: "Protect her secret"
+    need: "Trust someone completely"
     voice_id: "elevenlabs_voice_abc"
     image: "femme_fatale.png"
 
@@ -398,7 +443,24 @@ locations:
     description: "Rain-soaked streets, neon signs, fog"
     visual_prompt: "noir city street, rain, neon reflections, fog, night"
     image: "city_night.png"
+
+motifs:
+  verbal:
+    - "This city never sleeps"
+    - "Everyone has a price"
+  visual:
+    - "Rain on window (isolation)"
+    - "Shadows through blinds (hidden truth)"
 ```
+
+**Plot Engine fields:**
+- `mode`: Serial (cliffhangers) or standalone (complete arc)
+- `central_question`: The driving plot question
+- `theme`: What the story explores and its perspective
+- `pov`: Whose perspective, what audience knows that character doesn't
+- `signature`: Instant recognition trait for each character
+- `want/need`: Character transformation engine (must conflict!)
+- `motifs`: Recurring verbal/visual elements
 
 ### 8.2 Script (uses group)
 
@@ -461,8 +523,12 @@ scenes:
 │       └── *.txt
 ├── /library                    # Reference groups
 │   ├── /noir_detective
-│   │   ├── group.yaml
-│   │   └── *.png
+│   │   ├── group.yaml          # Group manifest
+│   │   ├── character_style.png # Master style reference
+│   │   ├── location_style.png  # Derived from character_style
+│   │   ├── detective.png       # Character images
+│   │   ├── femme_fatale.png
+│   │   └── city_night.png      # Location images
 │   └── /space_adventure
 │       ├── group.yaml
 │       └── *.png
@@ -556,6 +622,9 @@ output:
 | ElevenLabs for TTS | High quality voices |
 | Runway for animation | Cloud image-to-video; subtle motion; no local GPU |
 | Fail-fast on API errors | User can re-run failed stage; keeps code simple |
+| Unified style system | Character style defines look; locations inherit it |
+| Neutral style references | Prevents style bleeding specific character features |
+| Plot Engine integration | Want/need/theme for richer narrative structure |
 
 ## 13. Next Steps
 

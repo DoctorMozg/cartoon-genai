@@ -48,3 +48,10 @@ globs: **/*.py
 
 - Group imports: stdlib, third-party, local
 - Use absolute imports within the package
+
+## Constants
+
+- No magic numbers or strings in code - define constants in dedicated `constants.py` files
+- Use UPPER_SNAKE_CASE for constant names
+- Group related constants in the same module (e.g., `groups/constants.py`, `commons/constants.py`)
+- Import constants explicitly, not with wildcard imports

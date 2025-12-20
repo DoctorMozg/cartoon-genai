@@ -10,6 +10,8 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    log_level: str = "INFO"
+
     anthropic_api_key: str
     anthropic_model: str = "claude-opus-4-5-20251101"
 

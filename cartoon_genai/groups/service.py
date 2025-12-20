@@ -8,14 +8,29 @@ from cartoon_genai.commons.recraft import (
     ImageGenerationRequest,
     get_recraft_client,
 )
+from cartoon_genai.groups.constants import (
+    CHARACTER_NEGATIVE_PROMPT,
+    CHARACTER_PROMPT_SUFFIX,
+    CHARACTER_STYLE_IMAGE,
+    LOCATION_NEGATIVE_PROMPT,
+    LOCATION_PROMPT_SUFFIX,
+    LOCATION_STYLE_IMAGE,
+)
 from cartoon_genai.groups.schemas import (
+    POV,
+    Backstory,
     Character,
     Group,
     Location,
+    Motif,
+    Narrator,
+    Style,
+    Theme,
 )
 from cartoon_genai.groups.schemas.group_spec import GroupSpec
 from cartoon_genai.groups.storage import (
     get_group_path,
+    load_group,
     save_group,
     save_image,
 )
@@ -30,6 +45,9 @@ def _spec_to_group(spec: GroupSpec) -> Group:
             name=c.name,
             description=c.description,
             visual_prompt=c.visual_prompt,
+            signature=c.signature,
+            want=c.want,
+            need=c.need,
         )
         for c in spec.characters
     ]
@@ -47,11 +65,16 @@ def _spec_to_group(spec: GroupSpec) -> Group:
     return Group(
         id=spec.id,
         name=spec.name,
-        backstory=spec.backstory,  # type: ignore[arg-type]
-        style=spec.style,  # type: ignore[arg-type]
+        mode=spec.mode,
+        central_question=spec.central_question,
+        theme=Theme(**spec.theme.model_dump()),
+        pov=POV(**spec.pov.model_dump()),
+        backstory=Backstory(**spec.backstory.model_dump()),
+        style=Style(**spec.style.model_dump()),
         characters=characters,
         locations=locations,
-        narrator=spec.narrator,  # type: ignore[arg-type]
+        motifs=Motif(**spec.motifs.model_dump()) if spec.motifs else None,
+        narrator=Narrator(**spec.narrator.model_dump()) if spec.narrator else None,
     )
 
 
@@ -59,6 +82,8 @@ async def _generate_entity_image(
     group: Group,
     entity_id: str,
     visual_prompt: str,
+    negative_prompt: str | None = None,
+    style_id: str | None = None,
 ) -> str:
     logger.info("Generating image for: %s", entity_id)
 
@@ -66,7 +91,11 @@ async def _generate_entity_image(
     logger.debug("Full prompt: %s", full_prompt)
 
     client = get_recraft_client()
-    request = ImageGenerationRequest(prompt=full_prompt)
+    request = ImageGenerationRequest(
+        prompt=full_prompt,
+        negative_prompt=negative_prompt,
+        style_id=style_id,
+    )
     result = client.generate_image(request)
 
     filename = f"{entity_id}.png"
@@ -77,6 +106,29 @@ async def _generate_entity_image(
     return filename
 
 
+async def _generate_style_image(
+    group: Group,
+    prompt: str,
+    filename: str,
+    style_id: str | None = None,
+) -> str:
+    logger.info("Generating style image: %s", filename)
+
+    client = get_recraft_client()
+    request = ImageGenerationRequest(prompt=prompt, style_id=style_id)
+    result = client.generate_image(request)
+
+    image_bytes = client.download_image(result.url)
+    save_image(group.id, filename, image_bytes)
+
+    group_path = get_group_path(group.id)
+    image_path = str(group_path / filename)
+    created_style = client.create_style(image_path)
+    logger.info("Style created from %s: %s", filename, created_style.id)
+
+    return created_style.id
+
+
 async def create_group(user_prompt: str) -> Group:
     logger.info("Starting group creation")
 
@@ -84,22 +136,43 @@ async def create_group(user_prompt: str) -> Group:
     logger.info("Group spec generated: %s", spec.id)
 
     group = _spec_to_group(spec)
+    group_path = get_group_path(group.id)
+    group_path.mkdir(parents=True, exist_ok=True)
 
-    get_group_path(group.id).mkdir(parents=True, exist_ok=True)
+    style_id = await _generate_style_image(
+        group,
+        group.style.character_reference,
+        CHARACTER_STYLE_IMAGE,
+    )
+    group.style.character_style_image = CHARACTER_STYLE_IMAGE
+
+    await _generate_style_image(
+        group,
+        group.style.location_reference,
+        LOCATION_STYLE_IMAGE,
+        style_id=style_id,
+    )
+    group.style.location_style_image = LOCATION_STYLE_IMAGE
 
     for character in group.characters:
+        char_prompt = f"{character.visual_prompt}, {CHARACTER_PROMPT_SUFFIX}"
         filename = await _generate_entity_image(
             group,
             character.id,
-            character.visual_prompt,
+            char_prompt,
+            negative_prompt=CHARACTER_NEGATIVE_PROMPT,
+            style_id=style_id,
         )
         character.image = filename
 
     for location in group.locations:
+        loc_prompt = f"{location.visual_prompt}, {LOCATION_PROMPT_SUFFIX}"
         filename = await _generate_entity_image(
             group,
             location.id,
-            location.visual_prompt,
+            loc_prompt,
+            negative_prompt=LOCATION_NEGATIVE_PROMPT,
+            style_id=style_id,
         )
         location.image = filename
 
@@ -116,3 +189,75 @@ def read_prompt_file(prompt_path: Path) -> str:
     logger.info("Prompt loaded: %d characters", len(content))
 
     return content
+
+
+def _get_style_id_from_image(group_path: Path, filename: str) -> str | None:
+    ref_image = group_path / filename
+    if not ref_image.exists():
+        logger.warning("Style image not found: %s", filename)
+        return None
+
+    client = get_recraft_client()
+    created_style = client.create_style(str(ref_image))
+    logger.info("Style recreated from %s: %s", filename, created_style.id)
+    return created_style.id
+
+
+async def regenerate_entity(
+    group_id: str,
+    entity_id: str,
+    use_style: bool = True,
+) -> str:
+    logger.info("Regenerating entity: %s in group: %s", entity_id, group_id)
+
+    group = load_group(group_id)
+    group_path = get_group_path(group_id)
+
+    character = next((c for c in group.characters if c.id == entity_id), None)
+    if character:
+        style_id = None
+        if use_style:
+            style_id = _get_style_id_from_image(group_path, CHARACTER_STYLE_IMAGE)
+        char_prompt = f"{character.visual_prompt}, {CHARACTER_PROMPT_SUFFIX}"
+        return await _generate_entity_image(
+            group,
+            character.id,
+            char_prompt,
+            negative_prompt=CHARACTER_NEGATIVE_PROMPT,
+            style_id=style_id,
+        )
+
+    location = next((loc for loc in group.locations if loc.id == entity_id), None)
+    if location:
+        style_id = None
+        if use_style:
+            style_id = _get_style_id_from_image(group_path, CHARACTER_STYLE_IMAGE)
+        loc_prompt = f"{location.visual_prompt}, {LOCATION_PROMPT_SUFFIX}"
+        return await _generate_entity_image(
+            group,
+            location.id,
+            loc_prompt,
+            negative_prompt=LOCATION_NEGATIVE_PROMPT,
+            style_id=style_id,
+        )
+
+    if entity_id == "character_style":
+        await _generate_style_image(
+            group,
+            group.style.character_reference,
+            CHARACTER_STYLE_IMAGE,
+        )
+        return CHARACTER_STYLE_IMAGE
+
+    if entity_id == "location_style":
+        style_id = _get_style_id_from_image(group_path, CHARACTER_STYLE_IMAGE)
+        await _generate_style_image(
+            group,
+            group.style.location_reference,
+            LOCATION_STYLE_IMAGE,
+            style_id=style_id,
+        )
+        return LOCATION_STYLE_IMAGE
+
+    msg = f"Entity not found: {entity_id}"
+    raise ValueError(msg)
