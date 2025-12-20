@@ -26,4 +26,3 @@ def list_models() -> None:
         typer.echo(f"  {model.id}")
 
     logger.info("Listed %d models", len(models.data))
-

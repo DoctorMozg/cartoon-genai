@@ -38,6 +38,12 @@ globs: **/*.py
 - Log at function entry/exit for complex operations
 - Include relevant context in log messages (IDs, counts, file paths)
 
+## File Paths
+
+- Always use `pathlib.Path` for file paths, never raw strings
+- Function parameters and return types should use `Path`, not `str`
+- Use Path methods: `.read_text()`, `.write_text()`, `.read_bytes()`, `.write_bytes()`
+
 ## Imports
 
 - Group imports: stdlib, third-party, local

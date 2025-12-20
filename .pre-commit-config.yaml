@@ -24,6 +24,7 @@ repos:
         additional_dependencies: [
           pydantic==2.10.6,
           types-redis==4.6.0.11,
+          types-PyYAML,
         ]
 
   - repo: https://github.com/MarcoGorelli/absolufy-imports

@@ -155,7 +155,7 @@ Generate based on the user's creative vision.
 
 ### Anthropic Claude
 
-- Model: `claude-4-5-opus-20250514`
+- Model: `claude-opus-4-5-20251101`
 - Used for: Generating group structure from user prompt
 - Output: Structured YAML via PydanticAI
 
@@ -166,7 +166,7 @@ Generate based on the user's creative vision.
 - Parameters:
   - `prompt`: visual_prompt + style.art_direction
   - `style`: `realistic_image` or `digital_illustration`
-  - `size`: `1024x1024` (square for references)
+  - `size`: `1080x1920` (square for references)
 
 ## 9. Module Structure
 
