@@ -1,0 +1,153 @@
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+
+from cartoon_genai.agents import generate_script
+from cartoon_genai.groups import Group, load_group
+from cartoon_genai.project import load_project, load_series
+from cartoon_genai.project.schemas import EpisodePlan, GuestCharacter
+from cartoon_genai.script.schemas import ModeType, Script, ScriptScene
+from cartoon_genai.script.schemas.script_spec import ScriptSpec
+from cartoon_genai.script.storage import save_script
+
+logger = logging.getLogger(__name__)
+
+
+def _spec_to_script(
+    spec: ScriptSpec,
+    group_id: str,
+    mode: ModeType,
+    episode_number: int | None = None,
+    previous_events: list[str] | None = None,
+) -> Script:
+    scenes = [
+        ScriptScene(
+            id=s.id,
+            location=s.location,
+            character=s.character,
+            text=s.text,
+            visual_prompt=s.visual_prompt,
+            motion_prompt=s.motion_prompt,
+            audio_prompt=s.audio_prompt,
+            transition=s.transition,
+        )
+        for s in spec.scenes
+    ]
+
+    return Script(
+        title=spec.title,
+        group=group_id,
+        mode=mode,
+        episode_number=episode_number,
+        previous_events=previous_events or [],
+        scenes=scenes,
+    )
+
+
+def _get_episode_guests(
+    episode: EpisodePlan,
+    all_guests: list[GuestCharacter],
+) -> list[GuestCharacter]:
+    guest_ids = set(episode.guests)
+    return [g for g in all_guests if g.id in guest_ids]
+
+
+def _get_previous_events(
+    series_episodes: list[EpisodePlan],
+    current_episode: int,
+) -> list[str]:
+    events = []
+    for ep in series_episodes:
+        if ep.number < current_episode:
+            summary = ep.purpose
+            if ep.cliffhanger:
+                summary += f" — {ep.cliffhanger}"
+            events.append(summary)
+    return events
+
+
+async def generate_serial_episode(
+    project_id: str,
+    episode_num: int,
+    user_prompt: str | None = None,
+) -> Script:
+    logger.info("Generating episode %d for project: %s", episode_num, project_id)
+
+    project = load_project(project_id)
+    series = load_series(project_id)
+
+    if series is None:
+        msg = f"No series plan found for project: {project_id}"
+        raise ValueError(msg)
+
+    group: Group = load_group(project.group)
+
+    episode = next((e for e in series.episodes if e.number == episode_num), None)
+    if episode is None:
+        msg = f"Episode {episode_num} not found in series plan"
+        raise ValueError(msg)
+
+    guest_characters = _get_episode_guests(episode, series.guest_characters)
+    previous_events = _get_previous_events(series.episodes, episode_num)
+
+    prompt = user_prompt or f"Generate episode {episode_num}: {episode.title}"
+
+    spec = await generate_script(
+        group=group,
+        mode="serial",
+        user_prompt=prompt,
+        episode_plan=episode,
+        guest_characters=guest_characters,
+        previous_events=previous_events,
+    )
+
+    script = _spec_to_script(
+        spec,
+        group_id=project.group,
+        mode="serial",
+        episode_number=episode_num,
+        previous_events=[e.purpose for e in series.episodes if e.number < episode_num],
+    )
+
+    save_script(script, project_id, episode_num)
+    logger.info("Episode %d script saved", episode_num)
+
+    return script
+
+
+async def generate_standalone_episode(
+    project_id: str,
+    user_prompt: str,
+) -> Script:
+    logger.info("Generating standalone script for project: %s", project_id)
+
+    project = load_project(project_id)
+    group: Group = load_group(project.group)
+
+    spec = await generate_script(
+        group=group,
+        mode="standalone",
+        user_prompt=user_prompt,
+    )
+
+    script = _spec_to_script(
+        spec,
+        group_id=project.group,
+        mode="standalone",
+    )
+
+    save_script(script, project_id)
+    logger.info("Standalone script saved")
+
+    return script
+
+
+def read_prompt_file(prompt_path: Path) -> str:
+    logger.debug("Reading prompt file: %s", prompt_path)
+
+    content = prompt_path.read_text().strip()
+    logger.info("Prompt loaded: %d characters", len(content))
+
+    return content
+

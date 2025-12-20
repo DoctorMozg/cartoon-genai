@@ -9,4 +9,3 @@ CHARACTER_NEGATIVE_PROMPT = "background, scenery, environment, landscape, room"
 
 LOCATION_PROMPT_SUFFIX = "empty scene, no people, uninhabited"
 LOCATION_NEGATIVE_PROMPT = "people, person, human, figure, text, words, letters, signs"
-

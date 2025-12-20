@@ -105,7 +105,7 @@ secrets:
   - id: "senator_murder"
     revealed_in: 6
     known_by: ["captain"]
-    
+
   - id: "vivian_knew_captain"
     revealed_in: 2
     known_by: ["audience"]  # dramatic irony
@@ -496,34 +496,34 @@ Expansion happens in Scene Generator stage, not during script generation.
 ```python
 def validate_script(script: ScriptSpec, group: Group) -> list[str]:
     errors = []
-    
+
     # Scene count
     if not 6 <= len(script.scenes) <= 10:
         errors.append(f"Scene count {len(script.scenes)} outside 6-10 range")
-    
+
     # Dialogue length
     for scene in script.scenes:
         word_count = len(scene.text.split())
         if word_count > 15:
             errors.append(f"Scene {scene.id}: {word_count} words exceeds 15")
-    
+
     # Valid references
     valid_chars = {c.id for c in group.characters} | {"narrator"}
     valid_locs = {l.id for l in group.locations}
-    
+
     for scene in script.scenes:
         if scene.character not in valid_chars:
             errors.append(f"Scene {scene.id}: unknown character '{scene.character}'")
         if scene.location not in valid_locs:
             errors.append(f"Scene {scene.id}: unknown location '{scene.location}'")
-    
+
     # Beat coverage
     beats = {s.beat for s in script.scenes}
     required = {"hook", "conflict", "decision", "ending"}
     missing = required - beats
     if missing:
         errors.append(f"Missing required beats: {missing}")
-    
+
     return errors
 ```
 
@@ -808,7 +808,7 @@ Uses series plan context for episode 1.
 ```
 Episode 1: "The Missing Senator"
 
-Jack Marlowe is hired by a mysterious woman to find her missing husband — 
+Jack Marlowe is hired by a mysterious woman to find her missing husband —
 Senator Morrison. The trail leads to the Blue Note jazz bar where secrets trade hands.
 
 End with a shocking revelation about the senator's true fate.
@@ -985,4 +985,3 @@ class ScriptSettings(BaseModel):
 │                         └── script.yaml                     │
 └─────────────────────────────────────────────────────────────┘
 ```
-

@@ -131,7 +131,7 @@ Each episode targets emotions per beat:
 ```yaml
 emotions:
   hook: "unease"
-  conflict: "determination"  
+  conflict: "determination"
   complication: "dread"
   decision: "anguish"
   ending: "bitter resolve"  # Different from opening
@@ -253,7 +253,7 @@ motifs:
 
 ```
 Ep 1: ████████░░ (8) establish
-Ep 2: ██████░░░░ (6) breathe  
+Ep 2: ██████░░░░ (6) breathe
 Ep 3: ████████░░ (8) escalate
 Ep 4: ██████████ (10) peak
 Ep 5: ████░░░░░░ (4) aftermath
@@ -352,7 +352,7 @@ characters:
 
 emotions:
   opening: "trust"
-  peak: "betrayal"  
+  peak: "betrayal"
   closing: "bitter resolve"
 
 beats:
