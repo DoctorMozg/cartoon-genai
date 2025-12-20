@@ -26,7 +26,11 @@ def save_group(group: Group) -> Path:
     yaml_path = group_path / "group.yaml"
     logger.info("Saving group to: %s", yaml_path)
 
-    content = yaml.dump(group.model_dump(), default_flow_style=False, allow_unicode=True)
+    content = yaml.dump(
+        group.model_dump(),
+        default_flow_style=False,
+        allow_unicode=True,
+    )
     yaml_path.write_text(content)
 
     logger.debug("Group saved successfully")

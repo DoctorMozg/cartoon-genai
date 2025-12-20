@@ -41,4 +41,3 @@ class GroupSpec(BaseModel):
     characters: list[CharacterSpec]
     locations: list[LocationSpec]
     narrator: NarratorSpec | None = None
-

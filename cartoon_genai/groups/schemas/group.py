@@ -44,4 +44,3 @@ class Group(BaseModel):
     characters: list[Character]
     locations: list[Location]
     narrator: Narrator | None = None
-

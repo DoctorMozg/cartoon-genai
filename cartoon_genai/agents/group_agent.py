@@ -43,4 +43,3 @@ async def generate_group(user_prompt: str) -> GroupSpec:
     )
 
     return group
-

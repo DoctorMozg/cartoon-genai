@@ -75,4 +75,3 @@ def show(
     for loc in group.locations:
         typer.echo(f"  - {loc.id}: {loc.name}")
         typer.echo(f"    {loc.description}")
-

@@ -116,4 +116,3 @@ def read_prompt_file(prompt_path: Path) -> str:
     logger.info("Prompt loaded: %d characters", len(content))
 
     return content
-
