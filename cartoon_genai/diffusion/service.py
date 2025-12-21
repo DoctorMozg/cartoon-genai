@@ -4,6 +4,7 @@ import logging
 import subprocess
 import tempfile
 from pathlib import Path
+from typing import Any
 
 import torch
 from diffusers import StableVideoDiffusionPipeline
@@ -11,6 +12,7 @@ from diffusers.utils import export_to_video, load_image
 from huggingface_hub import try_to_load_from_cache
 from PIL import Image
 from rife_ncnn_vulkan_python import Rife
+from super_image import EdsrModel, ImageLoader
 
 from cartoon_genai.diffusion.constants import (
     HEIGHT,
@@ -22,8 +24,12 @@ from cartoon_genai.diffusion.constants import (
     NUM_FRAMES,
     NUM_INFERENCE_STEPS,
     OUTPUT_FPS,
+    OUTPUT_HEIGHT,
+    OUTPUT_WIDTH,
     RIFE_MODEL,
     SVD_FPS,
+    UPSCALE_FACTOR,
+    UPSCALE_MODEL,
     WIDTH,
 )
 
@@ -31,6 +37,7 @@ logger = logging.getLogger(__name__)
 
 _pipeline: StableVideoDiffusionPipeline | None = None
 _rife: Rife | None = None
+_upscaler: Any | None = None
 
 
 def _is_model_cached() -> bool:
@@ -64,6 +71,44 @@ def _get_rife() -> Rife:
         _rife = Rife(gpuid=0, model=RIFE_MODEL)
         logger.info("RIFE ready")
     return _rife
+
+
+def _get_upscaler() -> Any:  # noqa: ANN401
+    global _upscaler  # noqa: PLW0603
+    if _upscaler is None:
+        logger.info("Loading EDSR upscaler model...")
+        _upscaler = EdsrModel.from_pretrained(UPSCALE_MODEL, scale=UPSCALE_FACTOR)
+        logger.info("EDSR upscaler ready")
+    return _upscaler
+
+
+def _tensor_to_pil(tensor: torch.Tensor) -> Image.Image:
+    tensor = tensor.squeeze(0).clamp(0, 1)
+    tensor = (tensor.permute(1, 2, 0) * 255).cpu().numpy().astype("uint8")
+    return Image.fromarray(tensor)
+
+
+def _upscale_frame(frame: Image.Image) -> Image.Image:
+    upscaler = _get_upscaler()
+    inputs = ImageLoader.load_image(frame)
+    with torch.no_grad():
+        preds = upscaler(inputs)
+    return _tensor_to_pil(preds)
+
+
+def _upscale_frames(frames: list[Image.Image]) -> list[Image.Image]:
+    logger.info(
+        "Upscaling %d frames to %dx%d", len(frames), OUTPUT_WIDTH, OUTPUT_HEIGHT
+    )
+    upscaled = []
+    for i, frame in enumerate(frames):
+        up_frame = _upscale_frame(frame)
+        up_frame = up_frame.resize((OUTPUT_WIDTH, OUTPUT_HEIGHT), Image.LANCZOS)
+        upscaled.append(up_frame)
+        if (i + 1) % 20 == 0:
+            logger.debug("Upscaled %d/%d frames", i + 1, len(frames))
+    logger.debug("Upscaling complete")
+    return upscaled
 
 
 def _interpolate_frames(frames: list[Image.Image], factor: int) -> list[Image.Image]:
@@ -145,9 +190,12 @@ def generate_video(
         interp_duration,
     )
 
+    upscaled_frames = _upscale_frames(interp_frames)
+    logger.debug("Upscaled to %dx%d", OUTPUT_WIDTH, OUTPUT_HEIGHT)
+
     with tempfile.TemporaryDirectory() as tmpdir:
         interpolated_path = Path(tmpdir) / "interpolated.mp4"
-        export_to_video(interp_frames, str(interpolated_path), fps=OUTPUT_FPS)
+        export_to_video(upscaled_frames, str(interpolated_path), fps=OUTPUT_FPS)
 
         if target_duration and target_duration > interp_duration:
             _loop_video(interpolated_path, output_path, target_duration)

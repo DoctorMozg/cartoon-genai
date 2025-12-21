@@ -10,7 +10,6 @@ uv sync
 ANTHROPIC_API_KEY=your_key
 RECRAFT_API_KEY=your_key
 ELEVENLABS_API_KEY=your_key
-RUNWAY_API_KEY=your_key
 ```
 
 ## 1. Create a Group
@@ -279,7 +278,7 @@ output/shadows_of_angels/01_the_singers_lie/
 
 ## 8. Generate Video Clips
 
-Animate scene images into video clips using Runway Gen-3.
+Animate scene images into video clips using SVD-XT with RIFE interpolation.
 
 ```bash
 # Generate all video clips for episode
@@ -336,6 +335,7 @@ output/shadows_of_angels/01_the_singers_lie/
 | Group | `cartoon group create --prompt X` | `library/{group}/` |
 | Serial Project | `cartoon project create --group X --prompt Y` | `output/{project}/series.yaml` |
 | Standalone | `cartoon project create --group X --prompt Y --standalone --name Z` | `output/{project}/` |
+| **Full Episode** | `cartoon episode generate -p X -e N` | `final.mp4` |
 | Script | `cartoon script generate --project X [--episode N]` | `script.yaml` |
 | Audio | `cartoon audio generate --project X [--episode N]` | `audio/*.wav` |
 | Scenes | `cartoon scenes generate --project X [--episode N]` | `scenes/*.png` |
@@ -356,20 +356,28 @@ uv run cartoon group create --prompt prompts/noir_detective.txt
 uv run cartoon project create --group shadows_of_manhattan --prompt prompts/noir_series.txt
 # Creates: output/shadows_of_manhattan/
 
-# 4. Generate episode 1
-uv run cartoon script generate --project shadows_of_the_big_city --episode 1
-uv run cartoon audio generate --project shadows_of_the_big_city --episode 1
-uv run cartoon scenes generate --project shadows_of_the_big_city --episode 1
-uv run cartoon animate generate --project shadows_of_the_big_city --episode 1
-uv run cartoon export run --project shadows_of_the_big_city --episode 1
+# 4. Generate episode 1 (full pipeline: script → audio → scenes → animate → export)
+uv run cartoon episode generate -p shadows_of_the_big_city -e 1
 
 # 5. Generate all remaining episodes
 for i in {2..6}; do
   echo "=== Episode $i ==="
-  uv run cartoon script generate --project shadows_of_the_big_city --episode $i
-  uv run cartoon audio generate --project shadows_of_the_big_city --episode $i
-  uv run cartoon scenes generate --project shadows_of_the_big_city --episode $i
-  uv run cartoon animate generate --project shadows_of_the_big_city --episode $i
-  uv run cartoon export run --project shadows_of_the_big_city --episode $i
+  uv run cartoon episode generate -p shadows_of_the_big_city -e $i
 done
+```
+
+## Episode Pipeline Options
+
+```bash
+# Full pipeline (default: starts from script)
+uv run cartoon episode generate -p my_project -e 1
+
+# Resume from specific step (if earlier steps already done)
+uv run cartoon episode generate -p my_project -e 1 --from audio    # Skip script
+uv run cartoon episode generate -p my_project -e 1 --from scenes   # Skip script+audio
+uv run cartoon episode generate -p my_project -e 1 --from animate  # Skip to video clips
+uv run cartoon episode generate -p my_project -e 1 --from export   # Only export
+
+# Standalone project (no episode number)
+uv run cartoon episode generate -p my_standalone_project
 ```

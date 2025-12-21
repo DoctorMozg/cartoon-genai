@@ -4,17 +4,18 @@
 
 This module handles video clip generation from static images using **Stable Video Diffusion (SVD-XT)** with **RIFE neural frame interpolation**.
 
-## Current: SVD-XT + RIFE
+## Current: SVD-XT + RIFE + EDSR
 
 | Setting | Value |
 |---------|-------|
 | Model | `stabilityai/stable-video-diffusion-img2vid-xt` |
-| Resolution | 576×1024 (9:16 vertical) |
+| Native resolution | 576×1024 (9:16 vertical) |
+| Final resolution | 1080×1920 (Full HD vertical) |
 | Raw output | 25 frames at 6fps (~4 seconds) |
 | Interpolation | RIFE v3.1 (neural network) |
-| Final output | 24fps, looped to audio length |
+| Upscaling | EDSR 2x (`eugenesiow/edsr-base`) |
+| Final output | 24fps @ 1080×1920, looped to audio |
 | VRAM | ~16GB |
-| Speed | ~30-45s/clip |
 
 ## Pipeline
 
@@ -27,9 +28,13 @@ SVD-XT generates 25 frames @ 6fps (~4s)
     ↓
 RIFE interpolates 6fps → 24fps (4x factor)
     ↓
+EDSR upscales 2x → 1152×2048
+    ↓
+Resize to 1080×1920 (Lanczos)
+    ↓
 Loop video to match audio duration
     ↓
-Final clip (24fps, synced to audio)
+Final clip (24fps @ 1080×1920, synced to audio)
 ```
 
 ## Frame Interpolation: RIFE
@@ -96,6 +101,7 @@ dependencies = [
     "transformers>=4.40.0",
     "huggingface-hub>=0.20.0",
     "rife-ncnn-vulkan-python>=1.0.0",  # Built from source
+    "super-image>=0.2.0",              # EDSR upscaling
 ]
 ```
 

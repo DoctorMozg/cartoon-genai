@@ -21,7 +21,9 @@ class AudioSettings(BaseModel):
 
 
 class VoiceSettings(BaseModel):
-    stability: float = Field(default=0.3, description="0-1, lower = more expressive")
+    stability: float = Field(
+        default=0.0, description="ElevenLabs v3: 0.0=Creative, 0.5=Natural, 1.0=Robust"
+    )
     style: float = Field(default=0.5, description="0-1, higher = more emotional")
 
 

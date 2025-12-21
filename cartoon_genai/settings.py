@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     recraft_base_url: str = "https://external.api.recraft.ai/v1"
 
     elevenlabs_api_key: str
-    elevenlabs_model: str = "eleven_multilingual_v2"
+    elevenlabs_model: str = "eleven_v3"
 
     library_path: str = "./library"
     output_path: str = "./output"

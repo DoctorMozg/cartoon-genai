@@ -6,6 +6,7 @@ import typer
 
 from cartoon_genai.cli.animate import animate_app
 from cartoon_genai.cli.audio import audio_app
+from cartoon_genai.cli.episode import app as episode_app
 from cartoon_genai.cli.export import export_app
 from cartoon_genai.cli.group import app as group_app
 from cartoon_genai.cli.models import app as models_app
@@ -25,6 +26,7 @@ app = typer.Typer(name="cartoon", help="Cartoon GenAI - Motion comic generator")
 
 app.add_typer(animate_app, name="animate")
 app.add_typer(audio_app, name="audio")
+app.add_typer(episode_app, name="episode")
 app.add_typer(export_app, name="export")
 app.add_typer(group_app, name="group")
 app.add_typer(models_app, name="models")

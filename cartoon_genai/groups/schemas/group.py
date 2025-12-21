@@ -26,7 +26,7 @@ class Style(BaseModel):
 
 
 class CharacterVoiceSettings(BaseModel):
-    stability: float | None = None
+    stability: float | None = None  # ElevenLabs v3: 0.0, 0.5, or 1.0 only
     style: float | None = None
 
 

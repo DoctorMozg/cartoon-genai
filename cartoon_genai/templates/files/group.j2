@@ -176,3 +176,34 @@ Match the tone and era of the story.
 ## User Request
 
 {{ user_prompt }}
+
+## Creative Direction (from planning phase)
+
+Follow this plan when generating the group:
+
+### Theme
+- **Question**: {{ plan.thematic_question }}
+- **Answer**: {{ plan.thematic_answer }}
+
+### Conflict Layers
+- **External**: {{ plan.external_conflict }}
+- **Relational**: {{ plan.relational_conflict }}
+- **Internal**: {{ plan.internal_conflict }}
+
+### Character Concepts
+{% for char in plan.character_concepts %}
+- **{{ char.role }}**: Want "{{ char.want }}" / Need "{{ char.need }}" — {{ char.relationship_to_others }}
+{% endfor %}
+
+### Locations
+{% for loc in plan.location_concepts %}
+- {{ loc }}
+{% endfor %}
+
+### Visual Direction
+{{ plan.visual_mood }}
+
+### Story Mode
+{{ plan.story_mode }}
+
+Generate the group following this creative direction. Expand and refine these concepts into full characters, locations, and style specifications.

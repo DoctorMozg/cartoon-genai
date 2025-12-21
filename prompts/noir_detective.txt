@@ -13,11 +13,13 @@ smile. Uses his badge to cover his crimes.
 
 Locations:
 - Rainy city streets at night with neon signs reflecting in puddles
+- Rainy city dark corners at night with neon signs reflecting in puddles
 - A smoky jazz bar with dim lighting and dangerous clientele
 - The detective's shabby office with venetian blinds and a whiskey bottle
 - Underground tunnels with rats
 - Metro station
 - Dark forest on the outskirts of the town
+- Garbage dump where clues disappear
 
-Style: Dark and moody with high contrast like classic film noir, but not very schematic, prefer good hand-drawn comics style.
+Style: Dark and moody with high contrast like classic film noir, but not very schematic, prefer good hand-drawn comics style (for style realistic_image:retro_realism ).
 Deep shadows, rain-slicked streets, and dramatic lighting.

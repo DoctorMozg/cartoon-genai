@@ -8,8 +8,8 @@ Migrate from cloud APIs to local Hugging Face models for cost-free, offline-capa
 
 | Component | Current (Cloud) | Target (Local) | Keep Cloud? |
 |-----------|-----------------|----------------|-------------|
-| Video | ~~Runway/CogVideoX~~ | Parallax Animation | No (local) |
-| Depth | - | Depth-Anything V2 | No |
+| Video | SVD-XT + RIFE | Parallax Animation | No (local) |
+| Upscaling | ✅ EDSR (super-image) | ✅ Done | No (local) |
 | Images | Recraft API | Flux.1-dev | No |
 | Music | ElevenLabs SFX | MusicGen-Large | No |
 | SFX | ElevenLabs SFX | AudioLDM 2 | No |
@@ -19,13 +19,15 @@ Migrate from cloud APIs to local Hugging Face models for cost-free, offline-capa
 
 | Model | VRAM | Disk | Notes |
 |-------|------|------|-------|
+| SVD-XT | 16GB | 10GB | ✅ Implemented - Video generation |
+| RIFE v3.1 | 2GB | 50MB | ✅ Implemented - Frame interpolation |
+| EDSR | 2GB | 50MB | ✅ Implemented - Video upscaling |
 | Depth-Anything V2 | 4GB | 1GB | Depth estimation for parallax |
 | Flux.1-dev | 24GB | 24GB | State-of-art images |
 | MusicGen-Large | 8GB | 4GB | Can run alongside Flux |
 | AudioLDM 2 | 8GB | 3GB | Can run alongside Flux |
-| Real-ESRGAN | 2GB | 64MB | Image upscaling |
 
-**Total disk**: ~32GB for all models
+**Total disk**: ~42GB for all models
 
 ## Phase 1: Image Generation (Replace Recraft)
 
@@ -340,80 +342,63 @@ cartoon_genai/
 
 ## Phase 5: Quality Enhancements
 
-### 5a. Real-ESRGAN — Image Upscaling
+### 5a. EDSR — Video Frame Upscaling ✅ IMPLEMENTED
 
-Upscale generated images 2-4x for crisp 4K output.
+Upscale video frames 2x for Full HD output using neural network.
+
+**Status**: Integrated into `diffusion/service.py`
 
 ```
 cartoon_genai/
-├── upscale/                      # NEW
-│   ├── __init__.py
-│   ├── constants.py
-│   └── service.py
-└── scenes/
-    └── service.py               # UPDATE: Upscale after generation
+└── diffusion/
+    ├── constants.py              # UPSCALE_MODEL, UPSCALE_FACTOR
+    └── service.py                # _upscale_frames() using EDSR
 ```
 
-#### upscale/constants.py
+#### Constants (in diffusion/constants.py)
 
 ```python
-from __future__ import annotations
-
-MODEL_NAME = "RealESRGAN_x4plus"
-SCALE_FACTOR = 2  # 768x1280 → 1536x2560
+UPSCALE_MODEL = "eugenesiow/edsr-base"
+UPSCALE_FACTOR = 2
+OUTPUT_WIDTH = 1080
+OUTPUT_HEIGHT = 1920
 ```
 
-#### upscale/service.py
+#### Implementation (in diffusion/service.py)
 
 ```python
-from __future__ import annotations
+from super_image import EdsrModel, ImageLoader
 
-import logging
-from pathlib import Path
+_upscaler = None
 
-import torch
-from PIL import Image
-from realesrgan import RealESRGANer
-from basicsr.archs.rrdbnet_arch import RRDBNet
-
-from cartoon_genai.upscale.constants import MODEL_NAME, SCALE_FACTOR
-
-logger = logging.getLogger(__name__)
-
-_upscaler: RealESRGANer | None = None
-
-
-def _get_upscaler() -> RealESRGANer:
+def _get_upscaler():
     global _upscaler
     if _upscaler is None:
-        logger.info("Loading Real-ESRGAN model...")
-        model = RRDBNet(num_in_ch=3, num_out_ch=3, num_feat=64, num_block=23, num_grow_ch=32, scale=4)
-        _upscaler = RealESRGANer(
-            scale=4,
-            model_path=f"https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/{MODEL_NAME}.pth",
-            model=model,
-            half=True,
-            device="cuda",
-        )
-        logger.info("Real-ESRGAN ready")
+        _upscaler = EdsrModel.from_pretrained(UPSCALE_MODEL, scale=UPSCALE_FACTOR)
     return _upscaler
 
+def _tensor_to_pil(tensor: torch.Tensor) -> Image.Image:
+    tensor = tensor.squeeze(0).clamp(0, 1)
+    tensor = (tensor.permute(1, 2, 0) * 255).cpu().numpy().astype("uint8")
+    return Image.fromarray(tensor)
 
-def upscale_image(input_path: Path, output_path: Path | None = None) -> Path:
-    if output_path is None:
-        output_path = input_path
-
-    logger.info("Upscaling: %s", input_path.name)
-
+def _upscale_frame(frame: Image.Image) -> Image.Image:
     upscaler = _get_upscaler()
-    img = Image.open(input_path)
-    output, _ = upscaler.enhance(img, outscale=SCALE_FACTOR)
+    inputs = ImageLoader.load_image(frame)
+    with torch.no_grad():
+        preds = upscaler(inputs)
+    return _tensor_to_pil(preds)
 
-    Image.fromarray(output).save(output_path)
-    logger.info("Upscaled: %s", output_path.name)
-
-    return output_path
+def _upscale_frames(frames: list[Image.Image]) -> list[Image.Image]:
+    upscaled = []
+    for frame in frames:
+        up_frame = _upscale_frame(frame)
+        up_frame = up_frame.resize((OUTPUT_WIDTH, OUTPUT_HEIGHT), Image.LANCZOS)
+        upscaled.append(up_frame)
+    return upscaled
 ```
+
+**Pipeline**: 576×1024 → EDSR 2x → 1152×2048 → Lanczos resize → 1080×1920
 
 ### 5b. IP-Adapter — Character Consistency
 
@@ -467,25 +452,28 @@ dependencies = [
     "httpx>=0.28.0",
     "pydantic>=2.12.5",
     "pydantic-settings>=2.12.0",
-    
+
     # Audio/Video
     "elevenlabs>=2.27.0",      # TTS only
     "pydub>=0.25.1",
     "audioop-lts>=0.2.2",
     "moviepy>=2.2.1",
-    
-    # Local AI
+
+    # Local AI - Video (✅ Implemented)
     "torch>=2.0",
     "diffusers>=0.30.0",
     "transformers>=4.40.0",
     "accelerate>=0.30.0",
     "safetensors>=0.4.0",
     "imageio[ffmpeg]>=2.33.0",
-    "scipy>=1.12.0",
-    
-    # Quality Enhancements
-    "realesrgan>=0.3.0",
-    "basicsr>=1.4.2",
+    "rife-ncnn-vulkan-python",  # Frame interpolation (built from source)
+    "super-image>=0.2.0",       # EDSR upscaling
+
+    # Future - Images
+    # "flux" or diffusers FluxPipeline
+
+    # Future - Audio
+    "scipy>=1.12.0",            # For MusicGen/AudioLDM output
 ]
 ```
 
@@ -517,19 +505,19 @@ cartoon_genai/
 # settings.py (after migration)
 class Settings(BaseSettings):
     log_level: str = "INFO"
-    
+
     # LLM (keep)
     anthropic_api_key: str
     anthropic_model: str = "claude-opus-4-5-20251101"
-    
+
     # TTS (keep)
     elevenlabs_api_key: str
     elevenlabs_model: str = "eleven_multilingual_v2"
-    
+
     # Paths
     library_path: str = "./library"
     output_path: str = "./output"
-    
+
     # Removed: recraft_api_key, recraft_base_url
 ```
 

@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 class CharacterVoiceSettingsSpec(BaseModel):
     stability: float | None = Field(
         default=None,
-        description="0-1, lower=expressive. Calm characters ~0.5, nervous ~0.2",
+        description="MUST be 0.0, 0.5, or 1.0. Creative=0.0, Natural=0.5, Robust=1.0",
     )
     style: float | None = Field(
         default=None,

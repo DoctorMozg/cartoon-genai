@@ -11,8 +11,27 @@ from cartoon_genai.settings import settings
 logger = logging.getLogger(__name__)
 
 DEFAULT_OUTPUT_FORMAT = "mp3_44100_128"
-DEFAULT_STABILITY = 0.3
+
+# ElevenLabs v3 only accepts: 0.0 (Creative), 0.5 (Natural), 1.0 (Robust)
+STABILITY_CREATIVE = 0.0
+STABILITY_NATURAL = 0.5
+STABILITY_ROBUST = 1.0
+VALID_V3_STABILITY = {STABILITY_CREATIVE, STABILITY_NATURAL, STABILITY_ROBUST}
+STABILITY_THRESHOLD_LOW = 0.25
+STABILITY_THRESHOLD_HIGH = 0.75
+
+DEFAULT_STABILITY = STABILITY_CREATIVE
 DEFAULT_STYLE = 0.5
+
+
+def _normalize_stability(value: float) -> float:
+    if value in VALID_V3_STABILITY:
+        return value
+    if value < STABILITY_THRESHOLD_LOW:
+        return STABILITY_CREATIVE
+    if value < STABILITY_THRESHOLD_HIGH:
+        return STABILITY_NATURAL
+    return STABILITY_ROBUST
 
 
 class Voice(BaseModel):
@@ -30,8 +49,9 @@ class ElevenLabsClient:
     ) -> None:
         self._client = ElevenLabs(api_key=settings.elevenlabs_api_key)
         self._model = settings.elevenlabs_model
+        normalized_stability = _normalize_stability(stability)
         self._voice_settings = ElevenLabsVoiceSettings(
-            stability=stability,
+            stability=normalized_stability,
             similarity_boost=0.75,
             style=style,
             use_speaker_boost=True,

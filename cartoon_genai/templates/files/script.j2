@@ -243,30 +243,47 @@ RULES:
 
 ## Dialogue Writing Rules
 
-PACING AND PAUSES (critical for TTS):
-- Use "..." for LONG pauses (thinking, hesitation, trailing off)
-  "I saw him last night... or was it Tuesday?"
-- Use "—" for abrupt stops, interruptions, dramatic reveals
-  "The killer was—" → "I know who did it—your brother."
-- Use commas for BREATH pauses between clauses
-  "Look, I don't know what you've heard, but it's a lie."
-- Use periods between short sentences for rhythm
-  "Dead. Three days. Someone wanted him quiet."
+The TTS engine (ElevenLabs v3) supports AUDIO TAGS in [brackets] to control voice performance.
 
-EMOTION MARKERS (TTS interprets these):
-- *sigh* - weariness, before reluctant speech
-- *chuckle* - dark humor, menace
-- *scoff* - disbelief, contempt
-- *whisper* - secrecy, fear
-- *growl* - anger, threat
-- Words in CAPS for emphasis: "I said NO."
+AUDIO TAGS — Emotions (place before speech):
+- [sad] [angry] [excited] [fearful] [desperate] [hopeful]
+- [tense] [mysterious] [sinister] [menacing] [weary] [resigned]
+- EXAMPLE: "[tense] The body wasn't here yesterday."
+
+AUDIO TAGS — Delivery (inline with speech):
+- [whispers] — secrecy, fear, intimacy
+- [shouts] — anger, urgency, alarm
+- [rushed] — panic, excitement, nervousness
+- [drawn out] — emphasis, dread, savoring
+- [pause] — dramatic beat, thinking
+- EXAMPLE: "[whispers] They're listening... [pause] everyone is."
+
+AUDIO TAGS — Reactions (natural human sounds):
+- [sighs] — weariness, reluctance, resignation
+- [laughs] — humor, menace, nervousness
+- [scoffs] — disbelief, contempt
+- [clears throat] — nervousness, before difficult speech
+- [growls] — anger, threat
+- EXAMPLE: "[sighs] I told you not to come back. [pause] Yet here you are."
+
+COMBINING TAGS:
+- Start with emotion, add reactions inline
+- "[fearful] [whispers] He's right behind me, isn't he? [pause] Don't look."
+- "[angry] You had one job! [scoffs] One. Simple. Job."
+
+PACING AND PAUSES:
+- [pause] — explicit beat, TTS understands this
+- "..." — long pause (thinking, hesitation, trailing off)
+- "—" — abrupt stop, interruption, dramatic reveal
+- Commas — breath pauses between clauses
+- Periods — rhythm breaks for short punchy sentences
 
 PUNCTUATION = INTENSITY:
 - Period: neutral statement
 - ! : urgency, anger, excitement
 - ? : confusion, suspicion
 - ?! : shock, disbelief: "You're alive?!"
-- ... : trailing off, uncertainty, dread
+- ... : uncertainty, dread, trailing off
 
 NATURAL SPEECH PATTERNS:
 - Contractions ALWAYS: "don't", "can't", "won't" (never "do not")
@@ -274,21 +291,22 @@ NATURAL SPEECH PATTERNS:
 - Repetition: "No. No, no, no."
 - Trailing: "If only I had..."
 - Self-correction: "He was— is— my partner."
+- Words in CAPS for emphasis: "I said NO."
 
 SLOW DOWN DIALOGUE:
 - Break long lines into shorter ones with pauses
 - BAD: "I found the body in the tunnels and there was a photograph"
-- GOOD: "I found him... in the tunnels. He was holding something. A photograph."
+- GOOD: "[tense] I found him... [pause] in the tunnels. He was holding something. A photograph."
 
 MATURE CONTENT (when appropriate for noir):
 - Mild profanity allowed: damn, hell, bastard
 - Stronger language for high-tension moments if character appropriate
 
 AVOID:
-- Flat declarative sentences: "I am going to the store."
+- Flat declarative sentences without audio tags
 - Overly formal speech (unless character trait)
 - Monotonous sentence length
-- Telling emotions: "I am angry" → Show through speech pattern
+- Telling emotions: "I am angry" → Use [angry] tag instead
 
 ## Conflict Layers
 
