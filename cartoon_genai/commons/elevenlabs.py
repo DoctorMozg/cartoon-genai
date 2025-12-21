@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 
+from elevenlabs import VoiceSettings as ElevenLabsVoiceSettings
 from elevenlabs.client import ElevenLabs
 from pydantic import BaseModel
 
@@ -10,6 +11,8 @@ from cartoon_genai.settings import settings
 logger = logging.getLogger(__name__)
 
 DEFAULT_OUTPUT_FORMAT = "mp3_44100_128"
+DEFAULT_STABILITY = 0.3
+DEFAULT_STYLE = 0.5
 
 
 class Voice(BaseModel):
@@ -20,9 +23,19 @@ class Voice(BaseModel):
 
 
 class ElevenLabsClient:
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        stability: float = DEFAULT_STABILITY,
+        style: float = DEFAULT_STYLE,
+    ) -> None:
         self._client = ElevenLabs(api_key=settings.elevenlabs_api_key)
         self._model = settings.elevenlabs_model
+        self._voice_settings = ElevenLabsVoiceSettings(
+            stability=stability,
+            similarity_boost=0.75,
+            style=style,
+            use_speaker_boost=True,
+        )
 
     def list_voices(self) -> list[Voice]:
         logger.info("Fetching available voices")
@@ -82,6 +95,7 @@ class ElevenLabsClient:
             voice_id=voice_id,
             model_id=self._model,
             output_format=output_format,
+            voice_settings=self._voice_settings,
         )
 
         audio_bytes = b"".join(audio_generator)
@@ -105,5 +119,8 @@ class ElevenLabsClient:
         return audio_bytes
 
 
-def get_elevenlabs_client() -> ElevenLabsClient:
-    return ElevenLabsClient()
+def get_elevenlabs_client(
+    stability: float = DEFAULT_STABILITY,
+    style: float = DEFAULT_STYLE,
+) -> ElevenLabsClient:
+    return ElevenLabsClient(stability=stability, style=style)

@@ -7,19 +7,26 @@ from pathlib import Path
 from pydub import AudioSegment
 
 from cartoon_genai.audio.constants import (
+    AMBIENT_DURATION_BUFFER,
+    AMBIENT_FILENAME_PATTERN,
     AUDIO_DIR,
+    DEFAULT_AMBIENT_VOLUME_DB,
+    DEFAULT_MUSIC_VOLUME_DB,
+    DEFAULT_SCENE_END_SILENCE_MS,
+    DEFAULT_SFX_VOLUME_DB,
     DIALOGUE_SUFFIX,
     FADE_IN_MS,
     FADE_OUT_MS,
+    MUSIC_DURATION_BUFFER,
+    MUSIC_FILENAME,
     SCENE_FILE_PATTERN,
     SFX_BUFFER_MS,
     SFX_SUFFIX,
-    SFX_VOLUME_DB,
 )
-from cartoon_genai.commons.elevenlabs import get_elevenlabs_client
+from cartoon_genai.commons.elevenlabs import ElevenLabsClient, get_elevenlabs_client
 from cartoon_genai.groups import Group, load_group
 from cartoon_genai.project import load_project, load_series
-from cartoon_genai.project.schemas import GuestCharacter
+from cartoon_genai.project.schemas import GuestCharacter, Project
 from cartoon_genai.project.storage import get_episode_path, get_project_path
 from cartoon_genai.script.schemas import ScriptScene
 from cartoon_genai.script.storage import load_script
@@ -70,15 +77,36 @@ def _bytes_to_audio(audio_bytes: bytes) -> AudioSegment:
     return AudioSegment.from_mp3(io.BytesIO(audio_bytes))
 
 
+def _get_client_for_character(
+    group: Group,
+    character_id: str,
+    project: Project,
+) -> ElevenLabsClient:
+    stability = project.voice.stability
+    style = project.voice.style
+
+    if character_id != "narrator":
+        for char in group.characters:
+            if char.id == character_id and char.voice_settings:
+                if char.voice_settings.stability is not None:
+                    stability = char.voice_settings.stability
+                if char.voice_settings.style is not None:
+                    style = char.voice_settings.style
+                break
+
+    return get_elevenlabs_client(stability=stability, style=style)
+
+
 def generate_scene_audio(
     scene: ScriptScene,
     group: Group,
+    project: Project,
     audio_dir: Path,
     guests: list[GuestCharacter] | None = None,
 ) -> int:
     logger.info("Generating audio for scene %d", scene.id)
 
-    client = get_elevenlabs_client()
+    client = _get_client_for_character(group, scene.character, project)
     base_name = SCENE_FILE_PATTERN.format(scene.id)
 
     voice_id = _get_voice_id(group, scene.character, guests)
@@ -102,11 +130,17 @@ def generate_scene_audio(
     sfx.export(str(sfx_path), format="wav")
     logger.debug("Saved SFX: %s", sfx_path)
 
-    sfx_adjusted = sfx + SFX_VOLUME_DB
+    sfx_volume = project.mix.sfx_volume_db or DEFAULT_SFX_VOLUME_DB
+    sfx_adjusted = sfx + sfx_volume
     sfx_adjusted = sfx_adjusted[: len(dialogue) + SFX_BUFFER_MS]
     sfx_adjusted = sfx_adjusted.fade_in(FADE_IN_MS).fade_out(FADE_OUT_MS)
 
     mixed = dialogue.overlay(sfx_adjusted, position=0)
+
+    silence_ms = project.mix.scene_end_silence_ms or DEFAULT_SCENE_END_SILENCE_MS
+    silence = AudioSegment.silent(duration=silence_ms)
+    mixed = mixed + silence
+
     mixed = mixed.normalize()
 
     mixed_path = audio_dir / f"{base_name}.wav"
@@ -114,6 +148,91 @@ def generate_scene_audio(
     logger.info("Saved mixed audio: %s (%d ms)", mixed_path, len(mixed))
 
     return len(mixed)
+
+
+def generate_location_ambient(
+    group: Group,
+    location_id: str,
+    duration_seconds: float,
+    audio_dir: Path,
+) -> Path:
+    logger.info("Generating ambient for location: %s", location_id)
+
+    location = next((loc for loc in group.locations if loc.id == location_id), None)
+    if not location or not location.ambient_prompt:
+        msg = f"Location {location_id} has no ambient_prompt"
+        raise ValueError(msg)
+
+    client = get_elevenlabs_client()
+    ambient_bytes = client.generate_sfx(
+        prompt=location.ambient_prompt,
+        duration_seconds=duration_seconds + AMBIENT_DURATION_BUFFER,
+    )
+    ambient = _bytes_to_audio(ambient_bytes)
+
+    filename = AMBIENT_FILENAME_PATTERN.format(location_id)
+    ambient_path = audio_dir / filename
+    ambient.export(str(ambient_path), format="wav")
+    logger.info("Saved ambient: %s (%d ms)", ambient_path, len(ambient))
+
+    return ambient_path
+
+
+def generate_episode_music(
+    group: Group,
+    duration_seconds: float,
+    audio_dir: Path,
+) -> Path:
+    logger.info("Generating background music")
+
+    if not group.music_prompt:
+        msg = "Group has no music_prompt configured"
+        raise ValueError(msg)
+
+    client = get_elevenlabs_client()
+    music_bytes = client.generate_sfx(
+        prompt=group.music_prompt,
+        duration_seconds=duration_seconds + MUSIC_DURATION_BUFFER,
+    )
+    music = _bytes_to_audio(music_bytes)
+
+    music_path = audio_dir / MUSIC_FILENAME
+    music.export(str(music_path), format="wav")
+    logger.info("Saved music: %s (%d ms)", music_path, len(music))
+
+    return music_path
+
+
+def mix_with_ambient_and_music(
+    scene_audio_path: Path,
+    ambient_path: Path | None,
+    music_path: Path | None,
+    project: Project,
+    offset_ms: int = 0,
+) -> AudioSegment:
+    scene = AudioSegment.from_wav(str(scene_audio_path))
+
+    if ambient_path and ambient_path.exists():
+        ambient = AudioSegment.from_wav(str(ambient_path))
+        ambient_vol = project.mix.ambient_volume_db or DEFAULT_AMBIENT_VOLUME_DB
+        ambient = ambient + ambient_vol
+        ambient_slice = ambient[offset_ms : offset_ms + len(scene)]
+        if len(ambient_slice) < len(scene):
+            ambient_slice = ambient_slice * (len(scene) // len(ambient_slice) + 1)
+            ambient_slice = ambient_slice[: len(scene)]
+        scene = scene.overlay(ambient_slice)
+
+    if music_path and music_path.exists():
+        music = AudioSegment.from_wav(str(music_path))
+        music_vol = project.mix.music_volume_db or DEFAULT_MUSIC_VOLUME_DB
+        music = music + music_vol
+        music_slice = music[offset_ms : offset_ms + len(scene)]
+        if len(music_slice) < len(scene):
+            music_slice = music_slice * (len(scene) // len(music_slice) + 1)
+            music_slice = music_slice[: len(scene)]
+        scene = scene.overlay(music_slice)
+
+    return scene
 
 
 def generate_episode_audio(
@@ -129,7 +248,6 @@ def generate_episode_audio(
     series = load_series(project_id)
 
     guests = series.guest_characters if series else []
-
     audio_dir = _get_audio_dir(project_id, episode_num)
 
     scenes = script.scenes
@@ -140,7 +258,7 @@ def generate_episode_audio(
             raise ValueError(msg)
 
     for scene in scenes:
-        generate_scene_audio(scene, group, audio_dir, guests)
+        generate_scene_audio(scene, group, project, audio_dir, guests)
 
     logger.info("Audio generation complete: %d scenes", len(scenes))
 
@@ -165,7 +283,7 @@ def generate_standalone_audio(
             raise ValueError(msg)
 
     for scene in scenes:
-        generate_scene_audio(scene, group, audio_dir)
+        generate_scene_audio(scene, group, project, audio_dir)
 
     logger.info("Audio generation complete: %d scenes", len(scenes))
 

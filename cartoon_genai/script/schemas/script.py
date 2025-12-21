@@ -13,6 +13,7 @@ class ScriptScene(BaseModel):
     id: int
     location: str
     character: str
+    establishing_shot: bool = False
     text: str
     visual_prompt: str
     motion_prompt: str

@@ -20,11 +20,9 @@ app = typer.Typer(help="Group management commands")
 
 @app.command()
 def create(
-    name: str = typer.Option(..., "--name", "-n", help="Group name"),
     prompt: Path = typer.Option(..., "--prompt", "-p", help="Path to prompt file"),
 ) -> None:
-    logger.info("Creating group: %s", name)
-
+    """Create a new group from a prompt file."""
     user_prompt = read_prompt_file(prompt)
     group = asyncio.run(create_group(user_prompt))
 

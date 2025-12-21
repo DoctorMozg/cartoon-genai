@@ -20,6 +20,19 @@ class AudioSettings(BaseModel):
     format: str = "wav"
 
 
+class VoiceSettings(BaseModel):
+    stability: float = Field(default=0.3, description="0-1, lower = more expressive")
+    style: float = Field(default=0.5, description="0-1, higher = more emotional")
+
+
+class MixSettings(BaseModel):
+    scene_end_silence_ms: int = Field(default=800, description="Silence after scene")
+    music_volume_db: int = Field(default=-18, description="Background music volume")
+    ambient_volume_db: int = Field(default=-12, description="Location ambient volume")
+    sfx_volume_db: int = Field(default=-6, description="Action SFX volume")
+    transition_duration: float = Field(default=0.5, description="Transition seconds")
+
+
 class Project(BaseModel):
     name: str
     group: str
@@ -27,3 +40,5 @@ class Project(BaseModel):
     created_at: datetime = Field(default_factory=datetime.now)
     output: OutputSettings = Field(default_factory=OutputSettings)
     audio: AudioSettings = Field(default_factory=AudioSettings)
+    voice: VoiceSettings = Field(default_factory=VoiceSettings)
+    mix: MixSettings = Field(default_factory=MixSettings)

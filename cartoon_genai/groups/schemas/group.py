@@ -21,6 +21,11 @@ class Style(BaseModel):
     location_style_image: str | None = None
 
 
+class CharacterVoiceSettings(BaseModel):
+    stability: float | None = None
+    style: float | None = None
+
+
 class Character(BaseModel):
     id: str
     name: str
@@ -30,6 +35,7 @@ class Character(BaseModel):
     want: str
     need: str
     voice_id: str | None = None
+    voice_settings: CharacterVoiceSettings | None = None
     image: str | None = None
 
 
@@ -38,6 +44,7 @@ class Location(BaseModel):
     name: str
     description: str
     visual_prompt: str
+    ambient_prompt: str | None = None
     image: str | None = None
 
 
@@ -74,3 +81,4 @@ class Group(BaseModel):
     locations: list[Location]
     motifs: Motif | None = None
     narrator: Narrator | None = None
+    music_prompt: str | None = None

@@ -83,6 +83,9 @@ Each character needs:
 - **want**: Conscious goal
 - **need**: Must learn (conflicts with want!)
 - **voice_id**: Pick from available voices below
+- **voice_settings** (optional): Per-character voice tuning
+  - stability: 0-1, lower=more expressive. Calm/stoic ~0.5, nervous/erratic ~0.2
+  - style: 0-1, higher=more emotional. Reserved ~0.3, dramatic ~0.7
 
 Design characters with RELATIONSHIPS in mind — how do they collide?
 
@@ -103,8 +106,14 @@ Pick voice_id for each character based on their personality:
 
 ### Locations (minimum 2)
 - id, name, description, visual_prompt
+- **ambient_prompt**: Background ambient sound for this location (e.g., "rain on windows, distant traffic", "jazz club, clinking glasses, muffled conversation")
 
 Each location should have narrative purpose — where secrets trade, where power resides.
+
+### Background Music
+- **music_prompt**: Overall music style for the group (e.g., "slow jazz piano, melancholic saxophone, noir film score, 1940s detective movie")
+
+Match the tone and era of the story.
 
 ### Motifs (optional but recommended)
 - verbal: Recurring phrases that gain meaning

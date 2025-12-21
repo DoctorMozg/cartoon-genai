@@ -36,9 +36,14 @@ def _get_scenes_dir(project_id: str, episode_num: int | None) -> Path:
     return scenes_dir
 
 
-def _get_style_image(group: Group, character_id: str) -> str:
+def _get_style_image(group: Group, scene: ScriptScene) -> str:
+    if scene.establishing_shot:
+        if group.style and group.style.location_style_image:
+            return group.style.location_style_image
+        return "location_style.png"
+
     for char in group.characters:
-        if char.id == character_id and char.image:
+        if char.id == scene.character and char.image:
             return char.image
 
     if group.style and group.style.character_style_image:
@@ -47,13 +52,17 @@ def _get_style_image(group: Group, character_id: str) -> str:
     return "character_style.png"
 
 
-def _create_style_id(group: Group, character_id: str) -> str:
+def _create_style_id(group: Group, scene: ScriptScene) -> str:
     client = get_recraft_client()
     group_path = get_group_path(group.id)
 
-    style_image = _get_style_image(group, character_id)
+    style_image = _get_style_image(group, scene)
     style_path = str(group_path / style_image)
-    logger.info("Creating style from: %s (character: %s)", style_path, character_id)
+    logger.info(
+        "Creating style from: %s (establishing: %s)",
+        style_path,
+        scene.establishing_shot,
+    )
 
     created_style = client.create_style(style_path)
     return created_style.id
@@ -70,7 +79,7 @@ def generate_scene_image(
     prompt = expand_prompt(scene.visual_prompt, group, guests)
     logger.debug("Expanded prompt: %s", prompt[:100])
 
-    style_id = _create_style_id(group, scene.character)
+    style_id = _create_style_id(group, scene)
 
     client = get_recraft_client()
     request = ImageGenerationRequest(

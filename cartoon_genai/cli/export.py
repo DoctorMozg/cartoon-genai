@@ -29,4 +29,3 @@ def run(
         output = export_standalone(project)
 
     typer.echo(f"Exported: {output}")
-

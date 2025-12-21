@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 
 from moviepy import CompositeVideoClip, VideoClip, concatenate_videoclips
+from moviepy.video.fx import CrossFadeIn, FadeIn, FadeOut
 
 from cartoon_genai.export.constants import FADE_DURATION, TRANSITION_DURATION
 from cartoon_genai.script.schemas import TransitionType
@@ -21,19 +22,18 @@ def apply_transition(
         return concatenate_videoclips([clip1, clip2])
 
     if transition == "fade":
-        return concatenate_videoclips([
-            clip1.with_effects([lambda c: c.fadeout(FADE_DURATION)]),
-            clip2.with_effects([lambda c: c.fadein(FADE_DURATION)]),
-        ])
+        clip1_fade = clip1.with_effects([FadeOut(FADE_DURATION)])
+        clip2_fade = clip2.with_effects([FadeIn(FADE_DURATION)])
+        return concatenate_videoclips([clip1_fade, clip2_fade])
 
     clip2_delayed = clip2.with_start(clip1.duration - TRANSITION_DURATION)
-    clip2_crossfade = clip2_delayed.with_effects([
-        lambda c: c.crossfadein(TRANSITION_DURATION)
-    ])
+    clip2_crossfade = clip2_delayed.with_effects([CrossFadeIn(TRANSITION_DURATION)])
     return CompositeVideoClip([clip1, clip2_crossfade])
 
 
-def assemble_clips(clips_with_transitions: list[tuple[VideoClip, TransitionType]]) -> VideoClip:
+def assemble_clips(
+    clips_with_transitions: list[tuple[VideoClip, TransitionType]],
+) -> VideoClip:
     if not clips_with_transitions:
         msg = "No clips to assemble"
         raise ValueError(msg)
@@ -48,4 +48,3 @@ def assemble_clips(clips_with_transitions: list[tuple[VideoClip, TransitionType]
         result = apply_transition(result, next_clip, prev_transition)
 
     return result
-

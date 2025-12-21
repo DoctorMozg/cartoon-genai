@@ -9,6 +9,8 @@ uv sync
 # Set up environment variables (.env file)
 ANTHROPIC_API_KEY=your_key
 RECRAFT_API_KEY=your_key
+ELEVENLABS_API_KEY=your_key
+RUNWAY_API_KEY=your_key
 ```
 
 ## 1. Create a Group
@@ -38,22 +40,22 @@ Style: Dark and moody with high contrast like classic film noir,
 but more like a comic book with advanced lighting.
 EOF
 
-# Generate the group
+# Generate the group (name/ID comes from LLM based on prompt content)
 uv run cartoon group create --prompt prompts/noir_detective.txt
 
 # List available groups
 uv run cartoon group list
 
 # View group details
-uv run cartoon group show shadows_of_angels
+uv run cartoon group show shadows_of_los_angeles
 ```
 
 **Output structure:**
 ```
-library/shadows_of_angels/
-├── group.yaml              # Group manifest
-├── character_style.png     # Style reference
-├── location_style.png      # Derived from character style
+library/shadows_of_los_angeles/
+├── group.yaml              # Group manifest with characters, locations, music_prompt
+├── character_style.png     # Style reference for characters
+├── location_style.png      # Style reference for locations/establishing shots
 ├── jack_malone.png         # Character images
 ├── vivian_cross.png
 ├── captain_briggs.png
@@ -61,6 +63,11 @@ library/shadows_of_angels/
 ├── blue_moon_lounge.png
 └── malone_office.png
 ```
+
+**New in group.yaml:**
+- `music_prompt`: Background music style for the series
+- `locations[].ambient_prompt`: Ambient sound per location
+- `characters[].voice_settings`: Per-character voice tuning (stability, style)
 
 ## 2. Create a Serial Project
 
@@ -102,9 +109,21 @@ uv run cartoon project show --project shadows_of_angels
 **Output structure:**
 ```
 output/shadows_of_angels/
-├── project.yaml    # Project settings
+├── project.yaml    # Project settings (voice, mix settings)
 ├── prompt.txt      # Copy of user prompt
 └── series.yaml     # Full 6-episode arc plan
+```
+
+**project.yaml includes:**
+```yaml
+voice:
+  stability: 0.3  # Default voice expressiveness (0-1, lower=more expressive)
+  style: 0.5      # Default emotional delivery (0-1, higher=more emotional)
+mix:
+  scene_end_silence_ms: 800  # Pause between scenes
+  sfx_volume_db: -6          # Action SFX volume
+  ambient_volume_db: -12     # Location ambient volume
+  music_volume_db: -18       # Background music volume
 ```
 
 ## 3. Generate Episode Scripts
@@ -133,15 +152,13 @@ output/shadows_of_angels/
 │   └── script.yaml
 ├── 02_the_widows_tears/
 │   └── script.yaml
-├── 03_dangerous_alliances/
-│   └── script.yaml
-├── 04_what_the_tunnels_remember/
-│   └── script.yaml
-├── 05_the_night_we_made/
-│   └── script.yaml
-└── 06_angels_fall/
-    └── script.yaml
+└── ...
 ```
+
+**Script features:**
+- **Establishing shots**: Location-only scenes inserted before location changes
+- **Dialogue rules**: Natural pauses (`...`), dramatic stops (`—`), vocalizations (`*sigh*`)
+- **Visual prompt rules**: Single character focus, scene-focused when object matters
 
 ## 4. Create a Standalone Project
 
@@ -315,27 +332,29 @@ output/shadows_of_angels/01_the_singers_lie/
 
 | Stage | Command | Output |
 |-------|---------|--------|
+| Voices | `cartoon voice refresh` | `library/voices.yaml` |
 | Group | `cartoon group create --prompt X` | `library/{group}/` |
 | Serial Project | `cartoon project create --group X --prompt Y` | `output/{project}/series.yaml` |
-| Standalone Project | `cartoon project create --group X --prompt Y --standalone --name Z` | `output/{project}/` |
-| Episode Script | `cartoon script generate --project X --episode N` | `output/{project}/NN_{title}/script.yaml` |
-| Standalone Script | `cartoon script generate --project X` | `output/{project}/script.yaml` |
-| Episode Audio | `cartoon audio generate --project X --episode N` | `output/{project}/NN_{title}/audio/*.wav` |
-| Episode Scenes | `cartoon scenes generate --project X --episode N` | `output/{project}/NN_{title}/scenes/*.png` |
-| Episode Animate | `cartoon animate generate --project X --episode N` | `output/{project}/NN_{title}/clips/*.mp4` |
-| Episode Export | `cartoon export run --project X --episode N` | `output/{project}/NN_{title}/final.mp4` |
+| Standalone | `cartoon project create --group X --prompt Y --standalone --name Z` | `output/{project}/` |
+| Script | `cartoon script generate --project X [--episode N]` | `script.yaml` |
+| Audio | `cartoon audio generate --project X [--episode N]` | `audio/*.wav` |
+| Scenes | `cartoon scenes generate --project X [--episode N]` | `scenes/*.png` |
+| Animate | `cartoon animate generate --project X [--episode N]` | `clips/*.mp4` |
+| Export | `cartoon export run --project X [--episode N]` | `final.mp4` |
 
 ## Full Pipeline Example
 
 ```bash
-# 1. Refresh voices library
+# 1. Refresh voices library (fetches available ElevenLabs voices)
 uv run cartoon voice refresh
 
-# 2. Create universe
-uv run cartoon group create --name la_noir --prompt prompts/noir_detective.txt
+# 2. Create universe (group name comes from prompt content)
+uv run cartoon group create --prompt prompts/noir_detective.txt
+# Creates: library/shadows_of_los_angeles/
 
-# 3. Plan series
+# 3. Plan series (project name comes from series title)
 uv run cartoon project create --group shadows_of_los_angeles --prompt prompts/noir_series.txt
+# Creates: output/shadows_of_angels/
 
 # 4. Generate episode 1
 uv run cartoon script generate --project shadows_of_angels --episode 1

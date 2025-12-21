@@ -5,6 +5,17 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 
+class CharacterVoiceSettingsSpec(BaseModel):
+    stability: float | None = Field(
+        default=None,
+        description="0-1, lower=expressive. Calm characters ~0.5, nervous ~0.2",
+    )
+    style: float | None = Field(
+        default=None,
+        description="0-1, higher=emotional. Stoic ~0.3, dramatic ~0.7",
+    )
+
+
 class CharacterSpec(BaseModel):
     id: str = Field(description="Unique snake_case identifier")
     name: str = Field(description="Display name")
@@ -20,6 +31,9 @@ class CharacterSpec(BaseModel):
     voice_id: str | None = Field(
         default=None, description="ElevenLabs voice ID from available voices list"
     )
+    voice_settings: CharacterVoiceSettingsSpec | None = Field(
+        default=None, description="Per-character voice tuning"
+    )
 
 
 class LocationSpec(BaseModel):
@@ -27,6 +41,9 @@ class LocationSpec(BaseModel):
     name: str = Field(description="Display name")
     description: str = Field(description="Location description, under 50 words")
     visual_prompt: str = Field(description="Image generation prompt, under 30 words")
+    ambient_prompt: str = Field(
+        description="Background ambient sound, e.g. 'rain on windows, distant traffic'"
+    )
 
 
 class BackstorySpec(BaseModel):
@@ -90,3 +107,6 @@ class GroupSpec(BaseModel):
     locations: list[LocationSpec]
     motifs: MotifSpec | None = None
     narrator: NarratorSpec | None = None
+    music_prompt: str = Field(
+        description="Background music style, e.g. 'slow jazz piano, noir film score'"
+    )

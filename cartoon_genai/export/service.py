@@ -3,10 +3,10 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from moviepy import AudioFileClip, VideoFileClip, VideoClip
+from moviepy import AudioFileClip, VideoClip, VideoFileClip
 
 from cartoon_genai.animate.constants import CLIP_FILE_PATTERN, CLIPS_DIR
-from cartoon_genai.audio.constants import AUDIO_DIR, SCENE_FILE_PATTERN
+from cartoon_genai.audio.constants import AUDIO_DIR, AUDIO_EXT, SCENE_FILE_PATTERN
 from cartoon_genai.export.constants import (
     DEFAULT_AUDIO_CODEC,
     DEFAULT_BITRATE,
@@ -40,7 +40,9 @@ def _load_scene_assets(
     scene: ScriptScene,
 ) -> tuple[VideoClip, AudioFileClip]:
     clip_path = base_path / CLIPS_DIR / CLIP_FILE_PATTERN.format(scene.id)
-    audio_path = base_path / AUDIO_DIR / SCENE_FILE_PATTERN.format(scene.id)
+    audio_path = (
+        base_path / AUDIO_DIR / f"{SCENE_FILE_PATTERN.format(scene.id)}{AUDIO_EXT}"
+    )
 
     if not clip_path.exists():
         msg = f"Clip not found: {clip_path}"
@@ -72,7 +74,11 @@ def _export_video(final: VideoClip, output_path: Path) -> None:
         logger=None,
     )
 
-    logger.info("Export complete: %s (%.1f MB)", output_path, output_path.stat().st_size / 1024 / 1024)
+    logger.info(
+        "Export complete: %s (%.1f MB)",
+        output_path,
+        output_path.stat().st_size / 1024 / 1024,
+    )
 
 
 def export_episode(project_id: str, episode_num: int) -> Path:
@@ -117,4 +123,3 @@ def export_standalone(project_id: str) -> Path:
     _export_video(final, output_path)
 
     return output_path
-

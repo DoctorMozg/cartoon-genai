@@ -20,6 +20,7 @@ from cartoon_genai.groups.schemas import (
     POV,
     Backstory,
     Character,
+    CharacterVoiceSettings,
     Group,
     Location,
     Motif,
@@ -49,6 +50,11 @@ def _spec_to_group(spec: GroupSpec) -> Group:
             want=c.want,
             need=c.need,
             voice_id=c.voice_id,
+            voice_settings=(
+                CharacterVoiceSettings(**c.voice_settings.model_dump())
+                if c.voice_settings
+                else None
+            ),
         )
         for c in spec.characters
     ]
@@ -59,6 +65,7 @@ def _spec_to_group(spec: GroupSpec) -> Group:
             name=loc.name,
             description=loc.description,
             visual_prompt=loc.visual_prompt,
+            ambient_prompt=loc.ambient_prompt,
         )
         for loc in spec.locations
     ]
@@ -76,6 +83,7 @@ def _spec_to_group(spec: GroupSpec) -> Group:
         locations=locations,
         motifs=Motif(**spec.motifs.model_dump()) if spec.motifs else None,
         narrator=Narrator(**spec.narrator.model_dump()) if spec.narrator else None,
+        music_prompt=spec.music_prompt,
     )
 
 
