@@ -72,11 +72,23 @@ Generate a series plan with:
 ## Guest Characters (Optional)
 
 If the story needs characters beyond the main group, define them as guests:
-- Each guest has: id, name, description, visual_prompt
+- Each guest has: id, name, description, visual_prompt, voice_id
 - Reference guests in each episode's `guests` list by their ID
+- Pick voice_id from available voices below
 - Keep guests minimal — prefer using main characters when possible
+
+{% if voices %}
+## Available Voices
+
+Pick voice_id for each guest character based on their personality:
+
+| voice_id | name | description |
+|----------|------|-------------|
+{% for v in voices %}
+| {{ v.voice_id }} | {{ v.name }} | {{ v.description }} |
+{% endfor %}
+{% endif %}
 
 ## User Request
 
 {{ user_prompt }}
-

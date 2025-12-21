@@ -12,6 +12,7 @@ class GuestCharacterSpec(BaseModel):
     name: str = Field(description="Display name")
     description: str = Field(description="Brief character description")
     visual_prompt: str = Field(description="Visual description for image generation")
+    voice_id: str = Field(description="Voice ID from available voices")
 
 
 class EpisodePlanSpec(BaseModel):
@@ -27,7 +28,8 @@ class EpisodePlanSpec(BaseModel):
     )
     character_focus: str = Field(description="Character ID whose arc advances")
     guests: list[str] = Field(
-        default_factory=list, description="Guest character IDs appearing in this episode"
+        default_factory=list,
+        description="Guest character IDs appearing in this episode",
     )
 
 
@@ -65,4 +67,3 @@ class SeriesPlanSpec(BaseModel):
         default_factory=list,
         description="Optional recurring characters not in main group",
     )
-

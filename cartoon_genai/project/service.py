@@ -53,6 +53,7 @@ def _spec_to_series(spec: SeriesPlanSpec, group_id: str) -> SeriesPlan:
             name=g.name,
             description=g.description,
             visual_prompt=g.visual_prompt,
+            voice_id=g.voice_id,
         )
         for g in spec.guest_characters
     ]
@@ -148,4 +149,3 @@ def read_prompt_file(prompt_path: Path) -> str:
     logger.info("Prompt loaded: %d characters", len(content))
 
     return content
-

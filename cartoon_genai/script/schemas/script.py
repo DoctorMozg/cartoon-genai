@@ -27,4 +27,3 @@ class Script(BaseModel):
     episode_number: int | None = None
     previous_events: list[str] = []
     scenes: list[ScriptScene]
-

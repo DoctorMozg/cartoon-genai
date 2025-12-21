@@ -12,7 +12,9 @@ from cartoon_genai.script.schemas import Script
 logger = logging.getLogger(__name__)
 
 
-def save_script(script: Script, project_id: str, episode_num: int | None = None) -> Path:
+def save_script(
+    script: Script, project_id: str, episode_num: int | None = None
+) -> Path:
     if episode_num is not None:
         script_dir = get_episode_path(project_id, episode_num, script.title)
     else:
@@ -73,4 +75,3 @@ def script_exists(project_id: str, episode_num: int | None = None) -> bool:
         return False
 
     return (project_path / SCRIPT_MANIFEST).exists()
-

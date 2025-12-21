@@ -5,6 +5,7 @@ import logging
 from pydantic_ai import Agent
 
 from cartoon_genai.commons.anthropic import get_anthropic_model
+from cartoon_genai.commons.voices import load_voices
 from cartoon_genai.groups.schemas import GroupSpec
 from cartoon_genai.templates import render_template
 
@@ -26,7 +27,14 @@ async def generate_group(user_prompt: str) -> GroupSpec:
     logger.info("Starting group generation from user prompt")
     logger.debug("User prompt length: %d characters", len(user_prompt))
 
-    system_prompt = render_template(TEMPLATE_NAME, user_prompt=user_prompt)
+    voices = load_voices()
+    logger.info("Loaded %d voices for character assignment", len(voices))
+
+    system_prompt = render_template(
+        TEMPLATE_NAME,
+        user_prompt=user_prompt,
+        voices=voices,
+    )
     logger.debug("System prompt rendered, length: %d characters", len(system_prompt))
 
     agent = _create_group_agent()

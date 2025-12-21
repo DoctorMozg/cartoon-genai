@@ -27,4 +27,3 @@ __all__ = [
     "save_project",
     "save_series",
 ]
-

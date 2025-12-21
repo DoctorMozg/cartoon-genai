@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass, field
 
 from pydantic_ai import Agent
 
@@ -13,6 +14,16 @@ from cartoon_genai.templates import render_template
 logger = logging.getLogger(__name__)
 
 
+@dataclass
+class ScriptContext:
+    group: Group
+    mode: str
+    user_prompt: str
+    episode_plan: EpisodePlan | None = None
+    guest_characters: list[GuestCharacter] = field(default_factory=list)
+    previous_events: list[str] = field(default_factory=list)
+
+
 def _create_script_agent() -> Agent[None, ScriptSpec]:
     model = get_anthropic_model()
     return Agent(
@@ -22,24 +33,17 @@ def _create_script_agent() -> Agent[None, ScriptSpec]:
     )
 
 
-async def generate_script(
-    group: Group,
-    mode: str,
-    user_prompt: str,
-    episode_plan: EpisodePlan | None = None,
-    guest_characters: list[GuestCharacter] | None = None,
-    previous_events: list[str] | None = None,
-) -> ScriptSpec:
-    logger.info("Generating script for group: %s", group.id)
+async def generate_script(ctx: ScriptContext) -> ScriptSpec:
+    logger.info("Generating script for group: %s", ctx.group.id)
 
     system_prompt = render_template(
         "script.j2",
-        group=group,
-        mode=mode,
-        user_prompt=user_prompt,
-        episode_plan=episode_plan,
-        guest_characters=guest_characters or [],
-        previous_events=previous_events or [],
+        group=ctx.group,
+        mode=ctx.mode,
+        user_prompt=ctx.user_prompt,
+        episode_plan=ctx.episode_plan,
+        guest_characters=ctx.guest_characters,
+        previous_events=ctx.previous_events,
     )
     logger.debug("System prompt length: %d chars", len(system_prompt))
 
@@ -49,4 +53,3 @@ async def generate_script(
 
     logger.info("Script generated: %s (%d scenes)", script.title, len(script.scenes))
     return script
-

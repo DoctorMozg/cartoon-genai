@@ -82,8 +82,24 @@ Each character needs:
 - **signature**: Instant recognition trait (e.g., "Lights cigarette when lying")
 - **want**: Conscious goal
 - **need**: Must learn (conflicts with want!)
+- **voice_id**: Pick from available voices below
 
 Design characters with RELATIONSHIPS in mind — how do they collide?
+
+### Narrator
+- **voice_id**: Pick a voice for narration (typically deep, resonant)
+
+{% if voices %}
+## Available Voices
+
+Pick voice_id for each character based on their personality:
+
+| voice_id | name | description |
+|----------|------|-------------|
+{% for v in voices %}
+| {{ v.voice_id }} | {{ v.name }} | {{ v.description }} |
+{% endfor %}
+{% endif %}
 
 ### Locations (minimum 2)
 - id, name, description, visual_prompt

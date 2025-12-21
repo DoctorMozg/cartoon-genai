@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from cartoon_genai.project.schemas.project import OutputSettings, Project
+from cartoon_genai.project.schemas.project import AudioSettings, OutputSettings, Project
 from cartoon_genai.project.schemas.series import (
     ArcPhase,
     CharacterArc,
@@ -23,6 +23,7 @@ from cartoon_genai.project.schemas.series_spec import (
 __all__ = [
     "ArcPhase",
     "ArcPhaseSpec",
+    "AudioSettings",
     "CharacterArc",
     "CharacterArcSpec",
     "EpisodePlan",
@@ -38,4 +39,3 @@ __all__ = [
     "TensionLevel",
     "TensionPoint",
 ]
-

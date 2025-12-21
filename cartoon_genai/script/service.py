@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from cartoon_genai.agents import generate_script
+from cartoon_genai.agents import ScriptContext, generate_script
 from cartoon_genai.groups import Group, load_group
 from cartoon_genai.project import load_project, load_series
 from cartoon_genai.project.schemas import EpisodePlan, GuestCharacter
@@ -93,7 +93,7 @@ async def generate_serial_episode(
 
     prompt = user_prompt or f"Generate episode {episode_num}: {episode.title}"
 
-    spec = await generate_script(
+    ctx = ScriptContext(
         group=group,
         mode="serial",
         user_prompt=prompt,
@@ -101,6 +101,7 @@ async def generate_serial_episode(
         guest_characters=guest_characters,
         previous_events=previous_events,
     )
+    spec = await generate_script(ctx)
 
     script = _spec_to_script(
         spec,
@@ -125,11 +126,12 @@ async def generate_standalone_episode(
     project = load_project(project_id)
     group: Group = load_group(project.group)
 
-    spec = await generate_script(
+    ctx = ScriptContext(
         group=group,
         mode="standalone",
         user_prompt=user_prompt,
     )
+    spec = await generate_script(ctx)
 
     script = _spec_to_script(
         spec,
@@ -150,4 +152,3 @@ def read_prompt_file(prompt_path: Path) -> str:
     logger.info("Prompt loaded: %d characters", len(content))
 
     return content
-

@@ -25,8 +25,12 @@ app = typer.Typer(help="Project management commands")
 def create(
     group: str = typer.Option(..., "--group", "-g", help="Group ID to use"),
     prompt: Path = typer.Option(..., "--prompt", "-p", help="Path to prompt file"),
-    standalone: bool = typer.Option(False, "--standalone", "-s", help="Standalone mode"),
-    name: str | None = typer.Option(None, "--name", "-n", help="Project name (standalone)"),
+    standalone: bool = typer.Option(
+        False, "--standalone", "-s", help="Standalone mode"
+    ),
+    name: str | None = typer.Option(
+        None, "--name", "-n", help="Project name (standalone)"
+    ),
 ) -> None:
     """Create a new project from a group."""
     logger.info("Creating project from group: %s", group)
@@ -102,4 +106,3 @@ def show(
             typer.echo("\n  Secrets:")
             for secret in series.secrets:
                 typer.echo(f"    - {secret.id} (revealed in ep {secret.revealed_in})")
-

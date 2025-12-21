@@ -48,6 +48,7 @@ def _spec_to_group(spec: GroupSpec) -> Group:
             signature=c.signature,
             want=c.want,
             need=c.need,
+            voice_id=c.voice_id,
         )
         for c in spec.characters
     ]

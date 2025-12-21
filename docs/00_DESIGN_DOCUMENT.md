@@ -173,17 +173,14 @@ Each stage produces a YAML manifest + files. Manifests reference files and conta
 ├── project.yaml          # Project settings
 ├── script.yaml           # Stage 2 output
 ├── audio/
-│   ├── audio.yaml        # Stage 3 manifest
 │   ├── scene_001.wav           # mixed audio
 │   ├── scene_001_dialogue.wav  # TTS only
 │   ├── scene_001_sfx.wav       # SFX only
 │   └── ...
 ├── scenes/
-│   ├── scenes.yaml       # Stage 4 manifest
 │   ├── scene_001.png
 │   └── ...
 ├── clips/
-│   ├── clips.yaml        # Stage 5 manifest
 │   ├── scene_001.mp4
 │   └── ...
 └── final.mp4             # Stage 6 output
@@ -196,16 +193,18 @@ Each stage produces a YAML manifest + files. Manifests reference files and conta
 ```yaml
 name: "my_episode"
 group: "noir_detective"
+mode: "serial"
 created_at: "2025-01-15T10:25:00Z"
 
 output:
-  resolution: [1080, 1920]
+  resolution: "1080x1920"
   fps: 30
   format: "mp4"
 
 audio:
   sample_rate: 44100
   channels: 2
+  format: "wav"
 ```
 
 Created when project starts, referenced by all stages for consistent settings.
@@ -228,27 +227,14 @@ scenes:
 
 File naming convention: `scene_{id:03d}.png` (e.g., `scene_001.png`)
 
-**audio.yaml:**
-
-```yaml
-project: "my_episode"
-stage: "audio"
-created_at: "2025-01-15T10:35:00Z"
-source_script: "script.yaml"
-
-audio:
-  - scene_id: 1
-    duration_sec: 4.5
-
-  - scene_id: 2
-    duration_sec: 3.2
-```
+**Audio files** (no manifest needed):
 
 File naming convention:
-
 - Mixed: `scene_{id:03d}.wav`
 - Dialogue: `scene_{id:03d}_dialogue.wav`
 - SFX: `scene_{id:03d}_sfx.wav`
+
+Duration is read directly from WAV file headers.
 
 **clips.yaml:**
 

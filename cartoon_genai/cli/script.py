@@ -50,7 +50,10 @@ def generate(
             if prompt_path.exists():
                 user_prompt = read_prompt_file(prompt_path)
             else:
-                typer.echo("Error: No prompt found. Use --prompt or create prompt.txt", err=True)
+                typer.echo(
+                    "Error: No prompt found. Use --prompt or create prompt.txt",
+                    err=True,
+                )
                 raise typer.Exit(1)
 
         script = asyncio.run(generate_standalone_episode(project_id, user_prompt))
@@ -87,8 +90,7 @@ def show(
     typer.echo("\nScenes:")
     for scene in script.scenes:
         typer.echo(f"\n  [{scene.id}] {scene.location} - {scene.character}")
-        typer.echo(f"      \"{scene.text}\"")
+        typer.echo(f'      "{scene.text}"')
         typer.echo(f"      Visual: {scene.visual_prompt[:60]}...")
         typer.echo(f"      Motion: {scene.motion_prompt[:40]}...")
         typer.echo(f"      → {scene.transition}")
-

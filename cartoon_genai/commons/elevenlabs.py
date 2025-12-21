@@ -1,0 +1,109 @@
+from __future__ import annotations
+
+import logging
+
+from elevenlabs.client import ElevenLabs
+from pydantic import BaseModel
+
+from cartoon_genai.settings import settings
+
+logger = logging.getLogger(__name__)
+
+DEFAULT_OUTPUT_FORMAT = "mp3_44100_128"
+
+
+class Voice(BaseModel):
+    voice_id: str
+    name: str
+    category: str
+    description: str = ""
+
+
+class ElevenLabsClient:
+    def __init__(self) -> None:
+        self._client = ElevenLabs(api_key=settings.elevenlabs_api_key)
+        self._model = settings.elevenlabs_model
+
+    def list_voices(self) -> list[Voice]:
+        logger.info("Fetching available voices")
+        response = self._client.voices.get_all()
+
+        voices = []
+        for v in response.voices:
+            name = v.name
+            description = ""
+            if " - " in name:
+                name, description = name.split(" - ", 1)
+            voices.append(
+                Voice(
+                    voice_id=v.voice_id,
+                    name=name.strip(),
+                    category=v.category or "unknown",
+                    description=description.strip(),
+                )
+            )
+
+        logger.info("Found %d voices", len(voices))
+        return voices
+
+    def design_voice(self, description: str, name: str) -> Voice:
+        logger.info("Designing voice: %s", name)
+
+        result = self._client.text_to_voice.create_previews(
+            voice_description=description,
+            text="The city had a way of swallowing people whole.",
+        )
+
+        preview = result.previews[0]
+        voice = self._client.text_to_voice.create_voice_from_preview(
+            voice_name=name,
+            voice_description=description,
+            generated_voice_id=preview.generated_voice_id,
+        )
+
+        logger.info("Voice created: %s", voice.voice_id)
+        return Voice(
+            voice_id=voice.voice_id,
+            name=name,
+            category="generated",
+        )
+
+    def generate_speech(
+        self,
+        text: str,
+        voice_id: str,
+        output_format: str = DEFAULT_OUTPUT_FORMAT,
+    ) -> bytes:
+        logger.info("Generating speech for voice: %s", voice_id)
+        logger.debug("Text: %s", text[:50])
+
+        audio_generator = self._client.text_to_speech.convert(
+            text=text,
+            voice_id=voice_id,
+            model_id=self._model,
+            output_format=output_format,
+        )
+
+        audio_bytes = b"".join(audio_generator)
+        logger.info("Speech generated: %d bytes", len(audio_bytes))
+        return audio_bytes
+
+    def generate_sfx(
+        self,
+        prompt: str,
+        duration_seconds: float | None = None,
+    ) -> bytes:
+        logger.info("Generating SFX: %s...", prompt[:50])
+
+        audio_generator = self._client.text_to_sound_effects.convert(
+            text=prompt,
+            duration_seconds=duration_seconds,
+        )
+
+        audio_bytes = b"".join(audio_generator)
+        logger.info("SFX generated: %d bytes", len(audio_bytes))
+        return audio_bytes
+
+
+def get_elevenlabs_client() -> ElevenLabsClient:
+    return ElevenLabsClient()

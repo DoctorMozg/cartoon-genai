@@ -12,6 +12,7 @@ class GuestCharacter(BaseModel):
     name: str
     description: str
     visual_prompt: str
+    voice_id: str
 
 
 class EpisodePlan(BaseModel):
@@ -58,4 +59,3 @@ class SeriesPlan(BaseModel):
     secrets: list[Secret] = []
     tension_wave: list[TensionPoint] = []
     guest_characters: list[GuestCharacter] = []
-

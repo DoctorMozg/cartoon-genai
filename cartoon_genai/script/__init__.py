@@ -10,4 +10,3 @@ __all__ = [
     "save_script",
     "script_exists",
 ]
-

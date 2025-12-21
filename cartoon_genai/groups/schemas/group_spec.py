@@ -17,6 +17,9 @@ class CharacterSpec(BaseModel):
     need: str = Field(
         description="Must learn - conflicts with want, drives transformation"
     )
+    voice_id: str | None = Field(
+        default=None, description="ElevenLabs voice ID from available voices list"
+    )
 
 
 class LocationSpec(BaseModel):

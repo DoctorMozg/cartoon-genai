@@ -18,6 +18,12 @@ class Settings(BaseSettings):
     recraft_api_key: str
     recraft_base_url: str = "https://external.api.recraft.ai/v1"
 
+    elevenlabs_api_key: str
+    elevenlabs_model: str = "eleven_multilingual_v2"
+
+    runway_api_key: str = ""
+    runway_model: str = "gen3a_turbo"
+
     library_path: str = "./library"
     output_path: str = "./output"
 

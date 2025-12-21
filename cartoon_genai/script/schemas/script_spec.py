@@ -24,4 +24,3 @@ class SceneSpec(BaseModel):
 class ScriptSpec(BaseModel):
     title: str = Field(description="Episode title")
     scenes: list[SceneSpec] = Field(description="List of scenes (6-10)")
-

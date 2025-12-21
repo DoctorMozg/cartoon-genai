@@ -1,0 +1,357 @@
+# Samples — Complete Workflow Examples
+
+## Prerequisites
+
+```bash
+# Install dependencies
+uv sync
+
+# Set up environment variables (.env file)
+ANTHROPIC_API_KEY=your_key
+RECRAFT_API_KEY=your_key
+```
+
+## 1. Create a Group
+
+Groups define your universe: characters, locations, and visual style.
+
+```bash
+# Create prompt file
+cat > prompts/noir_detective.txt << 'EOF'
+Create a noir detective universe set in 1940s Los Angeles.
+
+Main character: A 40-year-old veteran private detective, cynical but has a heart of gold.
+Wears a weathered fedora and trench coat. Chain smoker with tired eyes.
+
+Supporting: A mysterious femme fatale with secrets. Elegant, always in
+a black dress with red lipstick. Knows more than she lets on.
+
+Villain: A corrupt police captain. Overweight, sweaty, with a menacing
+smile. Uses his badge to cover his crimes.
+
+Locations:
+- Rainy city streets at night with neon signs reflecting in puddles
+- A smoky jazz bar with dim lighting and dangerous clientele
+- The detective's shabby office with venetian blinds and a whiskey bottle
+
+Style: Dark and moody with high contrast like classic film noir,
+but more like a comic book with advanced lighting.
+EOF
+
+# Generate the group
+uv run cartoon group create --prompt prompts/noir_detective.txt
+
+# List available groups
+uv run cartoon group list
+
+# View group details
+uv run cartoon group show shadows_of_angels
+```
+
+**Output structure:**
+```
+library/shadows_of_angels/
+├── group.yaml              # Group manifest
+├── character_style.png     # Style reference
+├── location_style.png      # Derived from character style
+├── jack_malone.png         # Character images
+├── vivian_cross.png
+├── captain_briggs.png
+├── rain_slicked_streets.png  # Location images
+├── blue_moon_lounge.png
+└── malone_office.png
+```
+
+## 2. Create a Serial Project
+
+Projects contain the series plan and episode scripts.
+
+```bash
+# Create series prompt
+cat > prompts/noir_series.txt << 'EOF'
+Plan a 6-episode noir series called "Shadows of Angels".
+
+Central mystery: Who killed Senator Morrison, and why?
+
+The senator was found dead in the underground tunnels. Everyone has a motive.
+The detective is hired by the femme fatale to find the truth, but she's hiding
+something too. The captain is actively obstructing the investigation.
+
+Key plot beats:
+- Episode 1: Detective is hired, discovers the senator is dead (not missing)
+- Episode 2: Investigation leads to the jazz bar, where secrets are traded
+- Episode 3: Femme fatale's connection to the captain is revealed
+- Episode 4: Detective finds evidence in the tunnels, gets attacked
+- Episode 5: All paths lead back to one night, years ago
+- Episode 6: Final confrontation at the metro station, truth exposed
+
+The captain is the killer - but the reason connects to all characters.
+Tension should build gradually with a breather after episode 4's climax.
+EOF
+
+# Create the project (generates series.yaml with full arc)
+uv run cartoon project create --group shadows_of_angels --prompt prompts/noir_series.txt
+
+# List projects
+uv run cartoon project list
+
+# View series plan
+uv run cartoon project show --project shadows_of_angels
+```
+
+**Output structure:**
+```
+output/shadows_of_angels/
+├── project.yaml    # Project settings
+├── prompt.txt      # Copy of user prompt
+└── series.yaml     # Full 6-episode arc plan
+```
+
+## 3. Generate Episode Scripts
+
+Scripts contain scene-by-scene breakdown for each episode.
+
+```bash
+# Generate episode 1 script
+uv run cartoon script generate --project shadows_of_angels --episode 1
+
+# Generate all episodes
+for i in {1..6}; do
+  uv run cartoon script generate --project shadows_of_angels --episode $i
+done
+
+# View generated script
+uv run cartoon script show --project shadows_of_angels --episode 1
+```
+
+**Output structure:**
+```
+output/shadows_of_angels/
+├── project.yaml
+├── series.yaml
+├── 01_the_missing_senator/
+│   └── script.yaml
+├── 02_the_widows_tears/
+│   └── script.yaml
+├── 03_dangerous_alliances/
+│   └── script.yaml
+├── 04_what_the_tunnels_remember/
+│   └── script.yaml
+├── 05_the_night_we_made/
+│   └── script.yaml
+└── 06_angels_fall/
+    └── script.yaml
+```
+
+## 4. Create a Standalone Project
+
+For one-off episodes with complete story arcs.
+
+```bash
+# Create standalone prompt
+cat > prompts/noir_oneshot.txt << 'EOF'
+A standalone noir episode: "The Midnight Caller"
+
+The detective receives a mysterious phone call at midnight. A woman's voice,
+trembling: "He's going to kill me. The Blue Moon. Come alone."
+
+He goes to the jazz bar. The femme fatale is there, but claims she never called.
+Someone is setting them both up. The captain arrives with his men.
+
+A chase through the rainy streets. The detective must choose: save the woman
+or catch the real killer who's been watching from the shadows.
+
+Complete emotional arc: starts with suspicion, builds through betrayal,
+ends with bitter understanding. One night. One choice. No easy answers.
+EOF
+
+# Create standalone project
+uv run cartoon project create \
+  --group shadows_of_angels \
+  --prompt prompts/noir_oneshot.txt \
+  --standalone \
+  --name "The Midnight Caller"
+
+# Generate script
+uv run cartoon script generate --project the_midnight_caller
+
+# View script
+uv run cartoon script show --project the_midnight_caller
+```
+
+**Output structure:**
+```
+output/the_midnight_caller/
+├── project.yaml
+├── prompt.txt
+└── script.yaml
+```
+
+## 5. Regenerate Individual Assets
+
+Fix or improve specific images without regenerating everything.
+
+```bash
+# Regenerate a character image
+uv run cartoon group regenerate --group shadows_of_angels --entity jack_malone
+
+# Regenerate style reference (affects future generations)
+uv run cartoon group regenerate --group shadows_of_angels --entity character_style
+
+# Regenerate location style (uses character_style as base)
+uv run cartoon group regenerate --group shadows_of_angels --entity location_style
+
+# Regenerate without style reference
+uv run cartoon group regenerate --group shadows_of_angels --entity jack_malone --no-style
+```
+
+## 6. Generate Audio
+
+Generate TTS dialogue and SFX for each scene.
+
+```bash
+# Generate audio for episode
+uv run cartoon audio generate --project shadows_of_angels --episode 1
+
+# Regenerate single scene audio
+uv run cartoon audio generate --project shadows_of_angels --episode 1 --scene 3
+
+# Standalone project
+uv run cartoon audio generate --project the_midnight_caller
+```
+
+**Output structure:**
+```
+output/shadows_of_angels/01_the_singers_lie/
+├── script.yaml
+└── audio/
+    ├── scene_001.wav           # Mixed (dialogue + sfx)
+    ├── scene_001_dialogue.wav  # TTS only
+    ├── scene_001_sfx.wav       # SFX only
+    ├── scene_002.wav
+    └── ...
+```
+
+## 7. Generate Scene Images
+
+Generate visual frames for each scene using Recraft.
+
+```bash
+# Generate all scene images for episode
+uv run cartoon scenes generate --project shadows_of_angels --episode 1
+
+# Regenerate single scene image
+uv run cartoon scenes generate --project shadows_of_angels --episode 1 --scene 3
+
+# Standalone project
+uv run cartoon scenes generate --project the_midnight_caller
+```
+
+**Output structure:**
+```
+output/shadows_of_angels/01_the_singers_lie/
+├── script.yaml
+├── audio/
+│   └── ...
+└── scenes/
+    ├── scene_001.png
+    ├── scene_002.png
+    ├── scene_003.png
+    └── ...
+```
+
+## 8. Generate Video Clips
+
+Animate scene images into video clips using Runway Gen-3.
+
+```bash
+# Generate all video clips for episode
+uv run cartoon animate generate --project shadows_of_angels --episode 1
+
+# Regenerate single scene clip
+uv run cartoon animate generate --project shadows_of_angels --episode 1 --scene 3
+
+# Standalone project
+uv run cartoon animate generate --project the_midnight_caller
+```
+
+**Output structure:**
+```
+output/shadows_of_angels/01_the_singers_lie/
+├── script.yaml
+├── audio/
+│   └── ...
+├── scenes/
+│   └── ...
+└── clips/
+    ├── scene_001.mp4
+    ├── scene_002.mp4
+    └── ...
+```
+
+## 9. Export Final Video
+
+Combine clips with audio and transitions into final video.
+
+```bash
+# Export episode to final.mp4
+uv run cartoon export --project shadows_of_angels --episode 1
+
+# Standalone project
+uv run cartoon export --project the_midnight_caller
+```
+
+**Output structure:**
+```
+output/shadows_of_angels/01_the_singers_lie/
+├── script.yaml
+├── audio/
+├── scenes/
+├── clips/
+└── final.mp4   # Ready to upload!
+```
+
+## Quick Reference
+
+| Stage | Command | Output |
+|-------|---------|--------|
+| Group | `cartoon group create --prompt X` | `library/{group}/` |
+| Serial Project | `cartoon project create --group X --prompt Y` | `output/{project}/series.yaml` |
+| Standalone Project | `cartoon project create --group X --prompt Y --standalone --name Z` | `output/{project}/` |
+| Episode Script | `cartoon script generate --project X --episode N` | `output/{project}/NN_{title}/script.yaml` |
+| Standalone Script | `cartoon script generate --project X` | `output/{project}/script.yaml` |
+| Episode Audio | `cartoon audio generate --project X --episode N` | `output/{project}/NN_{title}/audio/*.wav` |
+| Episode Scenes | `cartoon scenes generate --project X --episode N` | `output/{project}/NN_{title}/scenes/*.png` |
+| Episode Animate | `cartoon animate generate --project X --episode N` | `output/{project}/NN_{title}/clips/*.mp4` |
+| Episode Export | `cartoon export --project X --episode N` | `output/{project}/NN_{title}/final.mp4` |
+
+## Full Pipeline Example
+
+```bash
+# 1. Refresh voices library
+uv run cartoon voice refresh
+
+# 2. Create universe
+uv run cartoon group create --name la_noir --prompt prompts/noir_detective.txt
+
+# 3. Plan series
+uv run cartoon project create --group shadows_of_los_angeles --prompt prompts/noir_series.txt
+
+# 4. Generate episode 1
+uv run cartoon script generate --project shadows_of_angels --episode 1
+uv run cartoon audio generate --project shadows_of_angels --episode 1
+uv run cartoon scenes generate --project shadows_of_angels --episode 1
+uv run cartoon animate generate --project shadows_of_angels --episode 1
+uv run cartoon export --project shadows_of_angels --episode 1
+
+# 5. Generate all remaining episodes
+for i in {2..6}; do
+  echo "=== Episode $i ==="
+  uv run cartoon script generate --project shadows_of_angels --episode $i
+  uv run cartoon audio generate --project shadows_of_angels --episode $i
+  uv run cartoon scenes generate --project shadows_of_angels --episode $i
+  uv run cartoon animate generate --project shadows_of_angels --episode $i
+  uv run cartoon export --project shadows_of_angels --episode $i
+done
+```
+

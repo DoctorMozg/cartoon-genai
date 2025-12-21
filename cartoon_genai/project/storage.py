@@ -141,4 +141,3 @@ def get_final_path(project_id: str) -> Path:
     final_path = get_project_path(project_id) / FINAL_DIR
     final_path.mkdir(parents=True, exist_ok=True)
     return final_path
-
