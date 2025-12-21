@@ -92,6 +92,21 @@ Use "narrator" for voice-over without on-screen speaker.
 {% endfor %}
 {% endif %}
 
+## Title Card
+
+For social media (Reels, TikTok, YouTube Shorts):
+- **visual_prompt**: Dramatic image that evokes the episode mood. NO text in image. Use key visual from the story - a striking moment, symbolic object, or atmospheric shot.
+- **tagline**: Short catchy phrase (3-7 words) that hooks viewers. Will be overlaid on title image.
+- **description**: 1-2 sentences for post caption. Creates curiosity without spoilers.
+
+EXAMPLES:
+```yaml
+title_card:
+  visual_prompt: "Rain-soaked fedora on a blood-stained floor, neon reflections"
+  tagline: "Some debts can't be paid"
+  description: "When the senator's body turns up, everyone has a secret. Detective Morrow didn't expect his own past to be one of them."
+```
+
 ## Scene Format
 
 For each scene provide:
@@ -101,8 +116,9 @@ For each scene provide:
 - **establishing_shot**: true/false - true for location-only scenes
 - **text**: Dialogue/narration (max 15 words, punchy)
 - **visual_prompt**: Scene description (can use {character_id} for expansion)
-- **motion_prompt**: Camera movement, character animation
-- **audio_prompt**: Action sounds only (footsteps, doors, gunshots) - NOT ambient
+- **motion_type**: Camera motion (see Motion Type below)
+- **motion_prompt**: Descriptive motion (kept for future AI video)
+- **audio_prompt**: ACTION sounds only (see Audio Prompt Rules) - NEVER weather/ambient
 - **transition**: cut, fade, or dissolve
 - **beat**: hook, conflict, complication, decision, or ending
 - **emotion**: Target feeling (unease, determination, dread, anguish, resolve)
@@ -131,6 +147,66 @@ EXAMPLE - Location change:
   establishing_shot: false
   text: "This is where they found the body."
 ```
+
+## Motion Type (REQUIRED)
+
+Choose ONE motion type for parallax camera animation:
+
+| Type | Effect | Best For |
+|------|--------|----------|
+| **push_in** | Slow zoom toward subject | Tension, focus, intensity |
+| **pull_out** | Slow zoom away from subject | Reveal, ending, distance |
+| **pan_left** | Horizontal camera pan left | Following action, scanning |
+| **pan_right** | Horizontal camera pan right | Following action, scanning |
+| **drift** | Subtle diagonal + gentle zoom | Dialogue, ambient, default |
+
+EXAMPLES:
+- Hook scene (tension): `motion_type: push_in`
+- Reveal scene (showing environment): `motion_type: pull_out`
+- Dialogue scene (neutral): `motion_type: drift`
+- Ending scene (pulling away): `motion_type: pull_out`
+- Establishing shot: `motion_type: drift` or `motion_type: pan_left`
+
+## Motion Prompt (optional, for future AI video)
+
+Keep a descriptive motion prompt for potential AI video generation later.
+
+GOOD motion prompts (subtle, ambient):
+- "Gentle breathing, slight eye movement"
+- "Cigarette smoke slowly rising"
+- "Rain droplets sliding down window"
+- "Slow camera push in"
+- "Ambient light flickering"
+
+BAD motion prompts:
+- "Person walks into frame" - adds unwanted elements
+- "Character turns around" - major movement breaks image
+
+## Audio Prompt Rules
+
+Audio prompts are for ACTION SOUNDS that happen IN THIS SCENE - triggered by events, not ambient background.
+
+GOOD audio prompts (discrete action sounds):
+- "Door creaking open"
+- "Glass clinking, chair scraping"
+- "Footsteps on wet pavement"
+- "Match strike, paper rustling"
+- "Gunshot, body falling"
+- "Phone ringing"
+
+BAD audio prompts (ambient/weather - handled separately):
+- "Rain on windows" - ambient, not action
+- "Jazz music playing" - ambient for location
+- "Thunder rumbling" - weather
+- "City traffic" - ambient background
+- "Wind howling" - weather
+
+RULES:
+1. Audio prompt = sound effects from CHARACTER ACTIONS in the scene
+2. Weather sounds are NEVER in audio_prompt (ambient layer handles this)
+3. Background music/ambient is handled by location's ambient_prompt
+4. Keep it short: 2-4 discrete sounds maximum
+5. If no significant action sound, use: "Subtle cloth movement" or "Soft breathing"
 
 ## Visual Prompt Rules
 
@@ -167,30 +243,42 @@ EXAMPLE - Location change:
 
 ## Dialogue Writing Rules
 
-PAUSES AND RHYTHM:
-- Use "..." for hesitation, thinking, trailing off
+PACING AND PAUSES (critical for TTS):
+- Use "..." for LONG pauses (thinking, hesitation, trailing off)
   "I saw him last night... or was it Tuesday?"
-- Use "—" for interruptions, dramatic reveals, sudden stops
-  "The killer was—" (interrupted)
-  "I know who did it—your brother."
-- Use commas naturally for breath pauses
+- Use "—" for abrupt stops, interruptions, dramatic reveals
+  "The killer was—" → "I know who did it—your brother."
+- Use commas for BREATH pauses between clauses
+  "Look, I don't know what you've heard, but it's a lie."
+- Use periods between short sentences for rhythm
+  "Dead. Three days. Someone wanted him quiet."
 
-EMOTION AND INTENSITY:
-- Match punctuation to tension level
-- High tension: shorter sentences, more exclamations
-- Low tension: longer, flowing sentences
-- Use ?! for shock: "You're alive?!"
-
-VOCALIZATIONS (use sparingly):
-- *sigh* - weariness, resignation
+EMOTION MARKERS (TTS interprets these):
+- *sigh* - weariness, before reluctant speech
 - *chuckle* - dark humor, menace
 - *scoff* - disbelief, contempt
+- *whisper* - secrecy, fear
+- *growl* - anger, threat
+- Words in CAPS for emphasis: "I said NO."
+
+PUNCTUATION = INTENSITY:
+- Period: neutral statement
+- ! : urgency, anger, excitement
+- ? : confusion, suspicion
+- ?! : shock, disbelief: "You're alive?!"
+- ... : trailing off, uncertainty, dread
 
 NATURAL SPEECH PATTERNS:
-- Contractions: "don't", "can't", "won't" (not "do not")
+- Contractions ALWAYS: "don't", "can't", "won't" (never "do not")
 - Fragments: "Not a chance." "Maybe." "Could be."
-- Repetition for emphasis: "No. No, no, no."
-- Trailing thoughts: "If only I had..."
+- Repetition: "No. No, no, no."
+- Trailing: "If only I had..."
+- Self-correction: "He was— is— my partner."
+
+SLOW DOWN DIALOGUE:
+- Break long lines into shorter ones with pauses
+- BAD: "I found the body in the tunnels and there was a photograph"
+- GOOD: "I found him... in the tunnels. He was holding something. A photograph."
 
 MATURE CONTENT (when appropriate for noir):
 - Mild profanity allowed: damn, hell, bastard

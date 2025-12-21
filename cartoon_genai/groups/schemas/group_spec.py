@@ -20,7 +20,10 @@ class CharacterSpec(BaseModel):
     id: str = Field(description="Unique snake_case identifier")
     name: str = Field(description="Display name")
     description: str = Field(description="Character description, under 50 words")
-    visual_prompt: str = Field(description="Image generation prompt, under 30 words")
+    visual_prompt: str = Field(
+        description="Distinctive portrait: face/expression, unique features, signature "
+        "elements, posture, lighting. Make instantly recognizable. 20-30 words."
+    )
     signature: str = Field(
         description="Instant recognition trait, e.g. 'Lights cigarette when lying'"
     )
@@ -56,6 +59,10 @@ class BackstorySpec(BaseModel):
 class StyleSpec(BaseModel):
     art_direction: str = Field(description="Visual style description")
     color_palette: str = Field(description="Color scheme")
+    mood_reference: str = Field(
+        description="Overall mood/atmosphere image. Describe cinematic lighting, "
+        "color grading, artistic style. Abstract scene with no subjects. 30-50 words."
+    )
     character_reference: str = Field(
         description="Neutral portrait with VISIBLE FACE. Describe lighting (Rembrandt, "
         "split, etc), rendering style, color grading. Say 'person' not specific type. "
@@ -64,6 +71,13 @@ class StyleSpec(BaseModel):
     location_reference: str = Field(
         description="Generic environment mood. Describe atmosphere, lighting, "
         "textures. Say 'interior' or 'street'. NO specific place or landmarks."
+    )
+    recraft_style: str = Field(
+        description="One of: realistic_image, digital_illustration, vector_illustration"
+    )
+    recraft_substyle: str | None = Field(
+        default=None,
+        description="Substyle matching the style. See available options in prompt.",
     )
 
 

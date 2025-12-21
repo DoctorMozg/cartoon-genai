@@ -6,21 +6,38 @@ from pydantic import BaseModel, Field
 
 TransitionType = Literal["cut", "fade", "dissolve"]
 BeatType = Literal["hook", "conflict", "complication", "decision", "ending"]
+MotionType = Literal["push_in", "pull_out", "pan_left", "pan_right", "drift"]
 
 
 class SceneSpec(BaseModel):
     id: int = Field(description="Scene number starting from 1")
     location: str = Field(description="Location ID from available locations")
     character: str = Field(description="Character ID or 'narrator'")
+    establishing_shot: bool = Field(default=False, description="Location-only scene")
     text: str = Field(description="Dialogue or narration, max 15 words")
     visual_prompt: str = Field(description="Scene description for image generation")
-    motion_prompt: str = Field(description="Camera and character movement")
-    audio_prompt: str = Field(description="Ambient sounds and SFX")
+    motion_type: MotionType = Field(
+        default="drift",
+        description="Camera motion: push_in, pull_out, pan_left, pan_right, drift",
+    )
+    motion_prompt: str = Field(description="Descriptive motion for future AI video")
+    audio_prompt: str = Field(description="Action sounds only, not ambient")
     transition: TransitionType = Field(default="cut", description="Scene transition")
     beat: BeatType = Field(description="Story beat this scene represents")
     emotion: str = Field(description="Target emotion for this scene")
 
 
+class TitleCardSpec(BaseModel):
+    visual_prompt: str = Field(
+        description="Dramatic image for title card, NO text, evokes episode mood"
+    )
+    tagline: str = Field(description="Short catchy phrase, 3-7 words, for overlay")
+    description: str = Field(
+        description="Social media description, 1-2 sentences, hooks viewers"
+    )
+
+
 class ScriptSpec(BaseModel):
-    title: str = Field(description="Episode title")
-    scenes: list[SceneSpec] = Field(description="List of scenes (6-10)")
+    title: str = Field(description="Episode title, punchy and intriguing")
+    title_card: TitleCardSpec = Field(description="Title image and social media copy")
+    scenes: list[SceneSpec] = Field(description="List of scenes (8-12)")

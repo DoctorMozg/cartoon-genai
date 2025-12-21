@@ -7,7 +7,7 @@ from cartoon_genai.agents import ScriptContext, generate_script
 from cartoon_genai.groups import Group, load_group
 from cartoon_genai.project import load_project, load_series
 from cartoon_genai.project.schemas import EpisodePlan, GuestCharacter
-from cartoon_genai.script.schemas import ModeType, Script, ScriptScene
+from cartoon_genai.script.schemas import ModeType, Script, ScriptScene, TitleCard
 from cartoon_genai.script.schemas.script_spec import ScriptSpec
 from cartoon_genai.script.storage import save_script
 
@@ -26,6 +26,7 @@ def _spec_to_script(
             id=s.id,
             location=s.location,
             character=s.character,
+            establishing_shot=s.establishing_shot,
             text=s.text,
             visual_prompt=s.visual_prompt,
             motion_prompt=s.motion_prompt,
@@ -35,12 +36,21 @@ def _spec_to_script(
         for s in spec.scenes
     ]
 
+    title_card = None
+    if spec.title_card:
+        title_card = TitleCard(
+            visual_prompt=spec.title_card.visual_prompt,
+            tagline=spec.title_card.tagline,
+            description=spec.title_card.description,
+        )
+
     return Script(
         title=spec.title,
         group=group_id,
         mode=mode,
         episode_number=episode_number,
         previous_events=previous_events or [],
+        title_card=title_card,
         scenes=scenes,
     )
 

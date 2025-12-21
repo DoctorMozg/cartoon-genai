@@ -13,6 +13,7 @@ class GuestCharacter(BaseModel):
     description: str
     visual_prompt: str
     voice_id: str
+    image: str | None = None
 
 
 class EpisodePlan(BaseModel):

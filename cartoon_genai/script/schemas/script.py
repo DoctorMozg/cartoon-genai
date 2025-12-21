@@ -7,6 +7,7 @@ from pydantic import BaseModel
 TransitionType = Literal["cut", "fade", "dissolve"]
 BeatType = Literal["hook", "conflict", "complication", "decision", "ending"]
 ModeType = Literal["serial", "standalone"]
+MotionType = Literal["push_in", "pull_out", "pan_left", "pan_right", "drift"]
 
 
 class ScriptScene(BaseModel):
@@ -16,9 +17,16 @@ class ScriptScene(BaseModel):
     establishing_shot: bool = False
     text: str
     visual_prompt: str
-    motion_prompt: str
+    motion_type: MotionType = "drift"
+    motion_prompt: str = ""
     audio_prompt: str
     transition: TransitionType = "cut"
+
+
+class TitleCard(BaseModel):
+    visual_prompt: str
+    tagline: str
+    description: str
 
 
 class Script(BaseModel):
@@ -27,4 +35,5 @@ class Script(BaseModel):
     mode: ModeType
     episode_number: int | None = None
     previous_events: list[str] = []
+    title_card: TitleCard | None = None
     scenes: list[ScriptScene]

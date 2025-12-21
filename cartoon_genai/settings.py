@@ -21,9 +21,6 @@ class Settings(BaseSettings):
     elevenlabs_api_key: str
     elevenlabs_model: str = "eleven_multilingual_v2"
 
-    runway_api_key: str = ""
-    runway_model: str = "gen3a_turbo"
-
     library_path: str = "./library"
     output_path: str = "./output"
 

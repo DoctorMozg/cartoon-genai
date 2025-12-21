@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+
 import typer
 
 from cartoon_genai.cli.animate import animate_app
@@ -11,6 +13,13 @@ from cartoon_genai.cli.project import app as project_app
 from cartoon_genai.cli.scenes import scenes_app
 from cartoon_genai.cli.script import app as script_app
 from cartoon_genai.cli.voice import voice_app
+from cartoon_genai.settings import settings
+
+logging.basicConfig(
+    level=getattr(logging, settings.log_level.upper()),
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    datefmt="%H:%M:%S",
+)
 
 app = typer.Typer(name="cartoon", help="Cartoon GenAI - Motion comic generator")
 

@@ -17,6 +17,7 @@ from cartoon_genai.audio.constants import (
     DIALOGUE_SUFFIX,
     FADE_IN_MS,
     FADE_OUT_MS,
+    MAX_SFX_DURATION_SECONDS,
     MUSIC_DURATION_BUFFER,
     MUSIC_FILENAME,
     SCENE_FILE_PATTERN,
@@ -183,7 +184,7 @@ def generate_episode_music(
     duration_seconds: float,
     audio_dir: Path,
 ) -> Path:
-    logger.info("Generating background music")
+    logger.info("Generating background music (%.1f seconds needed)", duration_seconds)
 
     if not group.music_prompt:
         msg = "Group has no music_prompt configured"
@@ -191,14 +192,22 @@ def generate_episode_music(
 
     client = get_elevenlabs_client()
     music_bytes = client.generate_sfx(
-        prompt=group.music_prompt,
-        duration_seconds=duration_seconds + MUSIC_DURATION_BUFFER,
+        prompt=f"{group.music_prompt}, loopable seamless",
+        duration_seconds=MAX_SFX_DURATION_SECONDS,
     )
-    music = _bytes_to_audio(music_bytes)
+    music_chunk = _bytes_to_audio(music_bytes)
+
+    total_duration_ms = int((duration_seconds + MUSIC_DURATION_BUFFER) * 1000)
+    loops_needed = (total_duration_ms // len(music_chunk)) + 1
+    music = music_chunk * loops_needed
+    music = music[:total_duration_ms]
+    music = music.fade_in(FADE_IN_MS).fade_out(FADE_OUT_MS)
 
     music_path = audio_dir / MUSIC_FILENAME
     music.export(str(music_path), format="wav")
-    logger.info("Saved music: %s (%d ms)", music_path, len(music))
+    logger.info(
+        "Saved music: %s (%d ms, looped %dx)", music_path, len(music), loops_needed
+    )
 
     return music_path
 
@@ -235,6 +244,44 @@ def mix_with_ambient_and_music(
     return scene
 
 
+def _calculate_total_duration(
+    script_scenes: list[ScriptScene], audio_dir: Path
+) -> float:
+    total_ms = 0
+    for scene in script_scenes:
+        scene_path = audio_dir / f"{SCENE_FILE_PATTERN.format(scene.id)}.wav"
+        if scene_path.exists():
+            total_ms += get_duration_ms(scene_path)
+    return total_ms / 1000.0 + 10.0
+
+
+def _apply_music_to_scenes(
+    script_scenes: list[ScriptScene],
+    audio_dir: Path,
+    music_path: Path,
+    project: Project,
+) -> None:
+    logger.info("Applying music to %d scenes", len(script_scenes))
+
+    offset_ms = 0
+    for scene in script_scenes:
+        scene_path = audio_dir / f"{SCENE_FILE_PATTERN.format(scene.id)}.wav"
+        if not scene_path.exists():
+            continue
+
+        mixed = mix_with_ambient_and_music(
+            scene_audio_path=scene_path,
+            ambient_path=None,
+            music_path=music_path,
+            project=project,
+            offset_ms=offset_ms,
+        )
+
+        mixed.export(str(scene_path), format="wav")
+        offset_ms += len(mixed)
+        logger.debug("Applied music to scene %d (offset: %d ms)", scene.id, offset_ms)
+
+
 def generate_episode_audio(
     project_id: str,
     episode_num: int,
@@ -260,6 +307,11 @@ def generate_episode_audio(
     for scene in scenes:
         generate_scene_audio(scene, group, project, audio_dir, guests)
 
+    if scene_id is None and group.music_prompt:
+        total_duration = _calculate_total_duration(script.scenes, audio_dir)
+        music_path = generate_episode_music(group, total_duration, audio_dir)
+        _apply_music_to_scenes(script.scenes, audio_dir, music_path, project)
+
     logger.info("Audio generation complete: %d scenes", len(scenes))
 
 
@@ -284,6 +336,11 @@ def generate_standalone_audio(
 
     for scene in scenes:
         generate_scene_audio(scene, group, project, audio_dir)
+
+    if scene_id is None and group.music_prompt:
+        total_duration = _calculate_total_duration(script.scenes, audio_dir)
+        music_path = generate_episode_music(group, total_duration, audio_dir)
+        _apply_music_to_scenes(script.scenes, audio_dir, music_path, project)
 
     logger.info("Audio generation complete: %d scenes", len(scenes))
 

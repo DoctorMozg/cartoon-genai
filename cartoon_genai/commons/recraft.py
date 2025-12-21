@@ -107,13 +107,13 @@ class RecraftClient:
     def create_style(
         self,
         image_path: str,
-        style: str = RECRAFT_STYLE,
+        style: str | None = None,
     ) -> CreatedStyle:
         logger.info("Creating custom style from image: %s", image_path)
 
         with open(image_path, "rb") as f:
             files = {"file": f}
-            data = {"style": style}
+            data = {"style": style or RECRAFT_STYLE}
 
             with httpx.Client(timeout=self._timeout) as client:
                 response = client.post(

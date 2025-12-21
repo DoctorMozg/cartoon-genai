@@ -350,26 +350,26 @@ uv run cartoon voice refresh
 
 # 2. Create universe (group name comes from prompt content)
 uv run cartoon group create --prompt prompts/noir_detective.txt
-# Creates: library/shadows_of_los_angeles/
+# Creates: library/shadows_of_manhattan/
 
 # 3. Plan series (project name comes from series title)
-uv run cartoon project create --group shadows_of_los_angeles --prompt prompts/noir_series.txt
-# Creates: output/shadows_of_angels/
+uv run cartoon project create --group shadows_of_manhattan --prompt prompts/noir_series.txt
+# Creates: output/shadows_of_manhattan/
 
 # 4. Generate episode 1
-uv run cartoon script generate --project shadows_of_angels --episode 1
-uv run cartoon audio generate --project shadows_of_angels --episode 1
-uv run cartoon scenes generate --project shadows_of_angels --episode 1
-uv run cartoon animate generate --project shadows_of_angels --episode 1
-uv run cartoon export run --project shadows_of_angels --episode 1
+uv run cartoon script generate --project shadows_of_the_big_city --episode 1
+uv run cartoon audio generate --project shadows_of_the_big_city --episode 1
+uv run cartoon scenes generate --project shadows_of_the_big_city --episode 1
+uv run cartoon animate generate --project shadows_of_the_big_city --episode 1
+uv run cartoon export run --project shadows_of_the_big_city --episode 1
 
 # 5. Generate all remaining episodes
 for i in {2..6}; do
   echo "=== Episode $i ==="
-  uv run cartoon script generate --project shadows_of_angels --episode $i
-  uv run cartoon audio generate --project shadows_of_angels --episode $i
-  uv run cartoon scenes generate --project shadows_of_angels --episode $i
-  uv run cartoon animate generate --project shadows_of_angels --episode $i
-  uv run cartoon export run --project shadows_of_angels --episode $i
+  uv run cartoon script generate --project shadows_of_the_big_city --episode $i
+  uv run cartoon audio generate --project shadows_of_the_big_city --episode $i
+  uv run cartoon scenes generate --project shadows_of_the_big_city --episode $i
+  uv run cartoon animate generate --project shadows_of_the_big_city --episode $i
+  uv run cartoon export run --project shadows_of_the_big_city --episode $i
 done
 ```

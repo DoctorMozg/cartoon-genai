@@ -5,9 +5,14 @@ from cartoon_genai.script.schemas.script import (
     ModeType,
     Script,
     ScriptScene,
+    TitleCard,
     TransitionType,
 )
-from cartoon_genai.script.schemas.script_spec import SceneSpec, ScriptSpec
+from cartoon_genai.script.schemas.script_spec import (
+    SceneSpec,
+    ScriptSpec,
+    TitleCardSpec,
+)
 
 __all__ = [
     "BeatType",
@@ -16,5 +21,7 @@ __all__ = [
     "Script",
     "ScriptScene",
     "ScriptSpec",
+    "TitleCard",
+    "TitleCardSpec",
     "TransitionType",
 ]

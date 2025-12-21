@@ -3,32 +3,25 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from runwayml import TaskFailedError
+from pydub import AudioSegment
 
 from cartoon_genai.animate.constants import (
     CLIP_FILE_PATTERN,
     CLIPS_DIR,
-    DURATION_LONG,
-    DURATION_SHORT,
-    RATIO_VERTICAL,
+    DEFAULT_MOTION,
+    MOTION_PREFIX,
+    MOTION_SUFFIX,
 )
-from cartoon_genai.audio.service import get_duration_ms
-from cartoon_genai.commons.runway import (
-    download_video,
-    get_runway_client,
-    image_to_base64_uri,
-)
+from cartoon_genai.audio.constants import AUDIO_DIR
+from cartoon_genai.audio.constants import SCENE_FILE_PATTERN as AUDIO_PATTERN
+from cartoon_genai.diffusion import generate_video
 from cartoon_genai.project import load_project
 from cartoon_genai.project.storage import get_episode_path, get_project_path
 from cartoon_genai.scenes.constants import SCENE_FILE_PATTERN, SCENES_DIR
 from cartoon_genai.script.schemas import ScriptScene
 from cartoon_genai.script.storage import load_script
-from cartoon_genai.settings import settings
 
 logger = logging.getLogger(__name__)
-
-AUDIO_DIR = "audio"
-AUDIO_FILE_PATTERN = "scene_{:03d}.wav"
 
 
 def _get_clips_dir(project_id: str, episode_num: int | None) -> Path:
@@ -43,19 +36,17 @@ def _get_clips_dir(project_id: str, episode_num: int | None) -> Path:
     return clips_dir
 
 
-def _get_runway_duration(audio_duration_ms: int) -> int:
-    duration_sec = audio_duration_ms / 1000
-    if duration_sec <= DURATION_SHORT:
-        return DURATION_SHORT
-    return DURATION_LONG
-
-
-def _get_audio_path(base_path: Path, scene_id: int) -> Path:
-    return base_path / AUDIO_DIR / AUDIO_FILE_PATTERN.format(scene_id)
-
-
 def _get_scene_image_path(base_path: Path, scene_id: int) -> Path:
     return base_path / SCENES_DIR / SCENE_FILE_PATTERN.format(scene_id)
+
+
+def _get_audio_duration(base_path: Path, scene_id: int) -> float | None:
+    audio_path = base_path / AUDIO_DIR / f"{AUDIO_PATTERN.format(scene_id)}.wav"
+    if not audio_path.exists():
+        logger.warning("Audio not found for scene %d, using default duration", scene_id)
+        return None
+    audio = AudioSegment.from_wav(audio_path)
+    return len(audio) / 1000.0
 
 
 def generate_scene_clip(
@@ -65,50 +56,26 @@ def generate_scene_clip(
 ) -> Path:
     logger.info("Generating video clip for scene %d", scene.id)
 
-    audio_path = _get_audio_path(base_path, scene.id)
-    if not audio_path.exists():
-        msg = f"Audio file not found: {audio_path}"
-        raise FileNotFoundError(msg)
-
     image_path = _get_scene_image_path(base_path, scene.id)
     if not image_path.exists():
         msg = f"Scene image not found: {image_path}"
         raise FileNotFoundError(msg)
 
-    audio_duration_ms = get_duration_ms(audio_path)
-    runway_duration = _get_runway_duration(audio_duration_ms)
-    logger.debug(
-        "Audio duration: %dms, Runway duration: %ds",
-        audio_duration_ms,
-        runway_duration,
-    )
+    base_motion = scene.motion_prompt or DEFAULT_MOTION
+    motion_prompt = f"{MOTION_PREFIX}{base_motion}{MOTION_SUFFIX}"
 
-    image_uri = image_to_base64_uri(image_path)
-    motion_prompt = scene.motion_prompt or "subtle camera movement"
-
-    client = get_runway_client()
-    logger.info("Submitting to Runway: %s", motion_prompt[:50])
-
-    try:
-        task = client.image_to_video.create(
-            model=settings.runway_model,
-            prompt_image=image_uri,
-            prompt_text=motion_prompt,
-            duration=runway_duration,
-            ratio=RATIO_VERTICAL,
-        ).wait_for_task_output()
-    except TaskFailedError:
-        logger.exception("Runway task failed for scene %d", scene.id)
-        raise
-
-    video_url = task.output[0]
-    logger.info("Runway task complete, downloading video")
-
-    video_bytes = download_video(video_url)
+    target_duration = _get_audio_duration(base_path, scene.id)
 
     clip_filename = CLIP_FILE_PATTERN.format(scene.id)
     clip_path = clips_dir / clip_filename
-    clip_path.write_bytes(video_bytes)
+
+    generate_video(
+        image_path=image_path,
+        prompt=motion_prompt,
+        output_path=clip_path,
+        target_duration=target_duration,
+        seed=scene.id,
+    )
 
     logger.info("Saved clip: %s", clip_path)
     return clip_path

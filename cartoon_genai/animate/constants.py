@@ -3,11 +3,6 @@ from __future__ import annotations
 CLIPS_DIR = "clips"
 CLIP_FILE_PATTERN = "scene_{:03d}.mp4"
 
-MAX_POLL_ATTEMPTS = 60
-POLL_INTERVAL_SEC = 5
-
-DURATION_SHORT = 5
-DURATION_LONG = 10
-
-RATIO_VERTICAL = "768:1280"
-RATIO_HORIZONTAL = "1280:768"
+MOTION_PREFIX = "Subtle, slow movement only. No new people or objects entering frame. "
+MOTION_SUFFIX = " Keep composition stable, minimal motion."
+DEFAULT_MOTION = "Very subtle ambient movement, slight atmospheric effects"
