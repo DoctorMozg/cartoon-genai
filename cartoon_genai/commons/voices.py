@@ -47,4 +47,3 @@ def load_voices() -> list[Voice]:
 
     logger.info("Loaded %d voices from %s", len(library.voices), path)
     return library.voices
-

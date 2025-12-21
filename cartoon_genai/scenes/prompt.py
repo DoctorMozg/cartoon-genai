@@ -39,4 +39,3 @@ def expand_prompt(
         expanded = f"{expanded}, {group.style.art_direction}"
 
     return expanded
-

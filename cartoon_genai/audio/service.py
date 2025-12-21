@@ -19,7 +19,7 @@ from cartoon_genai.audio.constants import (
 from cartoon_genai.commons.elevenlabs import get_elevenlabs_client
 from cartoon_genai.groups import Group, load_group
 from cartoon_genai.project import load_project, load_series
-from cartoon_genai.project.schemas import GuestCharacter, SeriesPlan
+from cartoon_genai.project.schemas import GuestCharacter
 from cartoon_genai.project.storage import get_episode_path, get_project_path
 from cartoon_genai.script.schemas import ScriptScene
 from cartoon_genai.script.storage import load_script
@@ -103,7 +103,7 @@ def generate_scene_audio(
     logger.debug("Saved SFX: %s", sfx_path)
 
     sfx_adjusted = sfx + SFX_VOLUME_DB
-    sfx_adjusted = sfx_adjusted[:len(dialogue) + SFX_BUFFER_MS]
+    sfx_adjusted = sfx_adjusted[: len(dialogue) + SFX_BUFFER_MS]
     sfx_adjusted = sfx_adjusted.fade_in(FADE_IN_MS).fade_out(FADE_OUT_MS)
 
     mixed = dialogue.overlay(sfx_adjusted, position=0)
@@ -173,4 +173,3 @@ def generate_standalone_audio(
 def get_duration_ms(audio_path: Path) -> int:
     audio = AudioSegment.from_wav(str(audio_path))
     return len(audio)
-

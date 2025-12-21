@@ -141,4 +141,3 @@ def generate_standalone_scenes(
         generate_scene_image(scene, group, scenes_dir)
 
     logger.info("Scene generation complete: %d scenes", len(scenes))
-

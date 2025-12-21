@@ -33,4 +33,3 @@ def generate(
         generate_standalone_clips(project, scene)
 
     typer.echo("Video clip generation complete")
-

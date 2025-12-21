@@ -295,10 +295,10 @@ Combine clips with audio and transitions into final video.
 
 ```bash
 # Export episode to final.mp4
-uv run cartoon export --project shadows_of_angels --episode 1
+uv run cartoon export run --project shadows_of_angels --episode 1
 
 # Standalone project
-uv run cartoon export --project the_midnight_caller
+uv run cartoon export run --project the_midnight_caller
 ```
 
 **Output structure:**
@@ -323,7 +323,7 @@ output/shadows_of_angels/01_the_singers_lie/
 | Episode Audio | `cartoon audio generate --project X --episode N` | `output/{project}/NN_{title}/audio/*.wav` |
 | Episode Scenes | `cartoon scenes generate --project X --episode N` | `output/{project}/NN_{title}/scenes/*.png` |
 | Episode Animate | `cartoon animate generate --project X --episode N` | `output/{project}/NN_{title}/clips/*.mp4` |
-| Episode Export | `cartoon export --project X --episode N` | `output/{project}/NN_{title}/final.mp4` |
+| Episode Export | `cartoon export run --project X --episode N` | `output/{project}/NN_{title}/final.mp4` |
 
 ## Full Pipeline Example
 
@@ -342,7 +342,7 @@ uv run cartoon script generate --project shadows_of_angels --episode 1
 uv run cartoon audio generate --project shadows_of_angels --episode 1
 uv run cartoon scenes generate --project shadows_of_angels --episode 1
 uv run cartoon animate generate --project shadows_of_angels --episode 1
-uv run cartoon export --project shadows_of_angels --episode 1
+uv run cartoon export run --project shadows_of_angels --episode 1
 
 # 5. Generate all remaining episodes
 for i in {2..6}; do
@@ -351,7 +351,6 @@ for i in {2..6}; do
   uv run cartoon audio generate --project shadows_of_angels --episode $i
   uv run cartoon scenes generate --project shadows_of_angels --episode $i
   uv run cartoon animate generate --project shadows_of_angels --episode $i
-  uv run cartoon export --project shadows_of_angels --episode $i
+  uv run cartoon export run --project shadows_of_angels --episode $i
 done
 ```
-

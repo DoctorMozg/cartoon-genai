@@ -189,26 +189,26 @@ def expand_prompt(
 ) -> str:
     # Find all {character_id} patterns
     pattern = r"\{(\w+)\}"
-    
+
     def replace_ref(match: re.Match) -> str:
         char_id = match.group(1)
-        
+
         # Check main characters
         for char in group.characters:
             if char.id == char_id:
                 return char.visual_prompt
-        
+
         # Check guests
         if guests:
             for guest in guests:
                 if guest.id == char_id:
                     return guest.visual_prompt
-        
+
         # Not found - return original
         return match.group(0)
-    
+
     expanded = re.sub(pattern, replace_ref, visual_prompt)
-    
+
     # Append art direction
     return f"{expanded}, {group.style.art_direction}"
 ```
@@ -284,12 +284,11 @@ scene = ScriptScene(
 )
 
 # Expanded prompt
-expanded = """Weathered man in his forties wearing battered fedora and rumpled 
-trench coat. Tired eyes with deep circles, perpetual five o'clock shadow. 
-Cigarette smoke curling around gaunt face. Rain-soaked and world-weary. 
-in a shadowed booth, Venetian blind shadows..., dark noir comic, high contrast, 
+expanded = """Weathered man in his forties wearing battered fedora and rumpled
+trench coat. Tired eyes with deep circles, perpetual five o'clock shadow.
+Cigarette smoke curling around gaunt face. Rain-soaked and world-weary.
+in a shadowed booth, Venetian blind shadows..., dark noir comic, high contrast,
 dramatic shadows"""
 
 # Generated image saved as: scenes/scene_003.png
 ```
-

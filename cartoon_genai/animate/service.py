@@ -97,22 +97,21 @@ def generate_scene_clip(
             duration=runway_duration,
             ratio=RATIO_VERTICAL,
         ).wait_for_task_output()
-
-        video_url = task.output[0]
-        logger.info("Runway task complete, downloading video")
-
-        video_bytes = download_video(video_url)
-
-        clip_filename = CLIP_FILE_PATTERN.format(scene.id)
-        clip_path = clips_dir / clip_filename
-        clip_path.write_bytes(video_bytes)
-
-        logger.info("Saved clip: %s", clip_path)
-        return clip_path
-
-    except TaskFailedError as e:
-        logger.exception("Runway task failed for scene %d: %s", scene.id, e)
+    except TaskFailedError:
+        logger.exception("Runway task failed for scene %d", scene.id)
         raise
+
+    video_url = task.output[0]
+    logger.info("Runway task complete, downloading video")
+
+    video_bytes = download_video(video_url)
+
+    clip_filename = CLIP_FILE_PATTERN.format(scene.id)
+    clip_path = clips_dir / clip_filename
+    clip_path.write_bytes(video_bytes)
+
+    logger.info("Saved clip: %s", clip_path)
+    return clip_path
 
 
 def generate_episode_clips(
@@ -162,4 +161,3 @@ def generate_standalone_clips(
         generate_scene_clip(scene, base_path, clips_dir)
 
     logger.info("Clip generation complete: %d clips", len(scenes))
-

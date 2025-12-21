@@ -33,14 +33,14 @@ Runway clips may not match exact audio duration. Export handles this:
 def sync_clip_to_audio(clip_path: Path, audio_path: Path) -> VideoClip:
     clip = VideoFileClip(str(clip_path))
     audio = AudioFileClip(str(audio_path))
-    
+
     if clip.duration > audio.duration:
         # Trim video to match audio
         clip = clip.subclip(0, audio.duration)
     elif clip.duration < audio.duration:
         # Loop/freeze last frame to extend
         clip = clip.loop(duration=audio.duration)
-    
+
     return clip.set_audio(audio)
 ```
 
@@ -89,13 +89,10 @@ final.write_videofile(
 
 ```bash
 # Export episode to final video
-uv run cartoon export --project shadows_of_angels --episode 1
+uv run cartoon export run --project shadows_of_angels --episode 1
 
 # Standalone project
-uv run cartoon export --project the_midnight_caller
-
-# Custom output settings
-uv run cartoon export --project shadows_of_angels --episode 1 --fps 24 --bitrate 10M
+uv run cartoon export run --project the_midnight_caller
 ```
 
 ## Service Interface
@@ -170,23 +167,23 @@ output:
 def export_episode(project_id: str, episode_num: int) -> Path:
     script = load_script(project_id, episode_num)
     base_path = get_episode_path(project_id, episode_num, script.title)
-    
+
     clips = []
     for scene in script.scenes:
         clip_path = base_path / "clips" / f"scene_{scene.id:03d}.mp4"
         audio_path = base_path / "audio" / f"scene_{scene.id:03d}.wav"
-        
+
         # Sync clip to audio
         synced = sync_clip_to_audio(clip_path, audio_path)
         clips.append((synced, scene.transition))
-    
+
     # Apply transitions
     final = assemble_with_transitions(clips)
-    
+
     # Export
     output_path = base_path / FINAL_FILENAME
     final.write_videofile(str(output_path), **encoding_settings)
-    
+
     return output_path
 ```
 
@@ -207,4 +204,3 @@ Output is optimized for vertical short-form video:
 | Shorts | 60 sec | 1080x1920 | MP4 |
 
 The pipeline targets 50-90 second episodes to fit all platforms.
-

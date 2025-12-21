@@ -1,0 +1,120 @@
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+
+from moviepy import AudioFileClip, VideoFileClip, VideoClip
+
+from cartoon_genai.animate.constants import CLIP_FILE_PATTERN, CLIPS_DIR
+from cartoon_genai.audio.constants import AUDIO_DIR, SCENE_FILE_PATTERN
+from cartoon_genai.export.constants import (
+    DEFAULT_AUDIO_CODEC,
+    DEFAULT_BITRATE,
+    DEFAULT_CODEC,
+    DEFAULT_FPS,
+    DEFAULT_PRESET,
+    FINAL_FILENAME,
+)
+from cartoon_genai.export.transitions import assemble_clips
+from cartoon_genai.project import load_project
+from cartoon_genai.project.storage import get_episode_path, get_project_path
+from cartoon_genai.script.schemas import ScriptScene
+from cartoon_genai.script.storage import load_script
+
+logger = logging.getLogger(__name__)
+
+
+def _sync_clip_to_audio(clip: VideoClip, audio: AudioFileClip) -> VideoClip:
+    if clip.duration > audio.duration:
+        logger.debug("Trimming clip from %.2fs to %.2fs", clip.duration, audio.duration)
+        clip = clip.subclipped(0, audio.duration)
+    elif clip.duration < audio.duration:
+        logger.debug("Looping clip from %.2fs to %.2fs", clip.duration, audio.duration)
+        clip = clip.loop(duration=audio.duration)
+
+    return clip.with_audio(audio)
+
+
+def _load_scene_assets(
+    base_path: Path,
+    scene: ScriptScene,
+) -> tuple[VideoClip, AudioFileClip]:
+    clip_path = base_path / CLIPS_DIR / CLIP_FILE_PATTERN.format(scene.id)
+    audio_path = base_path / AUDIO_DIR / SCENE_FILE_PATTERN.format(scene.id)
+
+    if not clip_path.exists():
+        msg = f"Clip not found: {clip_path}"
+        raise FileNotFoundError(msg)
+
+    if not audio_path.exists():
+        msg = f"Audio not found: {audio_path}"
+        raise FileNotFoundError(msg)
+
+    logger.debug("Loading clip: %s", clip_path)
+    clip = VideoFileClip(str(clip_path))
+
+    logger.debug("Loading audio: %s", audio_path)
+    audio = AudioFileClip(str(audio_path))
+
+    return clip, audio
+
+
+def _export_video(final: VideoClip, output_path: Path) -> None:
+    logger.info("Exporting to: %s", output_path)
+
+    final.write_videofile(
+        str(output_path),
+        codec=DEFAULT_CODEC,
+        audio_codec=DEFAULT_AUDIO_CODEC,
+        fps=DEFAULT_FPS,
+        preset=DEFAULT_PRESET,
+        bitrate=DEFAULT_BITRATE,
+        logger=None,
+    )
+
+    logger.info("Export complete: %s (%.1f MB)", output_path, output_path.stat().st_size / 1024 / 1024)
+
+
+def export_episode(project_id: str, episode_num: int) -> Path:
+    logger.info("Exporting episode %d of %s", episode_num, project_id)
+
+    load_project(project_id)
+    script = load_script(project_id, episode_num)
+    base_path = get_episode_path(project_id, episode_num, script.title)
+
+    clips_with_transitions = []
+    for scene in script.scenes:
+        clip, audio = _load_scene_assets(base_path, scene)
+        synced = _sync_clip_to_audio(clip, audio)
+        clips_with_transitions.append((synced, scene.transition))
+
+    logger.info("Assembling %d clips with transitions", len(clips_with_transitions))
+    final = assemble_clips(clips_with_transitions)
+
+    output_path = base_path / FINAL_FILENAME
+    _export_video(final, output_path)
+
+    return output_path
+
+
+def export_standalone(project_id: str) -> Path:
+    logger.info("Exporting standalone project: %s", project_id)
+
+    load_project(project_id)
+    script = load_script(project_id)
+    base_path = get_project_path(project_id)
+
+    clips_with_transitions = []
+    for scene in script.scenes:
+        clip, audio = _load_scene_assets(base_path, scene)
+        synced = _sync_clip_to_audio(clip, audio)
+        clips_with_transitions.append((synced, scene.transition))
+
+    logger.info("Assembling %d clips with transitions", len(clips_with_transitions))
+    final = assemble_clips(clips_with_transitions)
+
+    output_path = base_path / FINAL_FILENAME
+    _export_video(final, output_path)
+
+    return output_path
+

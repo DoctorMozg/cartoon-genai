@@ -57,7 +57,7 @@ Audio is generated before scenes so that exact timing is known for animation. Ea
 | Audio | `cartoon audio generate` | script | audio.yaml + wav files |
 | Scenes | `cartoon scenes generate` | script | scenes.yaml + images |
 | Animate | `cartoon animate generate` | scenes + audio | clips.yaml + mp4 clips |
-| Export | `cartoon export` | all artifacts | final.mp4 |
+| Export | `cartoon export run` | all artifacts | final.mp4 |
 
 ## 5. CLI Interface
 
@@ -88,8 +88,7 @@ cartoon scenes generate --project my_episode --scene 3  # regenerate one
 cartoon animate generate --project my_episode
 
 # Export
-cartoon export --project my_episode
-cartoon export --project my_episode --format mp4 --resolution 1080x1920
+cartoon export run --project my_episode
 
 # Full pipeline
 cartoon run --group noir_detective --prompt prompts/episode1.txt

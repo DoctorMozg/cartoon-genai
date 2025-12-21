@@ -2,7 +2,10 @@ from __future__ import annotations
 
 import typer
 
-from cartoon_genai.audio.service import generate_episode_audio, generate_standalone_audio
+from cartoon_genai.audio.service import (
+    generate_episode_audio,
+    generate_standalone_audio,
+)
 from cartoon_genai.project import load_project
 
 audio_app = typer.Typer(name="audio", help="Generate audio for scenes")
@@ -28,4 +31,3 @@ def generate(
         generate_standalone_audio(project, scene)
 
     typer.echo("Audio generation complete!")
-

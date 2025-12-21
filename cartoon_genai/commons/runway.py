@@ -12,15 +12,14 @@ from cartoon_genai.settings import settings
 
 logger = logging.getLogger(__name__)
 
-_client: RunwayML | None = None
+_client_holder: dict[str, RunwayML] = {}
 
 
 def get_runway_client() -> RunwayML:
-    global _client
-    if _client is None:
-        _client = RunwayML(api_key=settings.runway_api_key)
+    if "client" not in _client_holder:
+        _client_holder["client"] = RunwayML(api_key=settings.runway_api_key)
         logger.info("Runway client initialized")
-    return _client
+    return _client_holder["client"]
 
 
 @dataclass
@@ -44,4 +43,3 @@ def download_video(url: str) -> bytes:
     content: bytes = response.content
     logger.debug("Downloaded %d bytes", len(content))
     return content
-

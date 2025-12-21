@@ -1,0 +1,13 @@
+from __future__ import annotations
+
+FINAL_FILENAME = "final.mp4"
+
+TRANSITION_DURATION = 0.5
+FADE_DURATION = 0.25
+
+DEFAULT_FPS = 30
+DEFAULT_CODEC = "libx264"
+DEFAULT_AUDIO_CODEC = "aac"
+DEFAULT_BITRATE = "8M"
+DEFAULT_PRESET = "medium"
+

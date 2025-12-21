@@ -41,7 +41,9 @@ def refresh_voices() -> None:
 @voice_app.command("design")
 def design_voice(
     name: str = typer.Option(..., "--name", "-n", help="Name for the new voice"),
-    description: str = typer.Option(..., "--description", "-d", help="Voice description"),
+    description: str = typer.Option(
+        ..., "--description", "-d", help="Voice description"
+    ),
 ) -> None:
     """Design a new voice from text description."""
     client = get_elevenlabs_client()
@@ -51,9 +53,8 @@ def design_voice(
 
     voice = client.design_voice(description=description, name=name)
 
-    typer.echo(f"\nVoice created!")
+    typer.echo("\nVoice created!")
     typer.echo(f"  ID: {voice.voice_id}")
     typer.echo(f"  Name: {voice.name}")
-    typer.echo(f"\nAdd to group.yaml:")
+    typer.echo("\nAdd to group.yaml:")
     typer.echo(f'  voice_id: "{voice.voice_id}"')
-

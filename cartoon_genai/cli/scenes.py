@@ -3,7 +3,10 @@ from __future__ import annotations
 import typer
 
 from cartoon_genai.project import load_project
-from cartoon_genai.scenes.service import generate_episode_scenes, generate_standalone_scenes
+from cartoon_genai.scenes.service import (
+    generate_episode_scenes,
+    generate_standalone_scenes,
+)
 
 scenes_app = typer.Typer(name="scenes", help="Generate scene images")
 
@@ -28,4 +31,3 @@ def generate(
         generate_standalone_scenes(project, scene)
 
     typer.echo("Scene generation complete!")
-
