@@ -31,9 +31,9 @@ from cartoon_genai.groups.storage import (
     get_group_path,
     load_group,
     save_group,
-    save_image,
 )
 from cartoon_genai.scenes.constants import SCENE_HEIGHT, SCENE_WIDTH
+from cartoon_genai.scenes.validator import generate_with_validation
 
 logger = logging.getLogger(__name__)
 
@@ -98,19 +98,32 @@ async def _generate_entity_image(
     full_prompt = f"{visual_prompt}, {group.style.art_direction}"
     logger.debug("Full prompt: %s", full_prompt)
 
-    client = get_leonardo_client()
-    image_bytes = await client.generate_image(
-        prompt=full_prompt,
-        width=SCENE_WIDTH,
-        height=SCENE_HEIGHT,
-        style_image_id=style_image_id,
-        negative_prompt=negative_prompt,
+    group_path = get_group_path(group.id)
+    filename = f"{entity_id}.png"
+    output_path = group_path / filename
+
+    async def generate_fn(prompt: str) -> bytes:
+        client = get_leonardo_client()
+        return await client.generate_image(
+            prompt=prompt,
+            width=SCENE_WIDTH,
+            height=SCENE_HEIGHT,
+            style_image_id=style_image_id,
+            negative_prompt=negative_prompt,
+        )
+
+    result = await generate_with_validation(
+        output_path=output_path,
+        expanded_prompt=full_prompt,
+        generate_fn=generate_fn,
     )
 
-    filename = f"{entity_id}.png"
-    save_image(group.id, filename, image_bytes)
-
-    logger.info("Image saved: %s", filename)
+    logger.info(
+        "Entity %s complete: score=%s, attempt=%d",
+        entity_id,
+        result.score.value,
+        result.attempt,
+    )
     return filename
 
 
@@ -122,20 +135,33 @@ async def _generate_style_image(
 ) -> str:
     logger.info("Generating style image: %s", filename)
 
-    client = get_leonardo_client()
-    image_bytes = await client.generate_image(
-        prompt=prompt,
-        width=SCENE_WIDTH,
-        height=SCENE_HEIGHT,
-        style_image_id=style_image_id,
+    group_path = get_group_path(group.id)
+    output_path = group_path / filename
+
+    async def generate_fn(gen_prompt: str) -> bytes:
+        client = get_leonardo_client()
+        return await client.generate_image(
+            prompt=gen_prompt,
+            width=SCENE_WIDTH,
+            height=SCENE_HEIGHT,
+            style_image_id=style_image_id,
+        )
+
+    result = await generate_with_validation(
+        output_path=output_path,
+        expanded_prompt=prompt,
+        generate_fn=generate_fn,
     )
 
-    save_image(group.id, filename, image_bytes)
-    logger.info("Style image saved: %s", filename)
+    logger.info(
+        "Style %s complete: score=%s, attempt=%d",
+        filename,
+        result.score.value,
+        result.attempt,
+    )
 
-    group_path = get_group_path(group.id)
-    image_path = group_path / filename
-    uploaded_id = await client.upload_image(image_path)
+    client = get_leonardo_client()
+    uploaded_id = await client.upload_image(output_path)
     logger.info("Style uploaded: %s -> %s", filename, uploaded_id)
 
     return uploaded_id

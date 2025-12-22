@@ -21,6 +21,7 @@ from cartoon_genai.scenes.constants import (
     SCENES_DIR,
 )
 from cartoon_genai.scenes.prompt import expand_prompt
+from cartoon_genai.scenes.validator import generate_with_validation
 from cartoon_genai.script.schemas import ScriptScene
 from cartoon_genai.script.storage import load_script
 
@@ -98,8 +99,8 @@ async def generate_scene_image(
 ) -> Path:
     logger.info("Generating image for scene %d", scene.id)
 
-    prompt = expand_prompt(scene.visual_prompt, group, guests)
-    logger.debug("Expanded prompt: %s", prompt[:100])
+    expanded_prompt = expand_prompt(scene.visual_prompt, group, guests)
+    logger.debug("Expanded prompt: %s", expanded_prompt[:100])
 
     style_path = _get_style_image_path(group, scene)
     style_image_id = await _ensure_uploaded(style_path)
@@ -107,22 +108,32 @@ async def generate_scene_image(
     char_path = _get_character_image_path(group, scene, guests, guests_dir)
     char_image_id = await _ensure_uploaded(char_path) if char_path else None
 
-    client = get_leonardo_client()
-    image_bytes = await client.generate_image(
-        prompt=prompt,
-        width=SCENE_WIDTH,
-        height=SCENE_HEIGHT,
-        style_image_id=style_image_id,
-        character_image_id=char_image_id,
-        negative_prompt=SCENE_NEGATIVE_PROMPT,
-    )
-
     filename = SCENE_FILE_PATTERN.format(scene.id)
-    image_path = scenes_dir / filename
-    image_path.write_bytes(image_bytes)
+    output_path = scenes_dir / filename
 
-    logger.info("Saved scene image: %s", image_path)
-    return image_path
+    async def generate_fn(prompt: str) -> bytes:
+        client = get_leonardo_client()
+        return await client.generate_image(
+            prompt=prompt,
+            width=SCENE_WIDTH,
+            height=SCENE_HEIGHT,
+            style_image_id=style_image_id,
+            character_image_id=char_image_id,
+            negative_prompt=SCENE_NEGATIVE_PROMPT,
+        )
+
+    result = await generate_with_validation(
+        output_path=output_path,
+        expanded_prompt=expanded_prompt,
+        generate_fn=generate_fn,
+    )
+    logger.info(
+        "Scene %d complete: score=%s, attempt=%d",
+        scene.id,
+        result.score.value,
+        result.attempt,
+    )
+    return result.path
 
 
 def _get_guests_dir(project_id: str) -> Path:
@@ -145,20 +156,31 @@ async def _generate_guest_image(
 
     style_image_id = await _ensure_uploaded(style_path)
 
-    client = get_leonardo_client()
-    image_bytes = await client.generate_image(
-        prompt=prompt,
-        width=SCENE_WIDTH,
-        height=SCENE_HEIGHT,
-        style_image_id=style_image_id,
-        negative_prompt=GUEST_NEGATIVE_PROMPT,
+    filename = GUEST_FILE_PATTERN.format(guest.id)
+    output_path = guests_dir / filename
+
+    async def generate_fn(gen_prompt: str) -> bytes:
+        client = get_leonardo_client()
+        return await client.generate_image(
+            prompt=gen_prompt,
+            width=SCENE_WIDTH,
+            height=SCENE_HEIGHT,
+            style_image_id=style_image_id,
+            negative_prompt=GUEST_NEGATIVE_PROMPT,
+        )
+
+    result = await generate_with_validation(
+        output_path=output_path,
+        expanded_prompt=prompt,
+        generate_fn=generate_fn,
+    )
+    logger.info(
+        "Guest %s complete: score=%s, attempt=%d",
+        guest.id,
+        result.score.value,
+        result.attempt,
     )
 
-    filename = GUEST_FILE_PATTERN.format(guest.id)
-    image_path = guests_dir / filename
-    image_path.write_bytes(image_bytes)
-
-    logger.info("Saved guest image: %s", image_path)
     return filename
 
 

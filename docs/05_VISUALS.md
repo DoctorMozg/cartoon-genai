@@ -213,8 +213,75 @@ output/shadows_of_angels/01_the_singers_lie/
    c. Build controlnets array (style + character if applicable)
    d. Generate image via Leonardo.AI
    e. Poll for completion
-   f. Download and save to scenes/ folder
+   f. Validate image with Scene Validator agent
+   g. If validation fails, regenerate (up to 4 attempts)
+   h. Select best image and save to scenes/ folder
 ```
+
+## Scene Validation
+
+Generated images are validated using Claude Haiku to ensure they match the visual prompt. This catches common issues like:
+- Dead/unconscious person shown as alive/moving
+- Wrong character pose or action
+- Missing key visual elements
+
+### Validation Flow
+
+```
+Generate Image (Leonardo)
+        ↓
+   Validate (Haiku)  ←─── "Does image match prompt?"
+        ↓
+   Score: HIGH/VERY_HIGH? ─── Yes ──→ Save & Continue
+        │
+       No (retry ≤ 4)
+        ↓
+   Use suggested prompt modification
+        ↓
+   Regenerate with modified prompt
+        ↓
+   (After 4 attempts: select best scored image)
+```
+
+### Match Scores
+
+| Score | Meaning | Action |
+|-------|---------|--------|
+| VERY_HIGH | Excellent match, all elements present | Accept |
+| HIGH | Good match with minor imperfections | Accept |
+| MEDIUM | Mostly correct but noticeable issues | Regenerate |
+| LOW | Right subject but wrong action/pose | Regenerate |
+| VERY_LOW | Completely wrong subject | Regenerate |
+
+### Prompt Suggestions
+
+When validation fails, the agent suggests prompt modifications:
+
+```python
+# Original prompt that produced wrong result
+"A dead body lying in the tunnel"
+
+# Agent suggestion after seeing crawling figure
+"A lifeless corpse lying completely still and motionless in the tunnel,
+ no movement, body flat on ground"
+```
+
+### Configuration
+
+```python
+# settings.py
+anthropic_validation_model: str = "claude-haiku-4-5-20251001"
+
+# scenes/validator.py
+MAX_VALIDATION_RETRIES = 4
+```
+
+### Cost Estimate
+
+| Component | Cost per scene | For 15 scenes (worst case) |
+|-----------|----------------|----------------------------|
+| Haiku validation | ~$0.001 | ~$0.06 (4 retries × 15) |
+| Leonardo generation | ~8 credits | ~480 credits (4 retries × 15) |
 
 ## Async Generation
 
@@ -265,7 +332,13 @@ cartoon_genai/scenes/
 ├── constants.py        # Model IDs, preprocessor IDs, dimensions
 ├── service.py          # generate_scenes, generate_scene_image
 ├── prompt.py           # Prompt expansion logic
-└── leonardo.py         # Leonardo.AI client wrapper
+└── validator.py        # Scene validation with retry logic
+
+cartoon_genai/agents/
+└── scene_validator_agent.py  # Haiku-based image validation agent
+
+cartoon_genai/templates/files/
+└── scene_validator.j2        # Validation prompt template
 ```
 
 ## Constants
@@ -348,4 +421,5 @@ Leonardo.AI uses credits per generation. Monitor usage:
 
 ```bash
 LEONARDO_API_KEY=your_api_key_here
+ANTHROPIC_API_KEY=your_api_key_here  # For scene validation
 ```

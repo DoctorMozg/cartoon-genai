@@ -1,0 +1,134 @@
+from __future__ import annotations
+
+import logging
+import shutil
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from pathlib import Path
+
+from cartoon_genai.agents.scene_validator_agent import (
+    MatchScore,
+    ValidationResult,
+    compare_scores,
+    is_acceptable,
+    validate_scene,
+)
+
+logger = logging.getLogger(__name__)
+
+MAX_VALIDATION_RETRIES = 4
+CANDIDATE_PATTERN = "candidate_{:02d}_{}"
+
+
+@dataclass
+class GenerationResult:
+    path: Path
+    score: MatchScore
+    attempt: int
+    prompt_used: str
+
+
+@dataclass
+class ValidationCandidate:
+    path: Path
+    result: ValidationResult
+    prompt_used: str
+
+
+def _select_best_candidate(candidates: list[ValidationCandidate]) -> ValidationCandidate:
+    if not candidates:
+        msg = "No candidates provided"
+        raise ValueError(msg)
+
+    best = candidates[0]
+    for candidate in candidates[1:]:
+        if compare_scores(candidate.result.match_score, best.result.match_score) > 0:
+            best = candidate
+
+    return best
+
+
+async def generate_with_validation(
+    output_path: Path,
+    expanded_prompt: str,
+    generate_fn: Callable[[str], Awaitable[bytes]],
+    max_retries: int = MAX_VALIDATION_RETRIES,
+) -> GenerationResult:
+    logger.info("Generating with validation: %s", output_path.name)
+
+    candidates_dir = output_path.parent
+    filename = output_path.name
+    current_prompt = expanded_prompt
+    candidates: list[ValidationCandidate] = []
+
+    for attempt_num in range(1, max_retries + 1):
+        logger.info("Generation attempt %d/%d", attempt_num, max_retries)
+
+        image_bytes = await generate_fn(current_prompt)
+
+        candidate_name = CANDIDATE_PATTERN.format(attempt_num, filename)
+        candidate_path = candidates_dir / candidate_name
+        candidate_path.write_bytes(image_bytes)
+        logger.debug("Saved candidate: %s", candidate_name)
+
+        result = await validate_scene(candidate_path, current_prompt)
+
+        candidates.append(
+            ValidationCandidate(
+                path=candidate_path,
+                result=result,
+                prompt_used=current_prompt,
+            )
+        )
+
+        if is_acceptable(result.match_score):
+            logger.info(
+                "Validated on attempt %d with score %s",
+                attempt_num,
+                result.match_score.value,
+            )
+            shutil.copy(candidate_path, output_path)
+            _cleanup_candidates(candidates, output_path)
+            return GenerationResult(
+                path=output_path,
+                score=result.match_score,
+                attempt=attempt_num,
+                prompt_used=current_prompt,
+            )
+
+        if attempt_num < max_retries and result.prompt_suggestion:
+            current_prompt = result.prompt_suggestion
+            logger.info("Using suggested prompt: %s...", current_prompt[:80])
+
+        logger.warning(
+            "Attempt %d failed validation (score=%s)",
+            attempt_num,
+            result.match_score.value,
+        )
+
+    logger.warning("Max retries (%d) exhausted, selecting best candidate", max_retries)
+    best = _select_best_candidate(candidates)
+    best_idx = candidates.index(best) + 1
+
+    logger.info(
+        "Selected candidate %d with score %s",
+        best_idx,
+        best.result.match_score.value,
+    )
+
+    shutil.copy(best.path, output_path)
+    _cleanup_candidates(candidates, output_path)
+
+    return GenerationResult(
+        path=output_path,
+        score=best.result.match_score,
+        attempt=best_idx,
+        prompt_used=best.prompt_used,
+    )
+
+
+def _cleanup_candidates(candidates: list[ValidationCandidate], keep: Path) -> None:
+    for candidate in candidates:
+        if candidate.path != keep and candidate.path.exists():
+            candidate.path.unlink()
+            logger.debug("Removed candidate: %s", candidate.path.name)

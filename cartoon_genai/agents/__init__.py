@@ -8,6 +8,11 @@ from cartoon_genai.agents.lorekeeper_agent import (
     validate_continuity,
 )
 from cartoon_genai.agents.project_agent import generate_series_plan
+from cartoon_genai.agents.scene_validator_agent import (
+    MatchScore,
+    ValidationResult,
+    validate_scene,
+)
 from cartoon_genai.agents.script_agent import ScriptContext, generate_script
 
 __all__ = [
@@ -15,10 +20,13 @@ __all__ = [
     "CriticContext",
     "CriticReport",
     "LorekeeperContext",
+    "MatchScore",
     "ScriptContext",
+    "ValidationResult",
     "generate_group",
     "generate_script",
     "generate_series_plan",
     "review_script",
     "validate_continuity",
+    "validate_scene",
 ]

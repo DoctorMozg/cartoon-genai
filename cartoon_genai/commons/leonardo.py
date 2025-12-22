@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+from functools import cache
 from pathlib import Path
 
 import httpx
@@ -59,7 +60,7 @@ class LeonardoClient:
         logger.info("Image uploaded: %s", image_id)
         return str(image_id)
 
-    async def generate_image(
+    async def generate_image(  # noqa: PLR0913
         self,
         prompt: str,
         width: int,
@@ -72,19 +73,23 @@ class LeonardoClient:
 
         controlnets = []
         if style_image_id:
-            controlnets.append({
-                "initImageId": style_image_id,
-                "initImageType": "UPLOADED",
-                "preprocessorId": STYLE_REFERENCE_ID,
-                "strengthType": "High",
-            })
+            controlnets.append(
+                {
+                    "initImageId": style_image_id,
+                    "initImageType": "UPLOADED",
+                    "preprocessorId": STYLE_REFERENCE_ID,
+                    "strengthType": "High",
+                }
+            )
         if character_image_id:
-            controlnets.append({
-                "initImageId": character_image_id,
-                "initImageType": "UPLOADED",
-                "preprocessorId": CHARACTER_REFERENCE_ID,
-                "strengthType": "Mid",
-            })
+            controlnets.append(
+                {
+                    "initImageId": character_image_id,
+                    "initImageType": "UPLOADED",
+                    "preprocessorId": CHARACTER_REFERENCE_ID,
+                    "strengthType": "Mid",
+                }
+            )
 
         payload: dict = {
             "prompt": prompt,
@@ -115,7 +120,7 @@ class LeonardoClient:
                         gen_resp.status_code,
                         error_detail,
                     )
-                except Exception:
+                except (ValueError, KeyError):
                     logger.error(
                         "Leonardo API error %d: %s", gen_resp.status_code, gen_resp.text
                     )
@@ -169,12 +174,6 @@ class LeonardoClient:
         return content
 
 
-_client: LeonardoClient | None = None
-
-
+@cache
 def get_leonardo_client() -> LeonardoClient:
-    global _client
-    if _client is None:
-        _client = LeonardoClient()
-    return _client
-
+    return LeonardoClient()

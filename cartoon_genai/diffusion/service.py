@@ -131,6 +131,8 @@ def _interpolate_frames(frames: list[Image.Image], factor: int) -> list[Image.Im
 
 def _ensure_pil(frame: Image.Image | np.ndarray) -> Image.Image:
     if isinstance(frame, np.ndarray):
+        if frame.dtype == np.float32:
+            frame = (frame * 255).astype(np.uint8)
         return Image.fromarray(frame)
     return frame
 
