@@ -72,13 +72,6 @@ class StyleSpec(BaseModel):
         description="Generic environment mood. Describe atmosphere, lighting, "
         "textures. Say 'interior' or 'street'. NO specific place or landmarks."
     )
-    recraft_style: str = Field(
-        description="One of: realistic_image, digital_illustration, vector_illustration"
-    )
-    recraft_substyle: str | None = Field(
-        default=None,
-        description="Substyle matching the style. See available options in prompt.",
-    )
 
 
 class NarratorSpec(BaseModel):

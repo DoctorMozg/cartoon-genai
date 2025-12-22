@@ -15,8 +15,7 @@ class Settings(BaseSettings):
     anthropic_api_key: str
     anthropic_model: str = "claude-opus-4-5-20251101"
 
-    recraft_api_key: str
-    recraft_base_url: str = "https://external.api.recraft.ai/v1"
+    leonardo_api_key: str
 
     elevenlabs_api_key: str
     elevenlabs_model: str = "eleven_v3"

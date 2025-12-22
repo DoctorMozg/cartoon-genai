@@ -353,7 +353,7 @@ uv run cartoon group create --prompt prompts/noir_detective.txt
 # Creates: library/shadows_of_manhattan/
 
 # 3. Plan series (project name comes from series title)
-uv run cartoon project create --group shadows_of_manhattan --prompt prompts/noir_series.txt
+uv run cartoon project create --group shadows_of_the_dockside --prompt prompts/noir_series.txt
 # Creates: output/shadows_of_manhattan/
 
 # 4. Generate episode 1 (full pipeline: script → audio → scenes → animate → export)

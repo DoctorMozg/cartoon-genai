@@ -4,10 +4,7 @@ import logging
 from pathlib import Path
 
 from cartoon_genai.agents import generate_group
-from cartoon_genai.commons.recraft import (
-    ImageGenerationRequest,
-    get_recraft_client,
-)
+from cartoon_genai.commons.leonardo import get_leonardo_client
 from cartoon_genai.groups.constants import (
     CHARACTER_NEGATIVE_PROMPT,
     CHARACTER_PROMPT_SUFFIX,
@@ -36,6 +33,7 @@ from cartoon_genai.groups.storage import (
     save_group,
     save_image,
 )
+from cartoon_genai.scenes.constants import SCENE_HEIGHT, SCENE_WIDTH
 
 logger = logging.getLogger(__name__)
 
@@ -93,25 +91,23 @@ async def _generate_entity_image(
     entity_id: str,
     visual_prompt: str,
     negative_prompt: str | None = None,
-    style_id: str | None = None,
+    style_image_id: str | None = None,
 ) -> str:
     logger.info("Generating image for: %s", entity_id)
 
     full_prompt = f"{visual_prompt}, {group.style.art_direction}"
     logger.debug("Full prompt: %s", full_prompt)
 
-    client = get_recraft_client()
-    request = ImageGenerationRequest(
+    client = get_leonardo_client()
+    image_bytes = await client.generate_image(
         prompt=full_prompt,
+        width=SCENE_WIDTH,
+        height=SCENE_HEIGHT,
+        style_image_id=style_image_id,
         negative_prompt=negative_prompt,
-        style=group.style.recraft_style,
-        substyle=group.style.recraft_substyle,
-        style_id=style_id,
     )
-    result = client.generate_image(request)
 
     filename = f"{entity_id}.png"
-    image_bytes = client.download_image(result.url)
     save_image(group.id, filename, image_bytes)
 
     logger.info("Image saved: %s", filename)
@@ -122,28 +118,27 @@ async def _generate_style_image(
     group: Group,
     prompt: str,
     filename: str,
-    style_id: str | None = None,
+    style_image_id: str | None = None,
 ) -> str:
     logger.info("Generating style image: %s", filename)
 
-    client = get_recraft_client()
-    request = ImageGenerationRequest(
+    client = get_leonardo_client()
+    image_bytes = await client.generate_image(
         prompt=prompt,
-        style=group.style.recraft_style,
-        substyle=group.style.recraft_substyle,
-        style_id=style_id,
+        width=SCENE_WIDTH,
+        height=SCENE_HEIGHT,
+        style_image_id=style_image_id,
     )
-    result = client.generate_image(request)
 
-    image_bytes = client.download_image(result.url)
     save_image(group.id, filename, image_bytes)
+    logger.info("Style image saved: %s", filename)
 
     group_path = get_group_path(group.id)
-    image_path = str(group_path / filename)
-    created_style = client.create_style(image_path, style=group.style.recraft_style)
-    logger.info("Style created from %s: %s", filename, created_style.id)
+    image_path = group_path / filename
+    uploaded_id = await client.upload_image(image_path)
+    logger.info("Style uploaded: %s -> %s", filename, uploaded_id)
 
-    return created_style.id
+    return uploaded_id
 
 
 async def create_group(user_prompt: str) -> Group:
@@ -167,7 +162,7 @@ async def create_group(user_prompt: str) -> Group:
         group,
         group.style.character_reference,
         CHARACTER_STYLE_IMAGE,
-        style_id=mood_style_id,
+        style_image_id=mood_style_id,
     )
     group.style.character_style_image = CHARACTER_STYLE_IMAGE
 
@@ -175,39 +170,31 @@ async def create_group(user_prompt: str) -> Group:
         group,
         group.style.location_reference,
         LOCATION_STYLE_IMAGE,
-        style_id=mood_style_id,
+        style_image_id=mood_style_id,
     )
     group.style.location_style_image = LOCATION_STYLE_IMAGE
 
-    char_style_id: str | None = None
-    for i, character in enumerate(group.characters):
-        ref_style = mood_style_id if i == 0 else char_style_id
+    for character in group.characters:
         char_prompt = f"{character.visual_prompt}, {CHARACTER_PROMPT_SUFFIX}"
         filename = await _generate_entity_image(
             group,
             character.id,
             char_prompt,
             negative_prompt=CHARACTER_NEGATIVE_PROMPT,
-            style_id=ref_style,
+            style_image_id=mood_style_id,
         )
         character.image = filename
-        if i == 0:
-            char_style_id = _get_style_id_from_image(group, group_path, filename)
 
-    loc_style_id: str | None = None
-    for i, location in enumerate(group.locations):
-        ref_style = mood_style_id if i == 0 else loc_style_id
+    for location in group.locations:
         loc_prompt = f"{location.visual_prompt}, {LOCATION_PROMPT_SUFFIX}"
         filename = await _generate_entity_image(
             group,
             location.id,
             loc_prompt,
             negative_prompt=LOCATION_NEGATIVE_PROMPT,
-            style_id=ref_style,
+            style_image_id=mood_style_id,
         )
         location.image = filename
-        if i == 0:
-            loc_style_id = _get_style_id_from_image(group, group_path, filename)
 
     save_group(group)
     logger.info("Group creation complete: %s", group.id)
@@ -224,20 +211,16 @@ def read_prompt_file(prompt_path: Path) -> str:
     return content
 
 
-def _get_style_id_from_image(
-    group: Group,
-    group_path: Path,
-    filename: str,
-) -> str | None:
+async def _get_style_image_id(group_path: Path, filename: str) -> str | None:
     ref_image = group_path / filename
     if not ref_image.exists():
         logger.warning("Style image not found: %s", filename)
         return None
 
-    client = get_recraft_client()
-    created_style = client.create_style(str(ref_image), style=group.style.recraft_style)
-    logger.info("Style recreated from %s: %s", filename, created_style.id)
-    return created_style.id
+    client = get_leonardo_client()
+    uploaded_id = await client.upload_image(ref_image)
+    logger.info("Style uploaded from %s: %s", filename, uploaded_id)
+    return uploaded_id
 
 
 async def regenerate_entity(
@@ -250,32 +233,30 @@ async def regenerate_entity(
     group = load_group(group_id)
     group_path = get_group_path(group_id)
 
+    style_image_id = None
+    if use_style:
+        style_image_id = await _get_style_image_id(group_path, MOOD_STYLE_IMAGE)
+
     character = next((c for c in group.characters if c.id == entity_id), None)
     if character:
-        style_id = None
-        if use_style:
-            style_id = _get_style_id_from_image(group, group_path, MOOD_STYLE_IMAGE)
         char_prompt = f"{character.visual_prompt}, {CHARACTER_PROMPT_SUFFIX}"
         return await _generate_entity_image(
             group,
             character.id,
             char_prompt,
             negative_prompt=CHARACTER_NEGATIVE_PROMPT,
-            style_id=style_id,
+            style_image_id=style_image_id,
         )
 
     location = next((loc for loc in group.locations if loc.id == entity_id), None)
     if location:
-        style_id = None
-        if use_style:
-            style_id = _get_style_id_from_image(group, group_path, MOOD_STYLE_IMAGE)
         loc_prompt = f"{location.visual_prompt}, {LOCATION_PROMPT_SUFFIX}"
         return await _generate_entity_image(
             group,
             location.id,
             loc_prompt,
             negative_prompt=LOCATION_NEGATIVE_PROMPT,
-            style_id=style_id,
+            style_image_id=style_image_id,
         )
 
     if entity_id == "mood_style":
@@ -287,22 +268,20 @@ async def regenerate_entity(
         return MOOD_STYLE_IMAGE
 
     if entity_id == "character_style":
-        style_id = _get_style_id_from_image(group, group_path, MOOD_STYLE_IMAGE)
         await _generate_style_image(
             group,
             group.style.character_reference,
             CHARACTER_STYLE_IMAGE,
-            style_id=style_id,
+            style_image_id=style_image_id,
         )
         return CHARACTER_STYLE_IMAGE
 
     if entity_id == "location_style":
-        style_id = _get_style_id_from_image(group, group_path, MOOD_STYLE_IMAGE)
         await _generate_style_image(
             group,
             group.style.location_reference,
             LOCATION_STYLE_IMAGE,
-            style_id=style_id,
+            style_image_id=style_image_id,
         )
         return LOCATION_STYLE_IMAGE
 

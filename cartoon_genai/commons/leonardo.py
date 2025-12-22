@@ -1,0 +1,180 @@
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+from pathlib import Path
+
+import httpx
+
+from cartoon_genai.commons.constants import (
+    CHARACTER_REFERENCE_ID,
+    LEONARDO_MODEL_ID,
+    STYLE_REFERENCE_ID,
+)
+from cartoon_genai.settings import settings
+
+logger = logging.getLogger(__name__)
+
+BASE_URL = "https://cloud.leonardo.ai/api/rest/v1"
+
+POLL_INTERVAL = 2.0
+POLL_TIMEOUT = 300.0
+
+
+class LeonardoClient:
+    def __init__(self) -> None:
+        self._api_key = settings.leonardo_api_key
+        self._timeout = 120.0
+
+    def _headers(self) -> dict[str, str]:
+        return {
+            "Authorization": f"Bearer {self._api_key}",
+            "Content-Type": "application/json",
+        }
+
+    async def upload_image(self, image_path: Path) -> str:
+        logger.info("Uploading image: %s", image_path.name)
+
+        async with httpx.AsyncClient(timeout=self._timeout) as client:
+            init_resp = await client.post(
+                f"{BASE_URL}/init-image",
+                headers=self._headers(),
+                json={"extension": "png"},
+            )
+            init_resp.raise_for_status()
+            init_data = init_resp.json()
+
+            upload_url = init_data["uploadInitImage"]["url"]
+            fields_str = init_data["uploadInitImage"]["fields"]
+            image_id = init_data["uploadInitImage"]["id"]
+
+            form_data: dict[str, str] = json.loads(fields_str)
+            image_bytes = image_path.read_bytes()
+
+            files = {"file": ("image.png", image_bytes, "image/png")}
+            upload_resp = await client.post(upload_url, data=form_data, files=files)
+            upload_resp.raise_for_status()
+
+        logger.info("Image uploaded: %s", image_id)
+        return str(image_id)
+
+    async def generate_image(
+        self,
+        prompt: str,
+        width: int,
+        height: int,
+        style_image_id: str | None = None,
+        character_image_id: str | None = None,
+        negative_prompt: str | None = None,
+    ) -> bytes:
+        logger.info("Generating image: %s...", prompt[:50])
+
+        controlnets = []
+        if style_image_id:
+            controlnets.append({
+                "initImageId": style_image_id,
+                "initImageType": "UPLOADED",
+                "preprocessorId": STYLE_REFERENCE_ID,
+                "strengthType": "High",
+            })
+        if character_image_id:
+            controlnets.append({
+                "initImageId": character_image_id,
+                "initImageType": "UPLOADED",
+                "preprocessorId": CHARACTER_REFERENCE_ID,
+                "strengthType": "Mid",
+            })
+
+        payload: dict = {
+            "prompt": prompt,
+            "modelId": LEONARDO_MODEL_ID,
+            "width": width,
+            "height": height,
+            "num_images": 1,
+            "alchemy": True,
+        }
+
+        if negative_prompt:
+            payload["negative_prompt"] = negative_prompt
+
+        if controlnets:
+            payload["controlnets"] = controlnets
+
+        async with httpx.AsyncClient(timeout=self._timeout) as client:
+            gen_resp = await client.post(
+                f"{BASE_URL}/generations",
+                headers=self._headers(),
+                json=payload,
+            )
+            if not gen_resp.is_success:
+                try:
+                    error_detail = gen_resp.json()
+                    logger.error(
+                        "Leonardo API error %d: %s",
+                        gen_resp.status_code,
+                        error_detail,
+                    )
+                except Exception:
+                    logger.error(
+                        "Leonardo API error %d: %s", gen_resp.status_code, gen_resp.text
+                    )
+            gen_resp.raise_for_status()
+
+            gen_data = gen_resp.json()
+            generation_id = gen_data["sdGenerationJob"]["generationId"]
+            logger.debug("Generation started: %s", generation_id)
+
+        image_url = await self._poll_generation(generation_id)
+        return await self._download_image(image_url)
+
+    async def _poll_generation(self, generation_id: str) -> str:
+        logger.debug("Polling generation: %s", generation_id)
+        elapsed = 0.0
+
+        async with httpx.AsyncClient(timeout=self._timeout) as client:
+            while elapsed < POLL_TIMEOUT:
+                resp = await client.get(
+                    f"{BASE_URL}/generations/{generation_id}",
+                    headers=self._headers(),
+                )
+                resp.raise_for_status()
+                data = resp.json()
+
+                status = data["generations_by_pk"]["status"]
+                if status == "COMPLETE":
+                    url: str = data["generations_by_pk"]["generated_images"][0]["url"]
+                    logger.info("Generation complete: %s", generation_id)
+                    return url
+
+                if status == "FAILED":
+                    msg = f"Generation failed: {generation_id}"
+                    raise RuntimeError(msg)
+
+                await asyncio.sleep(POLL_INTERVAL)
+                elapsed += POLL_INTERVAL
+
+        msg = f"Generation timeout: {generation_id}"
+        raise TimeoutError(msg)
+
+    async def _download_image(self, url: str) -> bytes:
+        logger.debug("Downloading image: %s", url[:50])
+
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            resp = await client.get(url)
+            resp.raise_for_status()
+
+        content: bytes = resp.content
+        logger.debug("Downloaded %d bytes", len(content))
+        return content
+
+
+_client: LeonardoClient | None = None
+
+
+def get_leonardo_client() -> LeonardoClient:
+    global _client
+    if _client is None:
+        _client = LeonardoClient()
+    return _client
+

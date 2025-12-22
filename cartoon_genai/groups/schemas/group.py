@@ -18,8 +18,6 @@ class Style(BaseModel):
     mood_reference: str
     character_reference: str
     location_reference: str
-    recraft_style: str = "digital_illustration"
-    recraft_substyle: str | None = None
     mood_style_image: str | None = None
     character_style_image: str | None = None
     location_style_image: str | None = None

@@ -3,10 +3,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from cartoon_genai.commons.recraft import (
-    ImageGenerationRequest,
-    get_recraft_client,
-)
+from cartoon_genai.commons.leonardo import get_leonardo_client
 from cartoon_genai.groups import Group, load_group
 from cartoon_genai.groups.storage import get_group_path
 from cartoon_genai.project import load_project, load_series
@@ -18,7 +15,9 @@ from cartoon_genai.scenes.constants import (
     GUEST_PROMPT_SUFFIX,
     GUESTS_DIR,
     SCENE_FILE_PATTERN,
+    SCENE_HEIGHT,
     SCENE_NEGATIVE_PROMPT,
+    SCENE_WIDTH,
     SCENES_DIR,
 )
 from cartoon_genai.scenes.prompt import expand_prompt
@@ -26,6 +25,8 @@ from cartoon_genai.script.schemas import ScriptScene
 from cartoon_genai.script.storage import load_script
 
 logger = logging.getLogger(__name__)
+
+_uploaded_images: dict[str, str] = {}
 
 
 def _get_scenes_dir(project_id: str, episode_num: int | None) -> Path:
@@ -40,52 +41,55 @@ def _get_scenes_dir(project_id: str, episode_num: int | None) -> Path:
     return scenes_dir
 
 
-def _get_style_image(
+async def _ensure_uploaded(image_path: Path) -> str:
+    key = str(image_path)
+    if key in _uploaded_images:
+        logger.debug("Using cached upload: %s", image_path.name)
+        return _uploaded_images[key]
+
+    client = get_leonardo_client()
+    image_id = await client.upload_image(image_path)
+    _uploaded_images[key] = image_id
+    return image_id
+
+
+def _get_style_image_path(group: Group, scene: ScriptScene) -> Path:
+    group_path = get_group_path(group.id)
+
+    if scene.establishing_shot:
+        style_img = group.style.location_style_image or "location_style.png"
+    elif scene.character and scene.character != "narrator":
+        style_img = group.style.character_style_image or "character_style.png"
+    else:
+        style_img = group.style.mood_style_image or "mood_style.png"
+
+    return group_path / style_img
+
+
+def _get_character_image_path(
     group: Group,
     scene: ScriptScene,
     guests: list[GuestCharacter] | None = None,
     guests_dir: Path | None = None,
-) -> tuple[str, Path | None]:
-    if scene.establishing_shot:
-        style_img = group.style.location_style_image or "location_style.png"
-        return style_img, None
+) -> Path | None:
+    if not scene.character or scene.character == "narrator":
+        return None
+
+    group_path = get_group_path(group.id)
 
     for char in group.characters:
         if char.id == scene.character and char.image:
-            return char.image, None
+            return group_path / char.image
 
     if guests and guests_dir:
         for guest in guests:
             if guest.id == scene.character and guest.image:
-                return guest.image, guests_dir
+                return guests_dir / guest.image
 
-    style_img = group.style.character_style_image or "character_style.png"
-    return style_img, None
-
-
-def _create_style_id(
-    group: Group,
-    scene: ScriptScene,
-    guests: list[GuestCharacter] | None = None,
-    guests_dir: Path | None = None,
-) -> str:
-    client = get_recraft_client()
-    group_path = get_group_path(group.id)
-
-    style_image, alt_dir = _get_style_image(group, scene, guests, guests_dir)
-    base_path = alt_dir if alt_dir else group_path
-    style_path = str(base_path / style_image)
-    logger.info(
-        "Creating style from: %s (establishing: %s)",
-        style_path,
-        scene.establishing_shot,
-    )
-
-    created_style = client.create_style(style_path, style=group.style.recraft_style)
-    return created_style.id
+    return None
 
 
-def generate_scene_image(
+async def generate_scene_image(
     scene: ScriptScene,
     group: Group,
     scenes_dir: Path,
@@ -97,19 +101,21 @@ def generate_scene_image(
     prompt = expand_prompt(scene.visual_prompt, group, guests)
     logger.debug("Expanded prompt: %s", prompt[:100])
 
-    style_id = _create_style_id(group, scene, guests, guests_dir)
+    style_path = _get_style_image_path(group, scene)
+    style_image_id = await _ensure_uploaded(style_path)
 
-    client = get_recraft_client()
-    request = ImageGenerationRequest(
+    char_path = _get_character_image_path(group, scene, guests, guests_dir)
+    char_image_id = await _ensure_uploaded(char_path) if char_path else None
+
+    client = get_leonardo_client()
+    image_bytes = await client.generate_image(
         prompt=prompt,
-        style=group.style.recraft_style,
-        substyle=group.style.recraft_substyle,
-        style_id=style_id,
+        width=SCENE_WIDTH,
+        height=SCENE_HEIGHT,
+        style_image_id=style_image_id,
+        character_image_id=char_image_id,
         negative_prompt=SCENE_NEGATIVE_PROMPT,
     )
-
-    result = client.generate_image(request)
-    image_bytes = client.download_image(result.url)
 
     filename = SCENE_FILE_PATTERN.format(scene.id)
     image_path = scenes_dir / filename
@@ -126,7 +132,7 @@ def _get_guests_dir(project_id: str) -> Path:
     return guests_dir
 
 
-def _generate_guest_image(
+async def _generate_guest_image(
     guest: GuestCharacter,
     group: Group,
     guests_dir: Path,
@@ -137,19 +143,16 @@ def _generate_guest_image(
     group_path = get_group_path(group.id)
     style_path = group_path / (group.style.mood_style_image or "mood_style.png")
 
-    client = get_recraft_client()
-    style = client.create_style(str(style_path), style=group.style.recraft_style)
+    style_image_id = await _ensure_uploaded(style_path)
 
-    request = ImageGenerationRequest(
+    client = get_leonardo_client()
+    image_bytes = await client.generate_image(
         prompt=prompt,
-        style=group.style.recraft_style,
-        substyle=group.style.recraft_substyle,
-        style_id=style.id,
+        width=SCENE_WIDTH,
+        height=SCENE_HEIGHT,
+        style_image_id=style_image_id,
         negative_prompt=GUEST_NEGATIVE_PROMPT,
     )
-
-    result = client.generate_image(request)
-    image_bytes = client.download_image(result.url)
 
     filename = GUEST_FILE_PATTERN.format(guest.id)
     image_path = guests_dir / filename
@@ -159,7 +162,7 @@ def _generate_guest_image(
     return filename
 
 
-def _ensure_guest_images(
+async def _ensure_guest_images(
     guests: list[GuestCharacter],
     episode_guests: list[str],
     group: Group,
@@ -175,10 +178,10 @@ def _ensure_guest_images(
             logger.debug("Guest image exists: %s", image_path)
             continue
 
-        guest.image = _generate_guest_image(guest, group, guests_dir)
+        guest.image = await _generate_guest_image(guest, group, guests_dir)
 
 
-def generate_episode_scenes(
+async def generate_episode_scenes(
     project_id: str,
     episode_num: int,
     scene_id: int | None = None,
@@ -201,7 +204,7 @@ def generate_episode_scenes(
 
         if guests and episode_guests:
             guests_dir = _get_guests_dir(project_id)
-            _ensure_guest_images(guests, episode_guests, group, guests_dir)
+            await _ensure_guest_images(guests, episode_guests, group, guests_dir)
 
     scenes_dir = _get_scenes_dir(project_id, episode_num)
 
@@ -213,12 +216,12 @@ def generate_episode_scenes(
             raise ValueError(msg)
 
     for scene in scenes:
-        generate_scene_image(scene, group, scenes_dir, guests, guests_dir)
+        await generate_scene_image(scene, group, scenes_dir, guests, guests_dir)
 
     logger.info("Scene generation complete: %d scenes", len(scenes))
 
 
-def generate_standalone_scenes(
+async def generate_standalone_scenes(
     project_id: str,
     scene_id: int | None = None,
 ) -> None:
@@ -238,6 +241,6 @@ def generate_standalone_scenes(
             raise ValueError(msg)
 
     for scene in scenes:
-        generate_scene_image(scene, group, scenes_dir)
+        await generate_scene_image(scene, group, scenes_dir)
 
     logger.info("Scene generation complete: %d scenes", len(scenes))

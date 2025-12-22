@@ -78,7 +78,7 @@ def _run_pipeline_series(project: str, episode: int, start_idx: int) -> None:
 
     if start_idx <= STEP_SCENES:
         typer.echo(f"🎨 Step 3/5: Generating scene images for episode {episode}...")
-        generate_episode_scenes(project, episode)
+        asyncio.run(generate_episode_scenes(project, episode))
 
     if start_idx <= STEP_ANIMATE:
         typer.echo(f"🎥 Step 4/5: Generating video clips for episode {episode}...")
@@ -105,7 +105,7 @@ def _run_pipeline_standalone(project: str, start_idx: int) -> None:
 
     if start_idx <= STEP_SCENES:
         typer.echo("🎨 Step 3/5: Generating scene images...")
-        generate_standalone_scenes(project)
+        asyncio.run(generate_standalone_scenes(project))
 
     if start_idx <= STEP_ANIMATE:
         typer.echo("🎥 Step 4/5: Generating video clips...")
