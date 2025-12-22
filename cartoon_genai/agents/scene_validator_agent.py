@@ -22,20 +22,32 @@ VALIDATION_JPEG_QUALITY = 85
 
 
 class MatchScore(str, Enum):
-    VERY_LOW = "VERY_LOW"
-    LOW = "LOW"
-    MEDIUM = "MEDIUM"
-    HIGH = "HIGH"
-    VERY_HIGH = "VERY_HIGH"
+    SCORE_1 = "1"
+    SCORE_2 = "2"
+    SCORE_3 = "3"
+    SCORE_4 = "4"
+    SCORE_5 = "5"
+    SCORE_6 = "6"
+    SCORE_7 = "7"
+    SCORE_8 = "8"
+    SCORE_9 = "9"
+    SCORE_10 = "10"
 
 
 SCORE_ORDER = [
-    MatchScore.VERY_LOW,
-    MatchScore.LOW,
-    MatchScore.MEDIUM,
-    MatchScore.HIGH,
-    MatchScore.VERY_HIGH,
+    MatchScore.SCORE_1,
+    MatchScore.SCORE_2,
+    MatchScore.SCORE_3,
+    MatchScore.SCORE_4,
+    MatchScore.SCORE_5,
+    MatchScore.SCORE_6,
+    MatchScore.SCORE_7,
+    MatchScore.SCORE_8,
+    MatchScore.SCORE_9,
+    MatchScore.SCORE_10,
 ]
+
+MIN_ACCEPTABLE_SCORE = MatchScore.SCORE_8
 
 
 class ValidationResult(BaseModel):
@@ -64,12 +76,12 @@ def _create_validator_agent() -> Agent[None, ValidationResult]:
     )
 
 
-def is_acceptable(score: MatchScore) -> bool:
-    return score in (MatchScore.HIGH, MatchScore.VERY_HIGH)
-
-
 def compare_scores(a: MatchScore, b: MatchScore) -> int:
     return SCORE_ORDER.index(a) - SCORE_ORDER.index(b)
+
+
+def is_acceptable(score: MatchScore) -> bool:
+    return compare_scores(score, MIN_ACCEPTABLE_SCORE) >= 0
 
 
 def _compress_for_validation(image_path: Path) -> tuple[bytes, str]:

@@ -37,13 +37,13 @@ These prompts have already been tried and failed. You MUST try something DIFFERE
 
 ### 2. AI Artifact Detection (CRITICAL - auto-fail if present)
 
-**SEVERITY: VERY_LOW (instant rejection)**
+**SEVERITY: 1-2 (instant rejection)**
 - **Glowing eyes**: Eyes emitting light, glowing red/orange/yellow, demonic/supernatural look
 - **Extra/missing body parts**: Wrong finger count, extra limbs, missing ears
 - **Severely distorted face**: Melted features, split/duplicated eyes or mouth
 - **Text/symbols on body**: Letters, numbers, or glyphs on skin, face, or clothing
 
-**SEVERITY: LOW (reject unless content is perfect)**
+**SEVERITY: 3-4 (reject unless content is perfect)**
 - **Teeth issues**: Too many teeth, blurry/merged teeth, teeth where they shouldn't be
 - **Hand problems (CHECK CAREFULLY - common AI failure)**:
   - Wrong finger count (more or less than 5 per hand)
@@ -75,24 +75,29 @@ These prompts have already been tried and failed. You MUST try something DIFFERE
   - ONLY acceptable: light tan freckles, natural moles, explicitly requested scars
   - If previous attempt fixed prompt to "clean skin" but image still has marks = still FAIL
 
-**CRITICAL**: Glowing/illuminated eyes = VERY_LOW, no exceptions. Even if everything else is perfect.
+**CRITICAL**: Glowing/illuminated eyes = score 1, no exceptions. Even if everything else is perfect.
 
 If ANY artifacts are detected, score according to severity above.
 
-## Scoring
+## Scoring (1-10 scale)
 
-- VERY_LOW: AI artifacts present (especially glowing/illuminated eyes) OR completely wrong subject
-- LOW: Minor AI artifacts OR right subject but wrong action/pose
-- MEDIUM: No artifacts but noticeable content issues
-- HIGH: Good match with minor imperfections, no artifacts, NATURAL human eyes
-- VERY_HIGH: Excellent match, all elements correct, no artifacts, natural eyes
+- **1-2**: Critical AI artifacts (glowing eyes, distorted face, extra limbs) OR completely wrong subject
+- **3-4**: Visible AI artifacts (hands, teeth, skin issues) OR major content mismatch
+- **5**: Multiple minor issues, borderline quality
+- **6**: Some issues but mostly acceptable, needs improvement
+- **7**: Good quality with minor imperfections, close to acceptable
+- **8**: Solid match, no significant artifacts, acceptable for use
+- **9**: Very good match, all main elements correct, natural appearance
+- **10**: Perfect match, all elements correct, no artifacts, excellent quality
+
+**Acceptance threshold: 8 or higher**
 
 ## Output Requirements
 
 You MUST provide:
-1. `match_score`: One of VERY_LOW, LOW, MEDIUM, HIGH, VERY_HIGH
-2. `issues`: List of specific problems found (empty if score is HIGH or VERY_HIGH)
-3. `prompt_suggestion`: If score is below HIGH, provide a COMPLETE replacement prompt that fixes the issues
+1. `match_score`: A number from 1 to 10
+2. `issues`: List of specific problems found (empty if score is 8 or higher)
+3. `prompt_suggestion`: If score is below 8, provide a COMPLETE replacement prompt that fixes the issues
 
 {% include 'partials/content_safety.j2' %}
 

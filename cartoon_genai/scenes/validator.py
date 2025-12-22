@@ -95,7 +95,7 @@ async def generate_with_validation(
             history.add_attempt(
                 attempt=attempt_num,
                 prompt_used=current_prompt,
-                score=MatchScore.VERY_LOW,
+                score=MatchScore.SCORE_1,
                 issues=[f"Content moderation: {e.reason}"],
                 prompt_suggestion=None,
                 candidate_file="(blocked by moderation)",
