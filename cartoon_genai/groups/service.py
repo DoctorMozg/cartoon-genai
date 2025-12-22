@@ -101,6 +101,7 @@ async def _generate_entity_image(
     group_path = get_group_path(group.id)
     filename = f"{entity_id}.png"
     output_path = group_path / filename
+    style_uuid = group.style.phoenix_style_uuid
 
     async def generate_fn(prompt: str) -> bytes:
         client = get_leonardo_client()
@@ -110,6 +111,7 @@ async def _generate_entity_image(
             height=SCENE_HEIGHT,
             style_image_id=style_image_id,
             negative_prompt=negative_prompt,
+            style_uuid=style_uuid,
         )
 
     result = await generate_with_validation(
@@ -137,6 +139,7 @@ async def _generate_style_image(
 
     group_path = get_group_path(group.id)
     output_path = group_path / filename
+    style_uuid = group.style.phoenix_style_uuid
 
     async def generate_fn(gen_prompt: str) -> bytes:
         client = get_leonardo_client()
@@ -145,6 +148,7 @@ async def _generate_style_image(
             width=SCENE_WIDTH,
             height=SCENE_HEIGHT,
             style_image_id=style_image_id,
+            style_uuid=style_uuid,
         )
 
     result = await generate_with_validation(

@@ -59,18 +59,23 @@ class BackstorySpec(BaseModel):
 class StyleSpec(BaseModel):
     art_direction: str = Field(description="Visual style description")
     color_palette: str = Field(description="Color scheme")
+    phoenix_style_uuid: str = Field(
+        default="a5632c7c-ddbb-4e2f-ba34-8456ab3ac436",
+        description="Phoenix preset style UUID from the styles table. "
+        "Default is Cinematic. Pick based on genre.",
+    )
     mood_reference: str = Field(
         description="Overall mood/atmosphere image. Describe cinematic lighting, "
-        "color grading, artistic style. Abstract scene with no subjects. 30-50 words."
+        "color grading. Abstract scene with no subjects. 20-30 words."
     )
     character_reference: str = Field(
-        description="Neutral portrait with VISIBLE FACE. Describe lighting (Rembrandt, "
-        "split, etc), rendering style, color grading. Say 'person' not specific type. "
-        "NO costume, uniform, props, or character archetype."
+        description="Neutral portrait with VISIBLE FACE and CLEAN SKIN. Describe "
+        "lighting (Rembrandt, split, etc), color grading. Say 'person with clean "
+        "complexion'. NO costume, uniform, props, texture words, or archetype."
     )
     location_reference: str = Field(
-        description="Generic environment mood. Describe atmosphere, lighting, "
-        "textures. Say 'interior' or 'street'. NO specific place or landmarks."
+        description="Generic environment mood. Describe atmosphere, lighting. "
+        "Say 'interior' or 'street'. NO specific place or landmarks."
     )
 
 

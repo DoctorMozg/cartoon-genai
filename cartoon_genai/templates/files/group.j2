@@ -73,9 +73,12 @@ Generate a structured group with:
 - **style**:
   - art_direction: Visual style description
   - color_palette: Color scheme
-  - mood_reference: Master style image that sets the visual DNA. Abstract atmospheric scene with NO subjects. Describe: cinematic lighting (film noir, golden hour, neon-lit), color grading (desaturated, warm sepia, cold blues), artistic rendering (painterly, crisp, textured). 20-30 words. Example: "Moody film noir atmosphere, deep shadows with harsh rim lighting, desaturated blues and amber highlights, rain-slicked surfaces reflecting neon, gritty urban texture"
-  - character_reference: Neutral portrait with VISIBLE FACE and CLEAN SKIN. Describe: lighting technique (Rembrandt, split, rim), rendering style (illustration, comic), color grading. Say "person with clean complexion" — NO costume, uniform, props, texture words (weathered, gritty, rough), or character type! (30-40 words)
-  - location_reference: Generic environment mood. Describe: atmosphere, light quality, textures, surfaces. Say "interior" or "street" — NO specific place, signs, or landmarks! (30-40 words)
+  - phoenix_style_uuid: Pick ONE from the Phoenix Preset Styles table below. This style applies to ALL generated images (scenes, characters, locations).
+  - mood_reference: Abstract atmospheric scene with NO subjects. Describe: lighting, color grading. 20-30 words.
+  - character_reference: Neutral portrait with VISIBLE FACE and CLEAN SKIN. Say "person with clean complexion" — NO costume, uniform, props, texture words! (20-30 words)
+  - location_reference: Generic environment mood. Say "interior" or "street" — NO specific place! (20-30 words)
+
+{% include 'partials/phoenix_styles.j2' %}
 
 ### Characters (minimum 2)
 Each character needs:

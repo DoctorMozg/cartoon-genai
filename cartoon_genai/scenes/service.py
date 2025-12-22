@@ -111,6 +111,8 @@ async def generate_scene_image(
     filename = SCENE_FILE_PATTERN.format(scene.id)
     output_path = scenes_dir / filename
 
+    style_uuid = group.style.phoenix_style_uuid
+
     async def generate_fn(prompt: str) -> bytes:
         client = get_leonardo_client()
         return await client.generate_image(
@@ -120,6 +122,7 @@ async def generate_scene_image(
             style_image_id=style_image_id,
             character_image_id=char_image_id,
             negative_prompt=SCENE_NEGATIVE_PROMPT,
+            style_uuid=style_uuid,
         )
 
     result = await generate_with_validation(
@@ -161,6 +164,8 @@ async def _generate_guest_image(
     filename = GUEST_FILE_PATTERN.format(guest.id)
     output_path = guests_dir / filename
 
+    style_uuid = group.style.phoenix_style_uuid
+
     async def generate_fn(gen_prompt: str) -> bytes:
         client = get_leonardo_client()
         return await client.generate_image(
@@ -169,6 +174,7 @@ async def _generate_guest_image(
             height=SCENE_HEIGHT,
             style_image_id=style_image_id,
             negative_prompt=GUEST_NEGATIVE_PROMPT,
+            style_uuid=style_uuid,
         )
 
     result = await generate_with_validation(

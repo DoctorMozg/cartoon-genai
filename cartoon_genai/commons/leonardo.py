@@ -9,11 +9,21 @@ from pathlib import Path
 import httpx
 
 from cartoon_genai.commons.constants import (
-    CHARACTER_REFERENCE_ID,
+    KINO_CHARACTER_REFERENCE_ID,
+    KINO_STYLE_REFERENCE_ID,
     LEONARDO_MODEL_ID,
-    STYLE_REFERENCE_ID,
+    LEONARDO_MODEL_PHOENIX,
+    PHOENIX_CHARACTER_REFERENCE_ID,
+    PHOENIX_STYLE_REFERENCE_ID,
 )
 from cartoon_genai.settings import settings
+
+
+def _get_preprocessor_ids() -> tuple[int, int]:
+    if LEONARDO_MODEL_ID == LEONARDO_MODEL_PHOENIX:
+        return PHOENIX_STYLE_REFERENCE_ID, PHOENIX_CHARACTER_REFERENCE_ID
+    return KINO_STYLE_REFERENCE_ID, KINO_CHARACTER_REFERENCE_ID
+
 
 logger = logging.getLogger(__name__)
 
@@ -77,16 +87,19 @@ class LeonardoClient:
         style_image_id: str | None = None,
         character_image_id: str | None = None,
         negative_prompt: str | None = None,
+        style_uuid: str | None = None,
     ) -> bytes:
         logger.info("Generating image: %s...", prompt[:50])
 
+        style_ref_id, char_ref_id = _get_preprocessor_ids()
         controlnets = []
+
         if style_image_id:
             controlnets.append(
                 {
                     "initImageId": style_image_id,
                     "initImageType": "UPLOADED",
-                    "preprocessorId": STYLE_REFERENCE_ID,
+                    "preprocessorId": style_ref_id,
                     "strengthType": "Low",
                 }
             )
@@ -95,7 +108,7 @@ class LeonardoClient:
                 {
                     "initImageId": character_image_id,
                     "initImageType": "UPLOADED",
-                    "preprocessorId": CHARACTER_REFERENCE_ID,
+                    "preprocessorId": char_ref_id,
                     "strengthType": "Low",
                 }
             )
@@ -111,6 +124,9 @@ class LeonardoClient:
 
         if negative_prompt:
             payload["negative_prompt"] = negative_prompt
+
+        if style_uuid:
+            payload["styleUUID"] = style_uuid
 
         if controlnets:
             payload["controlnets"] = controlnets
