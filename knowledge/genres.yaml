@@ -1,0 +1,71 @@
+status_reversal:
+  name: "Hidden Billionaire"
+  mechanism: "Gap between audience knowledge and antagonist ignorance"
+  core_loop: "Humiliation → Reveal → Face-slap"
+  tropes:
+    - "The Black Card Reveal"
+    - "Buying the whole store"
+    - "Public vindication"
+
+contract_romance:
+  name: "CEO Contract Marriage"
+  mechanism: "Contractual constraints vs biological attraction"
+  core_loop: "Fake → Feelings → Forced proximity → Real"
+  tropes:
+    - "Jealous ex appears"
+    - "Evil mother-in-law"
+    - "Contract expires"
+
+fated_bond:
+  name: "Werewolf/Alpha"
+  mechanism: "Destiny vs circumstance tension"
+  core_loop: "Rejection → Recognition → Bond acceptance"
+  tropes:
+    - "Mate bond pain"
+    - "Secret heir"
+    - "Luna ceremony"
+
+revenge_rebirth:
+  name: "Second Chance Revenge"
+  mechanism: "Systematic dismantling of enemies"
+  core_loop: "Memory → Target → Takedown → Next"
+  tropes:
+    - "The checklist"
+    - "Makeover montage"
+    - "Former allies now enemies"
+
+mafia_romance:
+  name: "Mafia/Crime Romance"
+  mechanism: "Power imbalance and forbidden attraction"
+  core_loop: "Danger → Protection → Possession"
+  tropes:
+    - "Kidnapping turned love"
+    - "Rival family"
+    - "Protect at all costs"
+
+inheritance_battle:
+  name: "Inheritance Battle"
+  mechanism: "Family betrayal and hidden claims"
+  core_loop: "Claim → Sabotage → Victory"
+  tropes:
+    - "Hidden will"
+    - "DNA reveal"
+    - "Fake death"
+
+office_romance:
+  name: "Office Romance"
+  mechanism: "Boss/employee power dynamic"
+  core_loop: "Conflict → Proximity → Surrender"
+  tropes:
+    - "Secret identity CEO"
+    - "Workplace rival"
+    - "Business trip forced proximity"
+
+transmigration:
+  name: "Transmigration/Rebirth"
+  mechanism: "Past life knowledge advantage"
+  core_loop: "Death → Rebirth → Mastery"
+  tropes:
+    - "Prevent past mistakes"
+    - "Expose future villains early"
+    - "Investment foreknowledge"

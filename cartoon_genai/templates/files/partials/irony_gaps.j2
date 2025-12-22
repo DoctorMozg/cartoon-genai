@@ -1,0 +1,18 @@
+{% if irony_gaps %}
+## Dramatic Irony — Audience Knows, Protagonist Doesn't
+
+Use these irony gaps to create tension. Scenes where secrets almost get revealed increase engagement.
+
+{% for gap in irony_gaps %}
+### {{ gap.id }}
+- {{ gap.description }}
+{% if gap.reveal_planned %}- **Reveal planned**: Episode {{ gap.reveal_planned }}{% endif %}
+{% endfor %}
+
+**Techniques:**
+- Show audience clues the protagonist misses
+- Create near-miss moments where truth almost surfaces
+- Let antagonists smirk knowingly
+- Build anticipation for the eventual reveal
+{% endif %}
+

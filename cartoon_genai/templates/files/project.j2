@@ -11,26 +11,23 @@ Plan a series with three phases:
 
 {{ group.central_question }}
 
-## Theme
+{% include 'partials/theme.j2' %}
 
-- Question: {{ group.theme.question }}
-- Answer: {{ group.theme.answer }}
+{% if genre %}
+{% include 'partials/genre.j2' %}
+Plan episodes that leverage this genre's core loop and tropes naturally.
+{% elif genre_ids %}
+## Available Genres
 
-## Available Characters
-
-{% for char in group.characters %}
-### {{ char.id }}: {{ char.name }}
-- {{ char.description }}
-- Signature: {{ char.signature }}
-- Want: {{ char.want }}
-- Need: {{ char.need }}
+Pick one genre that best fits the story (or leave null):
+{% for gid in genre_ids %}
+- {{ gid }}
 {% endfor %}
+{% endif %}
 
-## Available Locations
+{% include 'partials/characters.j2' %}
 
-{% for loc in group.locations %}
-- {{ loc.id }}: {{ loc.name }} — {{ loc.description }}
-{% endfor %}
+{% include 'partials/locations.j2' %}
 
 ## Tension Levels
 

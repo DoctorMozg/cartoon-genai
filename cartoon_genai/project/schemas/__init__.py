@@ -19,6 +19,15 @@ from cartoon_genai.project.schemas.series_spec import (
     SecretSpec,
     SeriesPlanSpec,
 )
+from cartoon_genai.project.schemas.story_bible import (
+    CharacterState,
+    EpisodeEvent,
+    FaceSlap,
+    IronyGap,
+    OpenLoop,
+    OpenLoops,
+    StoryBible,
+)
 
 __all__ = [
     "ArcPhase",
@@ -26,16 +35,23 @@ __all__ = [
     "AudioSettings",
     "CharacterArc",
     "CharacterArcSpec",
+    "CharacterState",
+    "EpisodeEvent",
     "EpisodePlan",
     "EpisodePlanSpec",
+    "FaceSlap",
     "GuestCharacter",
     "GuestCharacterSpec",
+    "IronyGap",
+    "OpenLoop",
+    "OpenLoops",
     "OutputSettings",
     "Project",
     "Secret",
     "SecretSpec",
     "SeriesPlan",
     "SeriesPlanSpec",
+    "StoryBible",
     "TensionLevel",
     "TensionPoint",
 ]

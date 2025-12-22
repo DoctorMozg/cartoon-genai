@@ -1,0 +1,8 @@
+{% if previous_events %}
+## Previously...
+
+{% for event in previous_events %}
+- Episode {{ loop.index }}: {{ event }}
+{% endfor %}
+{% endif %}
+

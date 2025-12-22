@@ -1,0 +1,10 @@
+## Available Characters
+
+{% for char in group.characters %}
+### {{ char.id }}: {{ char.name }}
+- {{ char.description }}
+- Signature: {{ char.signature }}
+- Want: {{ char.want }}
+- Need: {{ char.need }}
+{% endfor %}
+

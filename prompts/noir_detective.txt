@@ -21,5 +21,5 @@ Locations:
 - Dark forest on the outskirts of the town
 - Garbage dump where clues disappear
 
-Style: Dark and moody with high contrast like classic film noir, but not very schematic, prefer good hand-drawn comics style (for style realistic_image:retro_realism ).
+Style: Dark and moody with high contrast like classic film noir (for style realistic_image:retro_realism ).
 Deep shadows, rain-slicked streets, and dramatic lighting.

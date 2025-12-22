@@ -1,0 +1,23 @@
+{% if previous_script and revision_feedback %}
+## REVISION MODE
+
+You are revising an existing script. Keep what works, fix what doesn't.
+
+### Previous Script
+
+{% with script=previous_script %}
+{% include 'partials/script_display.j2' %}
+{% endwith %}
+
+### Required Changes
+
+{{ revision_feedback }}
+
+### Instructions
+
+1. Keep the overall structure and good scenes intact
+2. Fix only the issues mentioned above
+3. You may add, remove, or reorder scenes if needed
+4. Maintain character consistency
+5. Return the complete revised script with ALL fields
+{% endif %}

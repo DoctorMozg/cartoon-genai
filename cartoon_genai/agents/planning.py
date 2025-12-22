@@ -17,19 +17,29 @@ class CharacterConcept(BaseModel):
     role: str = Field(description="Character role in the story")
     want: str = Field(description="Conscious goal they pursue")
     need: str = Field(description="What they must learn (conflicts with want)")
-    relationship_to_others: str = Field(description="How they relate to other characters")
+    relationship_to_others: str = Field(
+        description="How they relate to other characters"
+    )
 
 
 class CreativePlan(BaseModel):
     reasoning: str = Field(description="Your thinking process about this story")
-    thematic_question: str = Field(description="What deeper question does this story explore?")
+    thematic_question: str = Field(
+        description="What deeper question does this story explore?"
+    )
     thematic_answer: str = Field(description="What perspective does the story take?")
     external_conflict: str = Field(description="What blocks the goal?")
     relational_conflict: str = Field(description="Who can/can't be trusted?")
     internal_conflict: str = Field(description="What blocks character from themselves?")
-    character_concepts: list[CharacterConcept] = Field(description="2-4 character concepts")
-    location_concepts: list[str] = Field(description="Key locations with narrative purpose")
-    visual_mood: str = Field(description="Visual style, lighting, color palette direction")
+    character_concepts: list[CharacterConcept] = Field(
+        description="2-4 character concepts"
+    )
+    location_concepts: list[str] = Field(
+        description="Key locations with narrative purpose"
+    )
+    visual_mood: str = Field(
+        description="Visual style, lighting, color palette direction"
+    )
     story_mode: str = Field(description="'serial' or 'standalone'")
 
 
@@ -56,4 +66,3 @@ async def create_plan(user_prompt: str) -> CreativePlan:
         plan.story_mode,
     )
     return plan
-

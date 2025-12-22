@@ -84,6 +84,7 @@ def _spec_to_series(spec: SeriesPlanSpec, group_id: str) -> SeriesPlan:
     return SeriesPlan(
         group=group_id,
         title=spec.title,
+        genre=spec.genre,
         episode_count=spec.episode_count,
         arc=arc,
         episodes=episodes,

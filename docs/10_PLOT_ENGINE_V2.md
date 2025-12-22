@@ -75,7 +75,7 @@ loop_rules:
 def validate_loop_balance(episode: int, loops: OpenLoops) -> list[str]:
     closing = [l for l in loops.major if l.closes_in == episode]
     opening = [l for l in loops.minor if l.opened_in == episode]
-    
+
     if closing and len(opening) < 2:
         return [f"Episode {episode}: closing major loop without opening 2 minor loops"]
     return []
@@ -83,56 +83,122 @@ def validate_loop_balance(episode: int, loops: OpenLoops) -> list[str]:
 
 ### 3.2 Genre Engine Templates
 
+> **✅ IMPLEMENTED:** `cartoon_genai/commons/genres.py`
+
 Define specific narrative mechanisms per genre type.
 
+**Storage:** `knowledge/genres.yaml`
+
+**Python Schema:**
+
+```python
+# cartoon_genai/commons/genres.py
+
+class Genre(BaseModel):
+    name: str
+    mechanism: str
+    core_loop: str
+    tropes: list[str]
+
+# Functions
+load_genres() -> dict[str, Genre]
+get_genre(genre_id: str) -> Genre | None
+list_genre_ids() -> list[str]
+```
+
+**Reference in Group/StoryBible:** Set `genre: "revenge_rebirth"` to reference.
+
 ```yaml
-genre_engines:
-  status_reversal:
-    name: "Hidden Billionaire"
-    mechanism: "Gap between audience knowledge and antagonist ignorance"
-    core_loop: "Humiliation → Reveal → Face-slap"
-    tropes:
-      - "The Black Card Reveal"
-      - "Buying the whole store"
-      - "Public vindication"
-    
-  contract_romance:
-    name: "CEO Contract Marriage"
-    mechanism: "Contractual constraints vs biological attraction"
-    core_loop: "Fake → Feelings → Forced proximity → Real"
-    tropes:
-      - "Jealous ex appears"
-      - "Evil mother-in-law"
-      - "Contract expires"
-    
-  fated_bond:
-    name: "Werewolf/Alpha"
-    mechanism: "Destiny vs circumstance tension"
-    core_loop: "Rejection → Recognition → Bond acceptance"
-    tropes:
-      - "Mate bond pain"
-      - "Secret heir"
-      - "Luna ceremony"
-    
-  revenge_rebirth:
-    name: "Second Chance Revenge"
-    mechanism: "Systematic dismantling of enemies"
-    core_loop: "Memory → Target → Takedown → Next"
-    tropes:
-      - "The checklist"
-      - "Makeover montage"
-      - "Former allies now enemies"
+# knowledge/genres.yaml
+status_reversal:
+  name: "Hidden Billionaire"
+  mechanism: "Gap between audience knowledge and antagonist ignorance"
+  core_loop: "Humiliation → Reveal → Face-slap"
+  tropes:
+    - "The Black Card Reveal"
+    - "Buying the whole store"
+    - "Public vindication"
+
+contract_romance:
+  name: "CEO Contract Marriage"
+  mechanism: "Contractual constraints vs biological attraction"
+  core_loop: "Fake → Feelings → Forced proximity → Real"
+  tropes:
+    - "Jealous ex appears"
+    - "Evil mother-in-law"
+    - "Contract expires"
+
+fated_bond:
+  name: "Werewolf/Alpha"
+  mechanism: "Destiny vs circumstance tension"
+  core_loop: "Rejection → Recognition → Bond acceptance"
+  tropes:
+    - "Mate bond pain"
+    - "Secret heir"
+    - "Luna ceremony"
+
+revenge_rebirth:
+  name: "Second Chance Revenge"
+  mechanism: "Systematic dismantling of enemies"
+  core_loop: "Memory → Target → Takedown → Next"
+  tropes:
+    - "The checklist"
+    - "Makeover montage"
+    - "Former allies now enemies"
+
+mafia_romance:
+  name: "Mafia/Crime Romance"
+  mechanism: "Power imbalance and forbidden attraction"
+  core_loop: "Danger → Protection → Possession"
+  tropes:
+    - "Kidnapping turned love"
+    - "Rival family"
+    - "Protect at all costs"
+
+inheritance_battle:
+  name: "Inheritance Battle"
+  mechanism: "Family betrayal and hidden claims"
+  core_loop: "Claim → Sabotage → Victory"
+  tropes:
+    - "Hidden will"
+    - "DNA reveal"
+    - "Fake death"
+
+office_romance:
+  name: "Office Romance"
+  mechanism: "Boss/employee power dynamic"
+  core_loop: "Conflict → Proximity → Surrender"
+  tropes:
+    - "Secret identity CEO"
+    - "Workplace rival"
+    - "Business trip forced proximity"
+
+transmigration:
+  name: "Transmigration/Rebirth"
+  mechanism: "Past life knowledge advantage"
+  core_loop: "Death → Rebirth → Mastery"
+  tropes:
+    - "Prevent past mistakes"
+    - "Expose future villains early"
+    - "Investment foreknowledge"
+```
+
+**Usage in StoryBible:**
+
+```yaml
+# output/{project}/story_bible.yaml
+genre: "revenge_rebirth"  # References knowledge/genres.yaml
 ```
 
 **Usage in prompts:**
 
 ```jinja2
-{% if group.genre_engine %}
-## Genre Engine: {{ group.genre_engine.name }}
-Mechanism: {{ group.genre_engine.mechanism }}
-Core Loop: {{ group.genre_engine.core_loop }}
+{% if genre %}
+## Genre Engine: {{ genre.name }}
+Mechanism: {{ genre.mechanism }}
+Core Loop: {{ genre.core_loop }}
 Use these tropes naturally:
-{% for trope in group.genre_engine.tropes %}
+{% for trope in genre.tropes %}
 - {{ trope }}
 {% endfor %}
 {% endif %}
@@ -179,6 +245,8 @@ interrupt_schedule:
 ```
 
 ### 3.4 Face-Slap Algorithm
+
+> **✅ IMPLEMENTED:** `partials/face_slap.j2` template + `StoryBible.get_face_slap()`
 
 Formalize the cathartic cycle as a structural element.
 
@@ -234,18 +302,18 @@ Iterative script densification to eliminate "mushy middle."
 async def generate_dense_script(context: ScriptContext) -> ScriptSpec:
     # Pass 1: Initial draft
     draft = await script_agent.run(context, effort="medium")
-    
+
     # Pass 2: Identify low-tension moments
     analysis = await critic_agent.run(
         prompt=f"""
         Analyze this script for pacing issues:
         {draft.model_dump_yaml()}
-        
+
         Identify:
         1. Scenes with no state change
         2. "Mushy middle" sections (predictable, no surprise)
         3. Moments where viewer might scroll away
-        
+
         For each, suggest an "Emotional Jolt":
         - A reveal
         - A betrayal
@@ -254,13 +322,13 @@ async def generate_dense_script(context: ScriptContext) -> ScriptSpec:
         """,
         effort="high"
     )
-    
+
     # Pass 3: Densified version
     dense = await script_agent.run(
         context.with_refinement(analysis),
         effort="medium"
     )
-    
+
     return dense
 ```
 
@@ -278,6 +346,8 @@ Before finalizing, verify:
 
 ### 3.6 Irony Gap Tracking
 
+> **✅ IMPLEMENTED:** `partials/irony_gaps.j2` template + `StoryBible.get_active_irony_gaps()`
+
 Systematic tracking of audience vs character knowledge.
 
 **Enhance Story Bible:**
@@ -290,7 +360,7 @@ irony_gaps:
     protagonist_knows: false
     tension_source: "Every humiliation is charged with dramatic irony"
     reveal_planned: 8
-    
+
   - id: "captain_is_killer"
     audience_knows: false  # revealed with protagonist
     characters_know: ["captain"]
@@ -306,7 +376,7 @@ gap_rules:
 
 ### 3.7 Effort Parameter Strategy
 
-Leverage Opus 4.5's effort control.
+> **❌ NOT NEEDED:** Always run at max capacity (32k tokens). Simplicity over micro-optimization.
 
 | Task | Effort | Rationale |
 |------|--------|-----------|
@@ -321,7 +391,7 @@ Leverage Opus 4.5's effort control.
 ```python
 class AgentEffort(str, Enum):
     HIGH = "high"
-    MEDIUM = "medium"  
+    MEDIUM = "medium"
     LOW = "low"
 
 async def run_with_effort(agent: Agent, prompt: str, effort: AgentEffort):
@@ -332,7 +402,170 @@ async def run_with_effort(agent: Agent, prompt: str, effort: AgentEffort):
     )
 ```
 
-### 3.8 Silent Storytelling (Future)
+### 3.8 Multi-Agent Architecture
+
+> **✅ IMPLEMENTED:** `lorekeeper_agent.py`, `critic_agent.py` + templates
+
+Specialized agents for different aspects of story generation.
+
+#### Agent Roles
+
+| Agent | Purpose | Effort | Input | Output |
+|-------|---------|--------|-------|--------|
+| **Architect** | Season/arc planning | High | Group + prompt | SeriesPlan |
+| **Scribe** | Scene-by-scene scripts | Medium | SeriesPlan + episode context | ScriptSpec |
+| **Lorekeeper** | Continuity validation | High | Story Bible + new content | Continuity errors |
+| **Critic** | Pacing and density review | High | ScriptSpec | Refinement suggestions |
+
+#### Architect Agent
+
+Plans the macro-structure: season arcs, episode purposes, tension waves.
+
+```python
+class ArchitectAgent:
+    """Plans series structure with high-effort reasoning."""
+
+    responsibilities = [
+        "Generate season arc (setup → development → resolution)",
+        "Assign episode purposes and cliffhangers",
+        "Schedule face-slap cycles",
+        "Plan secret revelations timing",
+        "Design tension wave across episodes",
+        "Track character arc progression (want → need)",
+    ]
+
+    output = "SeriesPlan"
+    effort = "high"  # Complex cause-and-effect reasoning
+```
+
+#### Scribe Agent
+
+Converts episode plans into scene-by-scene scripts.
+
+```python
+class ScribeAgent:
+    """Writes episode scripts following five-beat structure."""
+
+    responsibilities = [
+        "Generate 6-10 scenes per episode",
+        "Apply five-beat structure (hook → ending)",
+        "Write dialogue (max 15 words)",
+        "Create visual/motion/audio prompts",
+        "Insert pattern interrupts",
+        "Manage open loops (open/close/advance)",
+    ]
+
+    output = "ScriptSpec"
+    effort = "medium"  # Balance creativity with constraints
+```
+
+#### Lorekeeper Agent
+
+Maintains narrative continuity across episodes.
+
+```python
+class LorekeeperAgent:
+    """Validates continuity and updates story state."""
+
+    responsibilities = [
+        "Track character states and relationships",
+        "Validate references to past events",
+        "Update story bible after each episode",
+        "Detect contradictions with established facts",
+        "Track open/closed loops",
+        "Maintain irony gap states",
+    ]
+
+    output = "ContinuityReport, UpdatedStoryBible"
+    effort = "high"  # Thorough cross-reference checking
+```
+
+#### Critic Agent
+
+Reviews scripts for pacing and engagement issues.
+
+```python
+class CriticAgent:
+    """Analyzes scripts for pacing and density."""
+
+    responsibilities = [
+        "Identify low-tension scenes ('mushy middle')",
+        "Check for missing beats",
+        "Validate loop balance (close major → open 2 minor)",
+        "Suggest pattern interrupts",
+        "Verify hook effectiveness (first 15 sec)",
+        "Check cliffhanger strength",
+    ]
+
+    output = "CriticReport with refinement suggestions"
+    effort = "high"  # Thorough analysis required
+```
+
+#### Workflow
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    MULTI-AGENT WORKFLOW                          │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  1. ARCHITECT (high effort)                                      │
+│     Input:  Group + user prompt                                  │
+│     Output: SeriesPlan (arc, episodes, tension wave)             │
+│                         ↓                                        │
+│  2. SCRIBE (medium effort) ←──────────────────────┐              │
+│     Input:  SeriesPlan + episode N context        │              │
+│     Output: ScriptSpec (draft)                    │              │
+│                         ↓                         │              │
+│  3. LOREKEEPER (high effort)                      │              │
+│     Input:  StoryBible + ScriptSpec               │              │
+│     Output: ContinuityReport                      │              │
+│             - Errors? → back to SCRIBE ───────────┘              │
+│             - OK? → continue                                     │
+│                         ↓                                        │
+│  4. CRITIC (high effort)                                         │
+│     Input:  ScriptSpec                                           │
+│     Output: CriticReport                                         │
+│             - Issues? → back to SCRIBE (with notes)              │
+│             - OK? → finalize                                     │
+│                         ↓                                        │
+│  5. LOREKEEPER updates StoryBible                                │
+│     - Mark resolved loops                                        │
+│     - Update character states                                    │
+│     - Record episode events                                      │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+#### Retry Strategy
+
+```python
+MAX_RETRIES = 3
+
+async def generate_episode(context: EpisodeContext) -> ScriptSpec:
+    for attempt in range(MAX_RETRIES):
+        # Generate draft
+        script = await scribe_agent.run(context)
+
+        # Check continuity
+        continuity = await lorekeeper_agent.validate(script, context.story_bible)
+        if continuity.errors:
+            context = context.with_feedback(continuity.errors)
+            continue
+
+        # Check pacing/density
+        critique = await critic_agent.review(script)
+        if critique.issues:
+            context = context.with_feedback(critique.suggestions)
+            continue
+
+        # Success
+        await lorekeeper_agent.update_bible(script, context.story_bible)
+        return script
+
+    raise GenerationError("Failed after retries", last_errors=continuity.errors)
+```
+
+### 3.9 Silent Storytelling (Future)
 
 > **Deferred:** Requires video overlay capabilities not yet implemented.
 
@@ -344,63 +577,130 @@ Support muted viewing with `TEXT_OVERLAY` for visual subtext:
 
 Will require `TextOverlay` model and scene spec extension when video pipeline supports it.
 
-## 4. Updated Story Bible Schema
+## 4. Story Bible Schema
+
+> **✅ IMPLEMENTED:** `cartoon_genai/project/schemas/story_bible.py`
+
+The Story Bible is a **runtime state** that tracks narrative progress across episodes. It's separate from the Group (static story elements) and SeriesPlan (arc planning).
+
+**Storage:** `output/{project}/story_bible.yaml`
+
+### Python Models
+
+```python
+# cartoon_genai/project/schemas/story_bible.py
+
+class OpenLoop(BaseModel):
+    id: str
+    description: str
+    opened_in: int
+    closes_in: int | None = None
+    status: Literal["open", "closed"] = "open"
+
+class OpenLoops(BaseModel):
+    major: list[OpenLoop] = []
+    minor: list[OpenLoop] = []
+
+class IronyGap(BaseModel):
+    id: str
+    description: str
+    audience_knows: bool = True
+    protagonist_knows: bool = False
+    reveal_planned: int | None = None
+
+class FaceSlap(BaseModel):
+    episode: int
+    setup_starts: int
+    target: str
+    buildup: str
+    payoff: str
+
+class CharacterState(BaseModel):
+    current_state: str
+    relationship_changes: list[str] = []
+
+class EpisodeEvent(BaseModel):
+    episode: int
+    summary: str
+    loops_opened: list[str] = []
+    loops_closed: list[str] = []
+    secrets_revealed: list[str] = []
+
+class StoryBible(BaseModel):
+    project: str
+    current_episode: int = 0
+    open_loops: OpenLoops = OpenLoops()
+    irony_gaps: list[IronyGap] = []
+    face_slaps: list[FaceSlap] = []
+    character_states: dict[str, CharacterState] = {}
+    episode_events: list[EpisodeEvent] = []
+    genre: str | None = None
+```
+
+### Storage Functions
+
+```python
+# cartoon_genai/project/storage.py
+
+save_story_bible(story_bible: StoryBible, project_id: str) -> Path
+load_story_bible(project_id: str) -> StoryBible | None
+create_story_bible(project_id: str) -> StoryBible
+```
+
+### Example YAML
 
 ```yaml
-group: "noir_detective"
-mode: "serial"
+# output/shadows_of_los_angeles/story_bible.yaml
+project: "shadows_of_los_angeles"
+current_episode: 3
+genre: "revenge_rebirth"
 
-# PLOT
-central_question: "Who killed Senator Morrison?"
-
-# THEME
-theme:
-  question: "Can good people survive corrupt systems?"
-  answer: "Only by accepting partial complicity"
-
-# POV
-pov:
-  character_id: "detective"
-  mode: "limited"
-
-# IRONY GAPS (NEW)
-irony_gaps:
-  - id: "captain_corruption"
-    audience_knows: true
-    protagonist_knows: false
-    reveal_planned: 5
-
-# OPEN LOOPS (NEW)
 open_loops:
   major:
     - id: "senator_murder"
-      status: "open"
+      description: "Who killed Senator Morrison?"
+      opened_in: 1
       closes_in: 6
-  minor: []
+      status: "open"
+  minor:
+    - id: "mysterious_text"
+      description: "Who sent the warning text?"
+      opened_in: 2
+      closes_in: 4
+      status: "open"
 
-# GENRE ENGINE (NEW)
-genre_engine:
-  type: "revenge_rebirth"
-  core_loop: "Memory → Target → Takedown → Next"
+irony_gaps:
+  - id: "captain_corruption"
+    description: "Captain is the killer"
+    audience_knows: true
+    protagonist_knows: false
+    reveal_planned: 6
 
-# FACE SLAPS (NEW)
 face_slaps:
   - episode: 4
+    setup_starts: 2
     target: "captain"
-    payoff: "Public exposure of corruption"
+    buildup: "Jack framed for corruption"
+    payoff: "Captain's own recording exposes him"
 
-# PATTERN INTERRUPT SCHEDULE (NEW)
-interrupt_schedule:
-  frequency: 40  # seconds
-  next_type: "visual"
-
-# CHARACTERS (enhanced)
-characters:
+character_states:
   detective:
-    signature: "Lights cigarette when lying"
-    want: "Solve the case cleanly"
-    need: "Accept that justice isn't clean"
-    visual_tell: "Scar throbs when he senses danger"
+    current_state: "Suspicious of everyone, starting to trust Vivian"
+    relationship_changes:
+      - "Ep 2: Tension with captain increased"
+      - "Ep 3: Warming to Vivian"
+
+episode_events:
+  - episode: 1
+    summary: "Jack hired by Vivian, discovers senator is dead"
+    loops_opened: ["senator_murder"]
+    loops_closed: []
+    secrets_revealed: []
+  - episode: 2
+    summary: "Vivian's connection to captain hinted"
+    loops_opened: ["mysterious_text"]
+    loops_closed: []
+    secrets_revealed: []
 ```
 
 ## 5. Updated Scene Spec
@@ -417,7 +717,7 @@ class SceneSpec(BaseModel):
     transition: Literal["cut", "fade", "dissolve"]
     beat: Literal["hook", "conflict", "complication", "decision", "ending"]
     emotion: str
-    
+
     # V2 ADDITIONS
     timing_sec: tuple[int, int]  # start, end within episode
     pattern_interrupt: PatternInterrupt | None = None
@@ -484,7 +784,7 @@ Use this for dramatic tension. Scenes where this almost gets revealed increase e
 
 ### Phase 3: Format Polish
 
-7. **Genre Engine Templates** — Predefined mechanisms
+7. **Genre Engine Templates** — `library/genres.yaml` with predefined mechanisms
 8. **Effort Parameter** — Configure per agent task
 
 ### Phase 4: Multi-Agent Architecture
@@ -503,28 +803,28 @@ Use this for dramatic tension. Scenes where this almost gets revealed increase e
 ```python
 def validate_v2(script: ScriptSpec, context: ScriptContext) -> list[str]:
     errors = []
-    
+
     # Existing validations...
-    
+
     # V2: Timing validation
     if script.scenes[0].timing_sec[0] > 15:
         errors.append("Hook must be in first 15 seconds")
-    
+
     # V2: Pattern interrupt check
     has_interrupt = any(s.pattern_interrupt for s in script.scenes)
     if not has_interrupt:
         errors.append("Episode requires at least one pattern interrupt")
-    
+
     # V2: Loop balance
-    closing_major = [s for s in script.scenes 
+    closing_major = [s for s in script.scenes
                      if s.loop_action and s.loop_action.action == "close"
                      and s.loop_action.loop_id in context.major_loops]
     opening_minor = [s for s in script.scenes
                      if s.loop_action and s.loop_action.action == "open"]
-    
+
     if closing_major and len(opening_minor) < 2:
         errors.append("Closing major loop requires opening 2 minor loops")
-    
+
     return errors
 ```
 
@@ -535,14 +835,13 @@ Key improvements from research:
 | Enhancement | Benefit | Status |
 |-------------|---------|--------|
 | Open Loop System | Sustained engagement via Zeigarnik Effect | Planned |
-| Genre Engines | Targeted mechanisms for genre expectations | Planned |
 | Pattern Interrupts | Prevent habituation, reset attention | Planned |
 | Face-Slap Scheduling | Predictable cathartic rewards | Planned |
 | Chain of Density | Eliminate pacing dead zones | Planned |
 | Irony Gap Tracking | Systematic dramatic tension | Planned |
+| Genre Engine Templates | Predefined genre mechanisms (`library/genres.yaml`) | Planned |
 | Effort Parameter | Optimal LLM resource allocation | Planned |
 | Multi-Agent Architecture | Specialized agents (Architect/Scribe/Lorekeeper/Critic) | Planned |
 | Silent Storytelling | Muted viewer support (TEXT_OVERLAY) | Future |
 
 These changes align our Plot Engine with proven vertical micro-drama best practices while maintaining the clean architecture of the existing system.
-

@@ -3,10 +3,22 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from cartoon_genai.agents import ScriptContext, generate_script
+from cartoon_genai.agents import ScriptContext
+from cartoon_genai.commons.genres import get_genre
 from cartoon_genai.groups import Group, load_group
 from cartoon_genai.project import load_project, load_series
-from cartoon_genai.project.schemas import EpisodePlan, GuestCharacter
+from cartoon_genai.project.schemas import (
+    EpisodeEvent,
+    EpisodePlan,
+    GuestCharacter,
+    StoryBible,
+)
+from cartoon_genai.project.storage import (
+    create_story_bible,
+    load_story_bible,
+    save_story_bible,
+)
+from cartoon_genai.script.pipeline import run_script_pipeline
 from cartoon_genai.script.schemas import ModeType, Script, ScriptScene, TitleCard
 from cartoon_genai.script.schemas.script_spec import ScriptSpec
 from cartoon_genai.script.storage import save_script
@@ -77,6 +89,29 @@ def _get_previous_events(
     return events
 
 
+def _get_or_create_story_bible(project_id: str, genre_id: str | None) -> StoryBible:
+    story_bible = load_story_bible(project_id)
+    if story_bible is None:
+        story_bible = create_story_bible(project_id)
+        story_bible.genre = genre_id
+        save_story_bible(story_bible, project_id)
+    return story_bible
+
+
+def _update_story_bible_after_episode(
+    story_bible: StoryBible,
+    episode_num: int,
+    script_title: str,
+    project_id: str,
+) -> None:
+    story_bible.current_episode = episode_num
+    story_bible.episode_events.append(
+        EpisodeEvent(episode=episode_num, summary=script_title)
+    )
+    save_story_bible(story_bible, project_id)
+    logger.info("Story bible updated for episode %d", episode_num)
+
+
 async def generate_serial_episode(
     project_id: str,
     episode_num: int,
@@ -98,6 +133,9 @@ async def generate_serial_episode(
         msg = f"Episode {episode_num} not found in series plan"
         raise ValueError(msg)
 
+    story_bible = _get_or_create_story_bible(project_id, series.genre)
+    genre = get_genre(series.genre) if series.genre else None
+
     guest_characters = _get_episode_guests(episode, series.guest_characters)
     previous_events = _get_previous_events(series.episodes, episode_num)
 
@@ -110,8 +148,11 @@ async def generate_serial_episode(
         episode_plan=episode,
         guest_characters=guest_characters,
         previous_events=previous_events,
+        genre=genre,
+        face_slap=story_bible.get_face_slap(episode_num),
+        irony_gaps=story_bible.get_active_irony_gaps(),
     )
-    spec = await generate_script(ctx)
+    spec = await run_script_pipeline(ctx, story_bible=story_bible)
 
     script = _spec_to_script(
         spec,
@@ -122,8 +163,11 @@ async def generate_serial_episode(
     )
 
     save_script(script, project_id, episode_num)
-    logger.info("Episode %d script saved", episode_num)
+    _update_story_bible_after_episode(
+        story_bible, episode_num, script.title, project_id
+    )
 
+    logger.info("Episode %d script saved", episode_num)
     return script
 
 
@@ -141,7 +185,7 @@ async def generate_standalone_episode(
         mode="standalone",
         user_prompt=user_prompt,
     )
-    spec = await generate_script(ctx)
+    spec = await run_script_pipeline(ctx)
 
     script = _spec_to_script(
         spec,

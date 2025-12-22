@@ -1,0 +1,17 @@
+{% if episode_plan %}
+## Episode {{ episode_plan.number }}: {{ episode_plan.title }}
+
+- **Purpose**: {{ episode_plan.purpose }}
+{% if episode_plan.cliffhanger %}
+- **End with**: {{ episode_plan.cliffhanger }}
+{% endif %}
+- **Tension**: {{ episode_plan.tension }}
+- **Focus**: {{ episode_plan.character_focus }}
+{% if episode_plan.secrets_revealed %}
+- **Reveal these secrets**: {{ episode_plan.secrets_revealed | join(", ") }}
+{% endif %}
+{% if episode_plan.guests %}
+- **Guests**: {{ episode_plan.guests | join(", ") }}
+{% endif %}
+{% endif %}
+

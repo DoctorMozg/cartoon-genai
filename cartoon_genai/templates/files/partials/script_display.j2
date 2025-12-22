@@ -1,0 +1,25 @@
+{% if script %}
+**Title**: {{ script.title }}
+
+{% if script.title_card %}
+**Title Card**:
+- Visual: {{ script.title_card.visual_prompt }}
+- Tagline: {{ script.title_card.tagline }}
+- Description: {{ script.title_card.description }}
+{% endif %}
+
+{% for scene in script.scenes %}
+---
+**Scene {{ scene.id }}** [{{ scene.beat }}] ({{ scene.emotion }})
+- Location: {{ scene.location }}
+- Character: {{ scene.character }}
+- Establishing shot: {{ scene.establishing_shot }}
+- Text: "{{ scene.text }}"
+- Visual: {{ scene.visual_prompt }}
+- Motion type: {{ scene.motion_type }}
+- Motion: {{ scene.motion_prompt }}
+- Audio: {{ scene.audio_prompt }}
+- Transition: {{ scene.transition }}
+{% endfor %}
+{% endif %}
+

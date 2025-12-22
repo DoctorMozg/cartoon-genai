@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-The Plot Engine transforms creative prompts into 45-60 second story structures. It works for **standalone episodes** (complete stories) and **serialized seasons** (connected fragments).
+The Plot Engine transforms creative prompts into 60-90 second story structures. It works for **standalone episodes** (complete stories) and **serialized seasons** (connected fragments).
 
 ### Core Principle
 
@@ -30,7 +30,7 @@ All four must work together.
 
 | Constraint | Limit | Implication |
 |------------|-------|-------------|
-| Duration | 45-60 sec | 6-10 scenes max |
+| Duration | 60-90 sec | 10-14 scenes max |
 | Dialogue | ≤15 words/line | Cut to essence |
 | New characters | 0-1 per episode | Use established cast |
 | Exposition | ≤3 sec total | Show, never tell |
@@ -294,7 +294,7 @@ Never stay at 10 (exhaustion) or drop to 0 (no return reason).
 | Decision exists | Beat 4 forces meaningful choice |
 | Theme connects | Story means something |
 | Subtext present | At least one layered line |
-| Duration | 45-60 sec total |
+| Duration | 60-90 sec total |
 
 ### Standalone Only
 

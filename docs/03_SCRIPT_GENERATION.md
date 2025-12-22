@@ -270,9 +270,9 @@ From Plot Engine, enforced in agent prompt:
 
 | Constraint | Limit | Validation |
 |------------|-------|------------|
-| Duration | 45-60 sec | 6-10 scenes |
+| Duration | 60-90 sec | 10-14 scenes |
 | Dialogue | ≤15 words/line | Counted in validation |
-| Scenes | 6-10 total | Array length check |
+| Scenes | 10-14 total | Array length check |
 | Hook | 1-3 sec | Scene 1 must be short |
 | One voice per scene | 1 character | Single character field |
 
@@ -357,7 +357,7 @@ Generate a series plan with:
 You are an expert screenplay writer for motion comics, trained in dramaturgical principles.
 
 ## Format Constraints
-- Total duration: 45-60 seconds (6-10 scenes)
+- Total duration: 60-90 seconds (8-12 scenes)
 - Dialogue: max 15 words per line
 - One character speaks per scene
 - Hook in first 3 seconds
@@ -499,7 +499,7 @@ def validate_script(script: ScriptSpec, group: Group) -> list[str]:
 
     # Scene count
     if not 6 <= len(script.scenes) <= 10:
-        errors.append(f"Scene count {len(script.scenes)} outside 6-10 range")
+        errors.append(f"Scene count {len(script.scenes)} outside 8-12 range")
 
     # Dialogue length
     for scene in script.scenes:

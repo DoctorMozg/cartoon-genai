@@ -1,0 +1,11 @@
+{% if genre %}
+## Genre Engine: {{ genre.name }}
+
+- **Mechanism**: {{ genre.mechanism }}
+- **Core Loop**: {{ genre.core_loop }}
+- **Tropes to use naturally**:
+{% for trope in genre.tropes %}
+  - {{ trope }}
+{% endfor %}
+{% endif %}
+

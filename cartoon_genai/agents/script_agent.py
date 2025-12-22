@@ -5,9 +5,15 @@ from dataclasses import dataclass, field
 
 from pydantic_ai import Agent
 
-from cartoon_genai.commons.anthropic import get_anthropic_model
+from cartoon_genai.commons.anthropic import get_anthropic_model, get_model_settings
+from cartoon_genai.commons.genres import Genre
 from cartoon_genai.groups import Group
-from cartoon_genai.project.schemas import EpisodePlan, GuestCharacter
+from cartoon_genai.project.schemas import (
+    EpisodePlan,
+    FaceSlap,
+    GuestCharacter,
+    IronyGap,
+)
 from cartoon_genai.script.schemas import ScriptSpec
 from cartoon_genai.templates import render_template
 
@@ -22,6 +28,11 @@ class ScriptContext:
     episode_plan: EpisodePlan | None = None
     guest_characters: list[GuestCharacter] = field(default_factory=list)
     previous_events: list[str] = field(default_factory=list)
+    genre: Genre | None = None
+    face_slap: FaceSlap | None = None
+    irony_gaps: list[IronyGap] = field(default_factory=list)
+    previous_script: ScriptSpec | None = None
+    revision_feedback: str | None = None
 
 
 def _create_script_agent() -> Agent[None, ScriptSpec]:
@@ -44,11 +55,16 @@ async def generate_script(ctx: ScriptContext) -> ScriptSpec:
         episode_plan=ctx.episode_plan,
         guest_characters=ctx.guest_characters,
         previous_events=ctx.previous_events,
+        genre=ctx.genre,
+        face_slap=ctx.face_slap,
+        irony_gaps=ctx.irony_gaps,
+        previous_script=ctx.previous_script,
+        revision_feedback=ctx.revision_feedback,
     )
     logger.debug("System prompt length: %d chars", len(system_prompt))
 
     agent = _create_script_agent()
-    result = await agent.run(system_prompt)
+    result = await agent.run(system_prompt, model_settings=get_model_settings())
     script: ScriptSpec = result.output
 
     logger.info("Script generated: %s (%d scenes)", script.title, len(script.scenes))

@@ -56,6 +56,9 @@ class ArcPhaseSpec(BaseModel):
 
 class SeriesPlanSpec(BaseModel):
     title: str = Field(description="Series title")
+    genre: str | None = Field(
+        default=None, description="Genre ID from available genres"
+    )
     episode_count: int = Field(ge=2, le=12, description="Number of episodes")
     arc_phases: list[ArcPhaseSpec] = Field(description="Three-phase arc structure")
     episodes: list[EpisodePlanSpec] = Field(description="Episode breakdown")

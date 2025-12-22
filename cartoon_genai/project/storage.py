@@ -11,8 +11,9 @@ from cartoon_genai.project.constants import (
     PROJECT_MANIFEST,
     PROMPT_FILE,
     SERIES_MANIFEST,
+    STORY_BIBLE_MANIFEST,
 )
-from cartoon_genai.project.schemas import Project, SeriesPlan
+from cartoon_genai.project.schemas import Project, SeriesPlan, StoryBible
 from cartoon_genai.settings import settings
 
 logger = logging.getLogger(__name__)
@@ -141,3 +142,41 @@ def get_final_path(project_id: str) -> Path:
     final_path = get_project_path(project_id) / FINAL_DIR
     final_path.mkdir(parents=True, exist_ok=True)
     return final_path
+
+
+def save_story_bible(story_bible: StoryBible, project_id: str) -> Path:
+    project_path = get_project_path(project_id)
+    project_path.mkdir(parents=True, exist_ok=True)
+
+    yaml_path = project_path / STORY_BIBLE_MANIFEST
+    logger.info("Saving story bible to: %s", yaml_path)
+
+    content = yaml.dump(
+        story_bible.model_dump(mode="json"),
+        default_flow_style=False,
+        allow_unicode=True,
+    )
+    yaml_path.write_text(content)
+
+    logger.debug("Story bible saved successfully")
+    return yaml_path
+
+
+def load_story_bible(project_id: str) -> StoryBible | None:
+    yaml_path = get_project_path(project_id) / STORY_BIBLE_MANIFEST
+    if not yaml_path.exists():
+        logger.debug("No story bible found for project: %s", project_id)
+        return None
+
+    logger.info("Loading story bible from: %s", yaml_path)
+
+    data = yaml.safe_load(yaml_path.read_text())
+    story_bible = StoryBible.model_validate(data)
+
+    logger.debug("Story bible loaded for project: %s", story_bible.project)
+    return story_bible
+
+
+def create_story_bible(project_id: str) -> StoryBible:
+    logger.info("Creating new story bible for project: %s", project_id)
+    return StoryBible(project=project_id)

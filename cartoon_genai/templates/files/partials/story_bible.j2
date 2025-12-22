@@ -1,0 +1,46 @@
+## Story Bible State
+
+Current Episode: {{ current_episode }}
+Genre: {{ genre or "Not specified" }}
+
+### Character States
+{% if character_states %}
+{% for cid, state in character_states.items() %}
+- {{ cid }}: {{ state.current_state }}
+{% if state.relationship_changes %}
+  - Relationships: {{ state.relationship_changes | join(", ") }}
+{% endif %}
+{% endfor %}
+{% else %}
+No character states recorded yet
+{% endif %}
+
+### Open Loops
+{% if open_loops %}
+{% for loop in open_loops %}
+- {{ loop.id }}: {{ loop.description }} (opened ep {{ loop.opened_in }}{% if loop.closes_in %}, closes ep {{ loop.closes_in }}{% endif %})
+{% endfor %}
+{% else %}
+No open loops
+{% endif %}
+
+### Irony Gaps
+{% if irony_gaps %}
+{% for gap in irony_gaps %}
+- {{ gap.id }}: {{ gap.description }}{% if gap.reveal_planned %} (reveal ep {{ gap.reveal_planned }}){% endif %}
+{% endfor %}
+{% else %}
+No active irony gaps
+{% endif %}
+
+### Previous Events
+{% if episode_events %}
+{% for event in episode_events %}
+- Ep {{ event.episode }}: {{ event.summary }}
+{% if event.loops_opened %} (opened: {{ event.loops_opened | join(", ") }}){% endif %}
+{% if event.loops_closed %} (closed: {{ event.loops_closed | join(", ") }}){% endif %}
+{% endfor %}
+{% else %}
+No previous events
+{% endif %}
+

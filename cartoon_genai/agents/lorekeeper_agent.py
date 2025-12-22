@@ -1,0 +1,72 @@
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+
+from pydantic import BaseModel, Field
+from pydantic_ai import Agent
+
+from cartoon_genai.commons.anthropic import get_anthropic_model, get_model_settings
+from cartoon_genai.project.schemas import StoryBible
+from cartoon_genai.script.schemas import ScriptSpec
+from cartoon_genai.templates import render_template
+
+logger = logging.getLogger(__name__)
+
+
+class ContinuityError(BaseModel):
+    scene_id: int | None = None
+    error_type: str = Field(description="Type: character, location, timeline, loop, secret")
+    description: str
+    suggestion: str
+
+
+class ContinuityReport(BaseModel):
+    is_valid: bool
+    errors: list[ContinuityError] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+
+
+@dataclass
+class LorekeeperContext:
+    script: ScriptSpec
+    story_bible: StoryBible
+    character_ids: list[str]
+    location_ids: list[str]
+
+
+def _create_lorekeeper_agent() -> Agent[None, ContinuityReport]:
+    model = get_anthropic_model()
+    return Agent(
+        model=model,
+        output_type=ContinuityReport,
+        retries=2,
+    )
+
+
+async def validate_continuity(ctx: LorekeeperContext) -> ContinuityReport:
+    logger.info("Validating continuity for script: %s", ctx.script.title)
+
+    prompt = render_template(
+        "lorekeeper.j2",
+        script=ctx.script,
+        current_episode=ctx.story_bible.current_episode,
+        genre=ctx.story_bible.genre,
+        character_states=ctx.story_bible.character_states,
+        open_loops=ctx.story_bible.get_open_loops(),
+        irony_gaps=ctx.story_bible.get_active_irony_gaps(),
+        episode_events=ctx.story_bible.episode_events,
+        character_ids=ctx.character_ids,
+        location_ids=ctx.location_ids,
+    )
+
+    agent = _create_lorekeeper_agent()
+    result = await agent.run(prompt, model_settings=get_model_settings())
+    report: ContinuityReport = result.output
+
+    if report.is_valid:
+        logger.info("Continuity validation passed")
+    else:
+        logger.warning("Continuity issues found: %d errors", len(report.errors))
+
+    return report

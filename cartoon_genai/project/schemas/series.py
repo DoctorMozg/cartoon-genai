@@ -53,6 +53,7 @@ class TensionPoint(BaseModel):
 class SeriesPlan(BaseModel):
     group: str
     title: str
+    genre: str | None = None
     episode_count: int = Field(ge=2, le=12)
     arc: dict[str, ArcPhase]
     episodes: list[EpisodePlan]
