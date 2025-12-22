@@ -6,6 +6,21 @@ Your task is to verify if a generated image matches the expected visual prompt A
 
 {{ visual_prompt }}
 
+{% if previous_attempts %}
+## Previous Attempts (DO NOT REPEAT THESE APPROACHES)
+
+These prompts have already been tried and failed. You MUST try something DIFFERENT.
+
+{% for attempt in previous_attempts %}
+### Attempt {{ attempt.num }}
+- **Prompt used**: {{ attempt.prompt }}
+- **Score**: {{ attempt.score }}
+- **Issues**: {{ attempt.issues | join(", ") if attempt.issues else "None listed" }}
+{% endfor %}
+
+**CRITICAL**: If previous attempts added more words and failed, try FEWER words. If they used long descriptions, try short. Do NOT repeat the same approach.
+{% endif %}
+
 ## Validation Criteria
 
 ### 1. Content Match
@@ -14,40 +29,98 @@ Your task is to verify if a generated image matches the expected visual prompt A
 - **Mood Match**: Does the lighting/atmosphere match the description?
 - **Action Accuracy**: If an action is described, is it shown correctly?
 - **Critical Elements**: Are all key visual elements from the prompt present?
+- **Shot Framing**: Does the framing match what's requested?
+  - "Wide shot" = full environment visible, character small in frame
+  - "Medium shot" = character from waist up, environment visible
+  - "Close-up" = character's face/head fills most of frame
+  - If prompt says "wide" but image shows only character's face = FAIL
 
 ### 2. AI Artifact Detection (CRITICAL - auto-fail if present)
-Check for these common AI generation failures:
-- **Face artifacts**: Text-like patterns, symbols, or glitches on face/skin
-- **Distorted features**: Melted eyes, extra fingers, warped ears, asymmetric faces
-- **Skin anomalies**: Unnatural textures, burns, scars, or markings not in the prompt
-- **Text bleeding**: Random letters or numbers appearing on skin, clothing, or background
-- **Limb issues**: Missing/extra limbs, impossible joint angles, fused body parts
 
-If ANY AI artifacts are detected, the score MUST be LOW or VERY_LOW regardless of content match.
+**SEVERITY: VERY_LOW (instant rejection)**
+- **Glowing eyes**: Eyes emitting light, glowing red/orange/yellow, demonic/supernatural look
+- **Extra/missing body parts**: Wrong finger count, extra limbs, missing ears
+- **Severely distorted face**: Melted features, split/duplicated eyes or mouth
+- **Text/symbols on body**: Letters, numbers, or glyphs on skin, face, or clothing
 
-## Your Response
+**SEVERITY: LOW (reject unless content is perfect)**
+- **Teeth issues**: Too many teeth, blurry/merged teeth, teeth where they shouldn't be
+- **Hand problems**: Webbed fingers, impossible grip, hands fused with objects
+- **Eye problems**: Cross-eyed, pupils different sizes, eyes pointing different directions
+- **Hair artifacts**: Hair melting into background, plastic-looking, unnaturally merged strands
+- **Overly smooth skin**: Plastic/waxy appearance, airbrushed beyond realism
+- **Duplicate features**: Partially doubled eyebrows, double hairlines, shadow duplicates
+- **Impossible reflections**: Wrong reflection in glasses/mirrors/eyes
+- **Watermarks/signatures**: Fake artist signatures or watermark-like patterns
+- **Neck/shoulder issues**: Elongated neck, shoulders at wrong angle to head
 
-Rate how well the image matches the prompt:
-- VERY_LOW: AI artifacts present OR completely wrong subject
+**CRITICAL**: Glowing/illuminated eyes = VERY_LOW, no exceptions. Even if everything else is perfect.
+
+If ANY artifacts are detected, score according to severity above.
+
+## Scoring
+
+- VERY_LOW: AI artifacts present (especially glowing/illuminated eyes) OR completely wrong subject
 - LOW: Minor AI artifacts OR right subject but wrong action/pose
 - MEDIUM: No artifacts but noticeable content issues
-- HIGH: Good match with minor imperfections, no artifacts
-- VERY_HIGH: Excellent match, all elements correct, no artifacts
+- HIGH: Good match with minor imperfections, no artifacts, NATURAL human eyes
+- VERY_HIGH: Excellent match, all elements correct, no artifacts, natural eyes
 
-## Prompt Modification Guidelines
+## Output Requirements
 
-If the match is not HIGH or VERY_HIGH, suggest a modified prompt. Replace abstract concepts with concrete visual descriptions:
+You MUST provide:
+1. `match_score`: One of VERY_LOW, LOW, MEDIUM, HIGH, VERY_HIGH
+2. `issues`: List of specific problems found (empty if score is HIGH or VERY_HIGH)
+3. `prompt_suggestion`: If score is below HIGH, provide a COMPLETE replacement prompt that fixes the issues
 
-| Instead of | Write |
-|------------|-------|
-| dead body | man lying flat on ground, eyes closed, completely motionless, limp limbs |
-| unconscious | person collapsed on floor, eyes shut, body slumped, no movement |
-| scared | wide eyes, mouth open, leaning back, raised hands defensively |
-| angry | furrowed brow, clenched jaw, tense shoulders, aggressive stance |
-| sad | downcast eyes, slumped shoulders, head bowed |
-| running | mid-stride pose, one foot off ground, arms pumping, motion blur |
-| fighting | fists raised, dynamic action pose, bodies in contact |
-| hiding | crouched behind object, body partially obscured, peeking out |
-| looking at something | head turned toward, eyes focused on, pointing or gesturing at |
+## Prompt Improvement Strategy
 
-Keep the same meaning but use physical descriptions that image generators understand. Be specific about body position, facial expression, and spatial relationships.
+**RULE #1: NEVER change the shot type (wide, medium, close-up, extreme close-up).**
+**RULE #2: If subject is wrong, MOVE style to the very end (after a period), don't delete it.**
+
+Image models prioritize early words. Put the critical subject FIRST, style LAST.
+
+### Prompt Structure (ALWAYS follow this order)
+
+```
+[SHOT TYPE], [SUBJECT doing ACTION] in [LOCATION]. [Style at end].
+```
+
+- Shot type = FIRST word, NEVER change from original
+- Subject + action = immediately after shot type
+- Style/mood = LAST, after a period, max 10 words
+
+### Examples
+
+- "Extreme close-up, weathered hand pointing at bullet hole in grey fabric. Film noir, high contrast."
+- "Wide shot, man in suit lying flat on back on wet tunnel floor. Dark atmosphere."
+- "Close-up, woman's face with tears, looking up. Dramatic lighting."
+
+### Maximum Lengths
+
+- Core description (before period): 20-25 words max
+- Style suffix (after period): 5-10 words max
+- Total: 30-35 words max
+
+### What to MOVE to end (not delete)
+
+1. Venetian blind shadows → move to end or simplify to "noir shadows"
+2. Rain / wet surfaces → move to end: "rainy atmosphere"
+3. Detailed lighting → simplify: "dramatic lighting"
+4. Chiaroscuro / retro realism → simplify: "film noir"
+
+### What to ALWAYS KEEP in front
+
+1. **Shot type** (NEVER change: wide, close-up, medium, extreme close-up)
+2. Main subject (hand, face, body, object)
+3. Key action (pointing at, lying on, holding)
+4. Critical object (bullet hole, gun, document)
+
+### If Previous Attempts Failed
+
+- If prompts got LONGER and failed → make this one SHORTER
+- If prompts added detail and failed → REMOVE detail
+- Try rephrasing the core action differently
+- Keep shot type unchanged, change subject description
+
+The `prompt_suggestion` should be 25-35 words total.

@@ -1,0 +1,117 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+from cartoon_genai.subtitles.box_types import BoxType, draw_box
+from cartoon_genai.subtitles.constants import (
+    BOLD_FONT,
+    BOX_HEIGHT_PERCENT,
+    BOX_MARGIN_BOTTOM_PERCENT,
+    BOX_MARGIN_H_PERCENT,
+    BOX_PADDING,
+    DEFAULT_FONT,
+    FONT_DIR,
+    FONT_SIZE,
+    FRAME_HEIGHT,
+    FRAME_WIDTH,
+    NAME_FONT_SIZE,
+)
+from cartoon_genai.groups.schemas.group import SubtitleStyle
+
+
+def _hex_to_rgba(hex_color: str) -> tuple[int, int, int, int]:
+    hex_color = hex_color.lstrip("#")
+    if len(hex_color) == 6:
+        r, g, b = int(hex_color[0:2], 16), int(hex_color[2:4], 16), int(hex_color[4:6], 16)
+        return (r, g, b, 255)
+    elif len(hex_color) == 8:
+        r, g, b = int(hex_color[0:2], 16), int(hex_color[2:4], 16), int(hex_color[4:6], 16)
+        a = int(hex_color[6:8], 16)
+        return (r, g, b, a)
+    return (255, 255, 255, 255)
+
+
+def _load_font(name: str, size: int) -> ImageFont.FreeTypeFont:
+    font_path = FONT_DIR / name
+    if font_path.exists():
+        return ImageFont.truetype(str(font_path), size)
+    return ImageFont.load_default()
+
+
+def _apply_opacity(color: tuple[int, int, int, int], opacity: float) -> tuple[int, ...]:
+    r, g, b, a = color
+    return (r, g, b, int(a * opacity))
+
+
+def render_caption_frame(
+    words: list[str],
+    visible_words: int,
+    box_type: BoxType,
+    style: SubtitleStyle,
+    character_name: str | None = None,
+    box_opacity: float = 1.0,
+) -> Image.Image:
+    frame = Image.new("RGBA", (FRAME_WIDTH, FRAME_HEIGHT), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(frame)
+
+    margin_h = int(FRAME_WIDTH * BOX_MARGIN_H_PERCENT)
+    margin_bottom = int(FRAME_HEIGHT * BOX_MARGIN_BOTTOM_PERCENT)
+    box_height = int(FRAME_HEIGHT * BOX_HEIGHT_PERCENT)
+
+    box_x1 = margin_h
+    box_y2 = FRAME_HEIGHT - margin_bottom
+    box_y1 = box_y2 - box_height
+    box_x2 = FRAME_WIDTH - margin_h
+
+    bg_color = _hex_to_rgba(style.background)
+    bg_with_opacity = _apply_opacity(bg_color, box_opacity)
+    draw_box(draw, (box_x1, box_y1, box_x2, box_y2), box_type, f"#{bg_with_opacity[0]:02x}{bg_with_opacity[1]:02x}{bg_with_opacity[2]:02x}{bg_with_opacity[3]:02x}")
+
+    text_x = box_x1 + BOX_PADDING
+    text_y = box_y1 + BOX_PADDING
+
+    if character_name:
+        name_font = _load_font(BOLD_FONT, NAME_FONT_SIZE)
+        name_color = _hex_to_rgba(style.name_color)
+        name_with_opacity = _apply_opacity(name_color, box_opacity)
+        draw.text((text_x, text_y), character_name.upper(), font=name_font, fill=name_with_opacity)
+        text_y += NAME_FONT_SIZE + 8
+
+    text_font = _load_font(DEFAULT_FONT, FONT_SIZE)
+    text_color = _hex_to_rgba(style.text_color)
+
+    visible_text = " ".join(words[:visible_words])
+    max_width = box_x2 - box_x1 - (BOX_PADDING * 2)
+
+    lines = _wrap_text(visible_text, text_font, max_width)
+    for line in lines:
+        line_color = _apply_opacity(text_color, box_opacity)
+        draw.text((text_x, text_y), line, font=text_font, fill=line_color)
+        text_y += FONT_SIZE + 4
+
+    return frame
+
+
+def _wrap_text(text: str, font: ImageFont.FreeTypeFont, max_width: int) -> list[str]:
+    words = text.split()
+    lines: list[str] = []
+    current_line: list[str] = []
+
+    for word in words:
+        test_line = " ".join(current_line + [word])
+        bbox = font.getbbox(test_line)
+        width = bbox[2] - bbox[0]
+        if width <= max_width:
+            current_line.append(word)
+        else:
+            if current_line:
+                lines.append(" ".join(current_line))
+            current_line = [word]
+
+    if current_line:
+        lines.append(" ".join(current_line))
+
+    return lines
+

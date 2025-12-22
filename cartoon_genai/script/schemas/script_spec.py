@@ -7,6 +7,26 @@ from pydantic import BaseModel, Field
 TransitionType = Literal["cut", "fade", "dissolve"]
 BeatType = Literal["hook", "conflict", "complication", "decision", "ending"]
 MotionType = Literal["push_in", "pull_out", "pan_left", "pan_right", "drift"]
+BoxType = Literal[
+    "speech",
+    "thought",
+    "whisper",
+    "shout",
+    "radio",
+    "flashback",
+    "fear",
+    "cold",
+    "dramatic",
+    "dying",
+    "sinister",
+    "happy",
+    "love",
+    "excited",
+    "silly",
+    "dream",
+    "magic",
+    "victory",
+]
 
 
 class SceneSpec(BaseModel):
@@ -25,6 +45,9 @@ class SceneSpec(BaseModel):
     transition: TransitionType = Field(default="cut", description="Scene transition")
     beat: BeatType = Field(description="Story beat this scene represents")
     emotion: str = Field(description="Target emotion for this scene")
+    box_type: BoxType = Field(
+        default="speech", description="Caption box style for emotional tone"
+    )
 
 
 class TitleCardSpec(BaseModel):
@@ -40,4 +63,4 @@ class TitleCardSpec(BaseModel):
 class ScriptSpec(BaseModel):
     title: str = Field(description="Episode title, punchy and intriguing")
     title_card: TitleCardSpec = Field(description="Title image and social media copy")
-    scenes: list[SceneSpec] = Field(description="List of scenes (8-12)")
+    scenes: list[SceneSpec] = Field(description="List of scenes (14-16)")

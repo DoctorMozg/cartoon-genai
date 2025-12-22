@@ -78,7 +78,7 @@ class LeonardoClient:
                     "initImageId": style_image_id,
                     "initImageType": "UPLOADED",
                     "preprocessorId": STYLE_REFERENCE_ID,
-                    "strengthType": "High",
+                    "strengthType": "Mid",
                 }
             )
         if character_image_id:
@@ -87,7 +87,7 @@ class LeonardoClient:
                     "initImageId": character_image_id,
                     "initImageType": "UPLOADED",
                     "preprocessorId": CHARACTER_REFERENCE_ID,
-                    "strengthType": "Mid",
+                    "strengthType": "Low",
                 }
             )
 

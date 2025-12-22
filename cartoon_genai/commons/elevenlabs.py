@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import base64
 import logging
 
+import httpx
 from elevenlabs import VoiceSettings as ElevenLabsVoiceSettings
 from elevenlabs.client import ElevenLabs
 from pydantic import BaseModel
 
+from cartoon_genai.audio.timing import SpeechTiming, characters_to_words
 from cartoon_genai.settings import settings
 
 logger = logging.getLogger(__name__)
@@ -121,6 +124,58 @@ class ElevenLabsClient:
         audio_bytes = b"".join(audio_generator)
         logger.info("Speech generated: %d bytes", len(audio_bytes))
         return audio_bytes
+
+    def generate_speech_with_timing(
+        self,
+        text: str,
+        voice_id: str,
+    ) -> tuple[bytes, SpeechTiming]:
+        logger.info("Generating speech with timing for voice: %s", voice_id)
+        logger.debug("Text: %s", text[:50])
+
+        url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}/with-timestamps"
+
+        headers = {
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+            "xi-api-key": settings.elevenlabs_api_key,
+        }
+
+        payload = {
+            "text": text,
+            "model_id": self._model,
+            "voice_settings": {
+                "stability": self._voice_settings.stability,
+                "similarity_boost": self._voice_settings.similarity_boost,
+                "style": self._voice_settings.style,
+                "use_speaker_boost": self._voice_settings.use_speaker_boost,
+            },
+        }
+
+        with httpx.Client(timeout=60.0) as client:
+            response = client.post(url, json=payload, headers=headers)
+            response.raise_for_status()
+            data = response.json()
+
+        audio_bytes = base64.b64decode(data["audio_base64"])
+        alignment = data["alignment"]
+
+        words = characters_to_words(
+            characters=alignment["characters"],
+            start_times=alignment["character_start_times_seconds"],
+            end_times=alignment["character_end_times_seconds"],
+        )
+
+        duration = alignment["character_end_times_seconds"][-1] if words else 0.0
+
+        timing = SpeechTiming(text=text, words=words, duration=duration)
+
+        logger.info(
+            "Speech with timing generated: %d bytes, %d words",
+            len(audio_bytes),
+            len(words),
+        )
+        return audio_bytes, timing
 
     def generate_sfx(
         self,

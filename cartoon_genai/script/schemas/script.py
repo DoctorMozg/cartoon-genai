@@ -8,6 +8,26 @@ TransitionType = Literal["cut", "fade", "dissolve"]
 BeatType = Literal["hook", "conflict", "complication", "decision", "ending"]
 ModeType = Literal["serial", "standalone"]
 MotionType = Literal["push_in", "pull_out", "pan_left", "pan_right", "drift"]
+BoxType = Literal[
+    "speech",
+    "thought",
+    "whisper",
+    "shout",
+    "radio",
+    "flashback",
+    "fear",
+    "cold",
+    "dramatic",
+    "dying",
+    "sinister",
+    "happy",
+    "love",
+    "excited",
+    "silly",
+    "dream",
+    "magic",
+    "victory",
+]
 
 
 class ScriptScene(BaseModel):
@@ -21,6 +41,7 @@ class ScriptScene(BaseModel):
     motion_prompt: str = ""
     audio_prompt: str
     transition: TransitionType = "cut"
+    box_type: BoxType = "speech"
 
 
 class TitleCard(BaseModel):

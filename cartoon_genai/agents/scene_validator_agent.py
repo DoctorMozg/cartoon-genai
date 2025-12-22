@@ -3,6 +3,7 @@ from __future__ import annotations
 import io
 import logging
 import os
+from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
@@ -75,15 +76,15 @@ def _compress_for_validation(image_path: Path) -> tuple[bytes, str]:
     with Image.open(image_path) as original:
         img = original.convert("RGB")
 
-    ratio = VALIDATION_MAX_SIZE / max(img.size)
-    if ratio < 1:
-        new_size = (int(img.width * ratio), int(img.height * ratio))
-        img = img.resize(new_size, Image.Resampling.LANCZOS)
-        logger.debug("Resized to %dx%d for validation", *new_size)
+        ratio = VALIDATION_MAX_SIZE / max(img.size)
+        if ratio < 1:
+            new_size = (int(img.width * ratio), int(img.height * ratio))
+            img = img.resize(new_size, Image.Resampling.LANCZOS)
+            logger.debug("Resized to %dx%d for validation", *new_size)
 
-    buffer = io.BytesIO()
-    img.save(buffer, format="JPEG", quality=VALIDATION_JPEG_QUALITY)
-    compressed = buffer.getvalue()
+        buffer = io.BytesIO()
+        img.save(buffer, format="JPEG", quality=VALIDATION_JPEG_QUALITY)
+        compressed = buffer.getvalue()
 
     logger.debug(
         "Compressed: %d KB -> %d KB",
@@ -93,15 +94,37 @@ def _compress_for_validation(image_path: Path) -> tuple[bytes, str]:
     return compressed, "image/jpeg"
 
 
+@dataclass
+class PreviousAttempt:
+    num: int
+    prompt: str
+    score: str
+    issues: list[str]
+
+
 async def validate_scene(
     image_path: Path,
     expanded_prompt: str,
+    previous_attempts: list[PreviousAttempt] | None = None,
 ) -> ValidationResult:
     logger.info("Validating scene image: %s", image_path.name)
+
+    attempts_data = None
+    if previous_attempts:
+        attempts_data = [
+            {
+                "num": a.num,
+                "prompt": a.prompt,
+                "score": a.score,
+                "issues": a.issues,
+            }
+            for a in previous_attempts
+        ]
 
     prompt = render_template(
         "scene_validator.j2",
         visual_prompt=expanded_prompt,
+        previous_attempts=attempts_data,
     )
 
     image_bytes, media_type = _compress_for_validation(image_path)
@@ -112,13 +135,17 @@ async def validate_scene(
     validation: ValidationResult = result.output
 
     logger.info(
-        "Validation result: score=%s, issues=%d",
+        "Validation result: score=%s, issues=%d, has_suggestion=%s",
         validation.match_score.value,
         len(validation.issues),
+        validation.prompt_suggestion is not None,
     )
 
     if validation.issues:
         for issue in validation.issues:
             logger.debug("Issue: %s", issue)
+
+    if validation.prompt_suggestion:
+        logger.debug("Prompt suggestion: %s...", validation.prompt_suggestion[:100])
 
     return validation

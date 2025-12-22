@@ -24,6 +24,7 @@ from cartoon_genai.audio.constants import (
     SFX_BUFFER_MS,
     SFX_SUFFIX,
 )
+from cartoon_genai.audio.timing import save_timing
 from cartoon_genai.commons.elevenlabs import ElevenLabsClient, get_elevenlabs_client
 from cartoon_genai.groups import Group, load_group
 from cartoon_genai.project import load_project, load_series
@@ -111,11 +112,14 @@ def generate_scene_audio(
     base_name = SCENE_FILE_PATTERN.format(scene.id)
 
     voice_id = _get_voice_id(group, scene.character, guests)
-    dialogue_bytes = client.generate_speech(text=scene.text, voice_id=voice_id)
+    dialogue_bytes, timing = client.generate_speech_with_timing(
+        text=scene.text, voice_id=voice_id
+    )
     dialogue = _bytes_to_audio(dialogue_bytes)
 
     dialogue_path = audio_dir / f"{base_name}{DIALOGUE_SUFFIX}.wav"
     dialogue.export(str(dialogue_path), format="wav")
+    save_timing(timing, dialogue_path)
     logger.debug("Saved dialogue: %s", dialogue_path)
 
     dialogue_duration_ms = len(dialogue)

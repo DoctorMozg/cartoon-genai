@@ -26,6 +26,10 @@ from cartoon_genai.script.service import (
     generate_standalone_episode,
     read_prompt_file,
 )
+from cartoon_genai.subtitles.pipeline import (
+    generate_episode_subtitles,
+    generate_standalone_subtitles,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -35,8 +39,9 @@ STEP_SCRIPT = 0
 STEP_AUDIO = 1
 STEP_SCENES = 2
 STEP_ANIMATE = 3
-STEP_EXPORT = 4
-STEPS = ["script", "audio", "scenes", "animate", "export"]
+STEP_SUBTITLES = 4
+STEP_EXPORT = 5
+STEPS = ["script", "audio", "scenes", "animate", "subtitles", "export"]
 
 
 @app.command("generate")
@@ -46,14 +51,15 @@ def generate_full_episode(
     start_from: Annotated[str, typer.Option("--from", "-f")] = "script",
 ) -> None:
     """
-    Generate full episode: script → audio → scenes → animate → export.
+    Generate full episode: script → audio → scenes → animate → subtitles → export.
 
     Use --from to skip earlier steps:
-      --from script  (default) Run all steps
-      --from audio   Skip script, start from audio
-      --from scenes  Skip script+audio, start from scene images
-      --from animate Skip to video clips only
-      --from export  Skip all, only export final video
+      --from script    (default) Run all steps
+      --from audio     Skip script, start from audio
+      --from scenes    Skip script+audio, start from scene images
+      --from animate   Skip to video clips only
+      --from subtitles Skip to subtitle overlay only
+      --from export    Skip all, only export final video
     """
     start_idx = STEPS.index(start_from) if start_from in STEPS else STEP_SCRIPT
 
@@ -69,29 +75,33 @@ def generate_full_episode(
 
 def _run_pipeline_series(project: str, episode: int, start_idx: int) -> None:
     if start_idx <= STEP_SCRIPT:
-        typer.echo(f"📝 Step 1/5: Generating script for episode {episode}...")
+        typer.echo(f"📝 Step 1/6: Generating script for episode {episode}...")
         asyncio.run(generate_serial_episode(project, episode))
 
     if start_idx <= STEP_AUDIO:
-        typer.echo(f"🔊 Step 2/5: Generating audio for episode {episode}...")
+        typer.echo(f"🔊 Step 2/6: Generating audio for episode {episode}...")
         generate_episode_audio(project, episode)
 
     if start_idx <= STEP_SCENES:
-        typer.echo(f"🎨 Step 3/5: Generating scene images for episode {episode}...")
+        typer.echo(f"🎨 Step 3/6: Generating scene images for episode {episode}...")
         asyncio.run(generate_episode_scenes(project, episode))
 
     if start_idx <= STEP_ANIMATE:
-        typer.echo(f"🎥 Step 4/5: Generating video clips for episode {episode}...")
+        typer.echo(f"🎥 Step 4/6: Generating video clips for episode {episode}...")
         generate_episode_clips(project, episode)
 
+    if start_idx <= STEP_SUBTITLES:
+        typer.echo(f"💬 Step 5/6: Adding subtitles for episode {episode}...")
+        generate_episode_subtitles(project, episode)
+
     if start_idx <= STEP_EXPORT:
-        typer.echo(f"📦 Step 5/5: Exporting final video for episode {episode}...")
+        typer.echo(f"📦 Step 6/6: Exporting final video for episode {episode}...")
         export_episode(project, episode)
 
 
 def _run_pipeline_standalone(project: str, start_idx: int) -> None:
     if start_idx <= STEP_SCRIPT:
-        typer.echo("📝 Step 1/5: Generating script...")
+        typer.echo("📝 Step 1/6: Generating script...")
         prompt_path = get_project_path(project) / PROMPT_FILE
         if prompt_path.exists():
             user_prompt = read_prompt_file(prompt_path)
@@ -100,17 +110,21 @@ def _run_pipeline_standalone(project: str, start_idx: int) -> None:
             typer.echo("⚠️  No prompt.txt found, skipping script generation")
 
     if start_idx <= STEP_AUDIO:
-        typer.echo("🔊 Step 2/5: Generating audio...")
+        typer.echo("🔊 Step 2/6: Generating audio...")
         generate_standalone_audio(project)
 
     if start_idx <= STEP_SCENES:
-        typer.echo("🎨 Step 3/5: Generating scene images...")
+        typer.echo("🎨 Step 3/6: Generating scene images...")
         asyncio.run(generate_standalone_scenes(project))
 
     if start_idx <= STEP_ANIMATE:
-        typer.echo("🎥 Step 4/5: Generating video clips...")
+        typer.echo("🎥 Step 4/6: Generating video clips...")
         generate_standalone_clips(project)
 
+    if start_idx <= STEP_SUBTITLES:
+        typer.echo("💬 Step 5/6: Adding subtitles...")
+        generate_standalone_subtitles(project)
+
     if start_idx <= STEP_EXPORT:
-        typer.echo("📦 Step 5/5: Exporting final video...")
+        typer.echo("📦 Step 6/6: Exporting final video...")
         export_standalone(project)

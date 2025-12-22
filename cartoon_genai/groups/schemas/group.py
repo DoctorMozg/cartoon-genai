@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class Backstory(BaseModel):
@@ -28,6 +28,12 @@ class CharacterVoiceSettings(BaseModel):
     style: float | None = None
 
 
+class SubtitleStyle(BaseModel):
+    background: str = Field(default="#1E1E1ECC")
+    text_color: str = Field(default="#FFFFFF")
+    name_color: str = Field(default="#888888")
+
+
 class Character(BaseModel):
     id: str
     name: str
@@ -39,6 +45,7 @@ class Character(BaseModel):
     voice_id: str | None = None
     voice_settings: CharacterVoiceSettings | None = None
     image: str | None = None
+    subtitle_style: SubtitleStyle = Field(default_factory=SubtitleStyle)
 
 
 class Location(BaseModel):
@@ -84,3 +91,4 @@ class Group(BaseModel):
     motifs: Motif | None = None
     narrator: Narrator | None = None
     music_prompt: str | None = None
+    guest_subtitle_style: SubtitleStyle = Field(default_factory=SubtitleStyle)

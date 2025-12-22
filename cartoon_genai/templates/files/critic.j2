@@ -8,11 +8,16 @@ Analyze this script for pacing issues. Focus on:
 4. **Beat Coverage**: Hook, Conflict, Complication, Decision, Ending all present?
 5. **Cliffhanger Strength** (last scene): {% if mode == "serial" %}Must end with strong cliffhanger — open question, danger, revelation{% else %}Must provide emotional resolution — someone changed{% endif %}
 6. **Density**: Every scene should advance the story. No filler.
+7. **Shot Framing Variety**: Check visual prompts for shot types (wide, medium, close-up).
+   - Opening scenes should establish environment (wide/medium shots)
+   - No more than 3 consecutive close-ups without a wider shot
+   - Establishing shots MUST be wide
+   - Flag if prompts lack explicit framing (e.g., "Wide shot," "Close-up,")
 
 ## Target Format
 
 - Duration: {{ target_duration_sec }} seconds
-- Scenes: {{ script.scenes | length }} (should be 10-14)
+- Scenes: {{ script.scenes | length }} (should be 14-16)
 - Mode: {{ mode }}
 
 ## Script to Review

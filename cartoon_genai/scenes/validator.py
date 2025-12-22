@@ -8,15 +8,17 @@ from pathlib import Path
 
 from cartoon_genai.agents.scene_validator_agent import (
     MatchScore,
+    PreviousAttempt,
     ValidationResult,
     compare_scores,
     is_acceptable,
     validate_scene,
 )
+from cartoon_genai.scenes.validation_history import ValidationHistoryCollector
 
 logger = logging.getLogger(__name__)
 
-MAX_VALIDATION_RETRIES = 4
+MAX_VALIDATION_RETRIES = 6
 CANDIDATE_PATTERN = "candidate_{:02d}_{}"
 
 
@@ -63,6 +65,13 @@ async def generate_with_validation(
     current_prompt = expanded_prompt
     candidates: list[ValidationCandidate] = []
 
+    history = ValidationHistoryCollector(
+        target_file=str(output_path),
+        original_prompt=expanded_prompt,
+    )
+
+    previous_attempts: list[PreviousAttempt] = []
+
     for attempt_num in range(1, max_retries + 1):
         logger.info("Generation attempt %d/%d", attempt_num, max_retries)
 
@@ -73,13 +82,35 @@ async def generate_with_validation(
         candidate_path.write_bytes(image_bytes)
         logger.debug("Saved candidate: %s", candidate_name)
 
-        result = await validate_scene(candidate_path, current_prompt)
+        result = await validate_scene(
+            candidate_path,
+            current_prompt,
+            previous_attempts=previous_attempts if previous_attempts else None,
+        )
+
+        history.add_attempt(
+            attempt=attempt_num,
+            prompt_used=current_prompt,
+            score=result.match_score,
+            issues=result.issues,
+            prompt_suggestion=result.prompt_suggestion,
+            candidate_file=str(candidate_path),
+        )
 
         candidates.append(
             ValidationCandidate(
                 path=candidate_path,
                 result=result,
                 prompt_used=current_prompt,
+            )
+        )
+
+        previous_attempts.append(
+            PreviousAttempt(
+                num=attempt_num,
+                prompt=current_prompt,
+                score=result.match_score.value,
+                issues=result.issues,
             )
         )
 
@@ -91,6 +122,7 @@ async def generate_with_validation(
             )
             shutil.copy(candidate_path, output_path)
             _cleanup_candidates(candidates, output_path)
+            history.finalize(result.match_score, attempt_num, accepted=True)
             return GenerationResult(
                 path=output_path,
                 score=result.match_score,
@@ -120,6 +152,7 @@ async def generate_with_validation(
 
     shutil.copy(best.path, output_path)
     _cleanup_candidates(candidates, output_path)
+    history.finalize(best.result.match_score, best_idx, accepted=False)
 
     return GenerationResult(
         path=output_path,

@@ -86,6 +86,25 @@ def _tensor_to_pil(tensor: torch.Tensor) -> Image.Image:
     return Image.fromarray(tensor)
 
 
+def _fit_to_target(image: Image.Image, target_w: int, target_h: int) -> Image.Image:
+    src_w, src_h = image.size
+    src_ratio = src_w / src_h
+    target_ratio = target_w / target_h
+
+    if src_ratio > target_ratio:
+        new_h = target_h
+        new_w = int(target_h * src_ratio)
+    else:
+        new_w = target_w
+        new_h = int(target_w / src_ratio)
+
+    resized = image.resize((new_w, new_h), Image.LANCZOS)
+
+    left = (new_w - target_w) // 2
+    top = (new_h - target_h) // 2
+    return resized.crop((left, top, left + target_w, top + target_h))
+
+
 def _upscale_frame(frame: Image.Image) -> Image.Image:
     upscaler = _get_upscaler()
     inputs = ImageLoader.load_image(frame)
@@ -121,7 +140,7 @@ def _interpolate_frames(frames: list[Image.Image], factor: int) -> list[Image.Im
         for i in range(len(result) - 1):
             new_result.append(_ensure_pil(result[i]))
             interp = rife.process(_ensure_pil(result[i]), _ensure_pil(result[i + 1]))
-            new_result.append(Image.fromarray(interp))
+            new_result.append(_ensure_pil(interp))
         new_result.append(_ensure_pil(result[-1]))
         result = new_result
 
@@ -176,8 +195,8 @@ def generate_video(
     pipe = _get_pipeline()
     image = load_image(str(image_path))
 
-    image = image.resize((WIDTH, HEIGHT))
-    logger.debug("Resized input image to %dx%d", WIDTH, HEIGHT)
+    image = _fit_to_target(image, WIDTH, HEIGHT)
+    logger.debug("Fitted input image to %dx%d", WIDTH, HEIGHT)
 
     num_frames = _calculate_num_frames(target_duration)
     logger.info(

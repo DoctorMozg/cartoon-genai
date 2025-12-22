@@ -20,6 +20,7 @@ from cartoon_genai.project import load_project
 from cartoon_genai.project.storage import get_episode_path, get_project_path
 from cartoon_genai.script.schemas import ScriptScene
 from cartoon_genai.script.storage import load_script
+from cartoon_genai.subtitles.pipeline import SUBTITLED_DIR
 
 logger = logging.getLogger(__name__)
 
@@ -39,7 +40,9 @@ def _load_scene_assets(
     base_path: Path,
     scene: ScriptScene,
 ) -> tuple[VideoClip, AudioFileClip]:
-    clip_path = base_path / CLIPS_DIR / CLIP_FILE_PATTERN.format(scene.id)
+    subtitled_path = base_path / SUBTITLED_DIR / CLIP_FILE_PATTERN.format(scene.id)
+    clips_path = base_path / CLIPS_DIR / CLIP_FILE_PATTERN.format(scene.id)
+    clip_path = subtitled_path if subtitled_path.exists() else clips_path
     audio_path = (
         base_path / AUDIO_DIR / f"{SCENE_FILE_PATTERN.format(scene.id)}{AUDIO_EXT}"
     )
