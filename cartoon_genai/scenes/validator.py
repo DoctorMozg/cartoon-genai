@@ -35,7 +35,9 @@ class ValidationCandidate:
     prompt_used: str
 
 
-def _select_best_candidate(candidates: list[ValidationCandidate]) -> ValidationCandidate:
+def _select_best_candidate(
+    candidates: list[ValidationCandidate],
+) -> ValidationCandidate:
     if not candidates:
         msg = "No candidates provided"
         raise ValueError(msg)

@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-import base64
+import io
 import logging
 import os
 from enum import Enum
 from pathlib import Path
 
+from PIL import Image
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent, BinaryContent
 from pydantic_ai.models.anthropic import AnthropicModel
@@ -14,6 +15,9 @@ from cartoon_genai.settings import settings
 from cartoon_genai.templates import render_template
 
 logger = logging.getLogger(__name__)
+
+VALIDATION_MAX_SIZE = 512
+VALIDATION_JPEG_QUALITY = 85
 
 
 class MatchScore(str, Enum):
@@ -67,6 +71,28 @@ def compare_scores(a: MatchScore, b: MatchScore) -> int:
     return SCORE_ORDER.index(a) - SCORE_ORDER.index(b)
 
 
+def _compress_for_validation(image_path: Path) -> tuple[bytes, str]:
+    with Image.open(image_path) as original:
+        img = original.convert("RGB")
+
+    ratio = VALIDATION_MAX_SIZE / max(img.size)
+    if ratio < 1:
+        new_size = (int(img.width * ratio), int(img.height * ratio))
+        img = img.resize(new_size, Image.Resampling.LANCZOS)
+        logger.debug("Resized to %dx%d for validation", *new_size)
+
+    buffer = io.BytesIO()
+    img.save(buffer, format="JPEG", quality=VALIDATION_JPEG_QUALITY)
+    compressed = buffer.getvalue()
+
+    logger.debug(
+        "Compressed: %d KB -> %d KB",
+        image_path.stat().st_size // 1024,
+        len(compressed) // 1024,
+    )
+    return compressed, "image/jpeg"
+
+
 async def validate_scene(
     image_path: Path,
     expanded_prompt: str,
@@ -78,8 +104,8 @@ async def validate_scene(
         visual_prompt=expanded_prompt,
     )
 
-    image_data = base64.standard_b64encode(image_path.read_bytes()).decode()
-    image_content = BinaryContent(data=image_data, media_type="image/png")
+    image_bytes, media_type = _compress_for_validation(image_path)
+    image_content = BinaryContent(data=image_bytes, media_type=media_type)
 
     agent = _create_validator_agent()
     result = await agent.run([image_content, prompt])
