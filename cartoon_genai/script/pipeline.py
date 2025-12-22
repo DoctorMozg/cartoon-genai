@@ -48,7 +48,9 @@ async def run_script_pipeline(
 
             if not continuity.is_valid:
                 logger.warning("Continuity errors: %d", len(continuity.errors))
-                ctx = _with_revision(ctx, script, _format_continuity_feedback(continuity))
+                ctx = _with_revision(
+                    ctx, script, _format_continuity_feedback(continuity)
+                )
                 continue
 
         critic_ctx = CriticContext(script=script, mode=ctx.mode)
@@ -109,8 +111,7 @@ def _format_critic_feedback(critique: CriticReport) -> str:
 
     if critique.density_suggestions:
         lines.append("\nSuggestions for density:")
-        for s in critique.density_suggestions:
-            lines.append(f"- {s}")
+        lines.extend(f"- {s}" for s in critique.density_suggestions)
 
     if not critique.hook_effective:
         lines.append("\n⚠️ Hook is weak — make first scene stop the scroll")

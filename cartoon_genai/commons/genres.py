@@ -43,4 +43,3 @@ def get_genre(genre_id: str) -> Genre | None:
 
 def list_genre_ids() -> list[str]:
     return list(load_genres().keys())
-

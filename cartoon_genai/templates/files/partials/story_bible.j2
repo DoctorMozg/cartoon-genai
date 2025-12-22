@@ -17,8 +17,8 @@ No character states recorded yet
 
 ### Open Loops
 {% if open_loops %}
-{% for loop in open_loops %}
-- {{ loop.id }}: {{ loop.description }} (opened ep {{ loop.opened_in }}{% if loop.closes_in %}, closes ep {{ loop.closes_in }}{% endif %})
+{% for ol in open_loops %}
+- {{ ol.id }}: {{ ol.description }} (opened ep {{ ol.opened_in }}{% if ol.closes_in %}, closes ep {{ ol.closes_in }}{% endif %})
 {% endfor %}
 {% else %}
 No open loops
@@ -43,4 +43,3 @@ No active irony gaps
 {% else %}
 No previous events
 {% endif %}
-

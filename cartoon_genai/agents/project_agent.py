@@ -4,7 +4,7 @@ import logging
 
 from pydantic_ai import Agent
 
-from cartoon_genai.commons.anthropic import get_anthropic_model, get_model_settings
+from cartoon_genai.commons.anthropic import get_anthropic_model
 from cartoon_genai.commons.genres import Genre, list_genre_ids
 from cartoon_genai.commons.voices import load_voices
 from cartoon_genai.groups import Group
@@ -43,7 +43,7 @@ async def generate_series_plan(
     logger.debug("System prompt length: %d chars", len(system_prompt))
 
     agent = _create_project_agent()
-    result = await agent.run(system_prompt, model_settings=get_model_settings())
+    result = await agent.run(system_prompt)
     plan: SeriesPlanSpec = result.output
 
     logger.info(

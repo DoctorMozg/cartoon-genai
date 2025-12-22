@@ -70,4 +70,3 @@ class StoryBible(BaseModel):
         major = [loop for loop in self.open_loops.major if loop.status == "open"]
         minor = [loop for loop in self.open_loops.minor if loop.status == "open"]
         return major + minor
-

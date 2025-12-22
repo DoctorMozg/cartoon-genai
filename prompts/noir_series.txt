@@ -1,4 +1,4 @@
-Plan a 6-episode noir series called "Shadows of the big city".
+Plan a 20-episode noir series called "Shadows of the big city".
 
 Central mystery: Who killed Senator Morrison, and why?
 
@@ -6,16 +6,5 @@ The senator was found dead in the underground tunnels. Everyone has a motive.
 The detective is hired by the femme fatale to find the truth, but she's hiding
 something too. The captain is actively obstructing the investigation.
 
-Key plot beats:
-- Episode 1: Detective is hired, discovers the senator is dead (not missing)
-- Episode 2: Investigation leads to the jazz bar, where secrets are traded
-- Episode 3: Femme fatale's connection to the captain is revealed
-- Episode 4: Detective finds evidence in the tunnels, gets attacked
-- Episode 5: All paths lead back to one night, years ago
-- Episode 6: Final confrontation at the metro station, truth exposed
-
 The captain is the killer - but the reason connects to all characters.
 They all share guilt from that one night years ago.
-
-Tension should build gradually with a breather after episode 4's climax.
-Save the biggest revelations for episodes 5 and 6.

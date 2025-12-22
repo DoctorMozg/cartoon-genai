@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent
 
-from cartoon_genai.commons.anthropic import get_anthropic_model, get_model_settings
+from cartoon_genai.commons.anthropic import get_anthropic_model
 from cartoon_genai.project.schemas import StoryBible
 from cartoon_genai.script.schemas import ScriptSpec
 from cartoon_genai.templates import render_template
@@ -16,7 +16,9 @@ logger = logging.getLogger(__name__)
 
 class ContinuityError(BaseModel):
     scene_id: int | None = None
-    error_type: str = Field(description="Type: character, location, timeline, loop, secret")
+    error_type: str = Field(
+        description="Type: character, location, timeline, loop, secret"
+    )
     description: str
     suggestion: str
 
@@ -61,7 +63,7 @@ async def validate_continuity(ctx: LorekeeperContext) -> ContinuityReport:
     )
 
     agent = _create_lorekeeper_agent()
-    result = await agent.run(prompt, model_settings=get_model_settings())
+    result = await agent.run(prompt)
     report: ContinuityReport = result.output
 
     if report.is_valid:

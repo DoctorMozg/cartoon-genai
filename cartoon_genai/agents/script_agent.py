@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 
 from pydantic_ai import Agent
 
-from cartoon_genai.commons.anthropic import get_anthropic_model, get_model_settings
+from cartoon_genai.commons.anthropic import get_anthropic_model
 from cartoon_genai.commons.genres import Genre
 from cartoon_genai.groups import Group
 from cartoon_genai.project.schemas import (
@@ -64,7 +64,7 @@ async def generate_script(ctx: ScriptContext) -> ScriptSpec:
     logger.debug("System prompt length: %d chars", len(system_prompt))
 
     agent = _create_script_agent()
-    result = await agent.run(system_prompt, model_settings=get_model_settings())
+    result = await agent.run(system_prompt)
     script: ScriptSpec = result.output
 
     logger.info("Script generated: %s (%d scenes)", script.title, len(script.scenes))

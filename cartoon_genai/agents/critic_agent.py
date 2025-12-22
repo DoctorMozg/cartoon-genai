@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent
 
-from cartoon_genai.commons.anthropic import get_anthropic_model, get_model_settings
+from cartoon_genai.commons.anthropic import get_anthropic_model
 from cartoon_genai.script.schemas import ScriptSpec
 from cartoon_genai.templates import render_template
 
@@ -15,7 +15,9 @@ logger = logging.getLogger(__name__)
 
 class PacingIssue(BaseModel):
     scene_id: int
-    issue_type: str = Field(description="Type: low_tension, predictable, missing_beat, weak_hook")
+    issue_type: str = Field(
+        description="Type: low_tension, predictable, missing_beat, weak_hook"
+    )
     description: str
     suggestion: str
 
@@ -57,7 +59,7 @@ async def review_script(ctx: CriticContext) -> CriticReport:
     )
 
     agent = _create_critic_agent()
-    result = await agent.run(prompt, model_settings=get_model_settings())
+    result = await agent.run(prompt)
     report: CriticReport = result.output
 
     logger.info(
