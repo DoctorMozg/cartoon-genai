@@ -102,10 +102,48 @@ class PreviousAttempt:
     issues: list[str]
 
 
+async def get_safe_prompt(
+    original_prompt: str,
+    moderation_error: str,
+    previous_attempts: list[PreviousAttempt] | None = None,
+) -> str:
+    logger.info("Getting safe prompt after moderation error")
+
+    attempts_data = None
+    if previous_attempts:
+        attempts_data = [
+            {
+                "num": a.num,
+                "prompt": a.prompt,
+                "score": a.score,
+                "issues": a.issues,
+            }
+            for a in previous_attempts
+        ]
+
+    prompt = render_template(
+        "scene_validator.j2",
+        visual_prompt=original_prompt,
+        previous_attempts=attempts_data,
+        moderation_error=moderation_error,
+    )
+
+    agent = _create_validator_agent()
+    result = await agent.run(prompt)
+    validation: ValidationResult = result.output
+
+    if validation.prompt_suggestion:
+        logger.info("Safe prompt suggestion: %s...", validation.prompt_suggestion[:80])
+        return validation.prompt_suggestion
+
+    return original_prompt
+
+
 async def validate_scene(
     image_path: Path,
     expanded_prompt: str,
     previous_attempts: list[PreviousAttempt] | None = None,
+    moderation_error: str | None = None,
 ) -> ValidationResult:
     logger.info("Validating scene image: %s", image_path.name)
 
@@ -125,6 +163,7 @@ async def validate_scene(
         "scene_validator.j2",
         visual_prompt=expanded_prompt,
         previous_attempts=attempts_data,
+        moderation_error=moderation_error,
     )
 
     image_bytes, media_type = _compress_for_validation(image_path)

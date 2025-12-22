@@ -13,4 +13,3 @@ NARRATOR_SUBTITLE_STYLE = SubtitleStyle(
     text_color="#FFD700",
     name_color="#888888",
 )
-

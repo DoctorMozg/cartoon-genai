@@ -22,6 +22,15 @@ BASE_URL = "https://cloud.leonardo.ai/api/rest/v1"
 POLL_INTERVAL = 2.0
 POLL_TIMEOUT = 300.0
 
+HTTP_FORBIDDEN = 403
+
+
+class ContentModerationError(Exception):
+    def __init__(self, reason: str, prompt: str) -> None:
+        self.reason = reason
+        self.prompt = prompt
+        super().__init__(f"Content moderated: {reason}")
+
 
 class LeonardoClient:
     def __init__(self) -> None:
@@ -78,7 +87,7 @@ class LeonardoClient:
                     "initImageId": style_image_id,
                     "initImageType": "UPLOADED",
                     "preprocessorId": STYLE_REFERENCE_ID,
-                    "strengthType": "Mid",
+                    "strengthType": "Low",
                 }
             )
         if character_image_id:
@@ -113,6 +122,7 @@ class LeonardoClient:
                 json=payload,
             )
             if not gen_resp.is_success:
+                error_detail = {}
                 try:
                     error_detail = gen_resp.json()
                     logger.error(
@@ -124,6 +134,13 @@ class LeonardoClient:
                     logger.error(
                         "Leonardo API error %d: %s", gen_resp.status_code, gen_resp.text
                     )
+
+                if gen_resp.status_code == HTTP_FORBIDDEN and "moderated" in str(
+                    error_detail
+                ):
+                    reason = error_detail.get("error", "Content policy violation")
+                    raise ContentModerationError(reason=reason, prompt=prompt)
+
             gen_resp.raise_for_status()
 
             gen_data = gen_resp.json()

@@ -6,12 +6,14 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from cartoon_genai.audio.timing import SpeechTiming, load_timing
+from cartoon_genai.audio.timing import load_timing
 from cartoon_genai.groups.schemas.group import Group, SubtitleStyle
 from cartoon_genai.script.schemas.script import ScriptScene
 from cartoon_genai.subtitles.box_types import BoxType
 from cartoon_genai.subtitles.generator import generate_subtitle_frames
-from cartoon_genai.subtitles.schemas import GUEST_SUBTITLE_STYLE, NARRATOR_SUBTITLE_STYLE
+from cartoon_genai.subtitles.schemas import (
+    NARRATOR_SUBTITLE_STYLE,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +33,7 @@ def _get_character_style(
     return group.guest_subtitle_style, character_id.replace("_", " ").title()
 
 
-def add_subtitles_to_clip(
+def add_subtitles_to_clip(  # noqa: PLR0913
     clip_path: Path,
     scene: ScriptScene,
     group: Group,
@@ -43,7 +45,9 @@ def add_subtitles_to_clip(
     timing = load_timing(dialogue_audio)
 
     if not timing or not timing.words:
-        logger.warning("No timing data for scene %d, copying clip without subtitles", scene.id)
+        logger.warning(
+            "No timing data for scene %d, copying clip without subtitles", scene.id
+        )
         shutil.copy(clip_path, output_path)
         return output_path
 
@@ -81,20 +85,29 @@ def _overlay_frames_with_ffmpeg(
     cmd = [
         "ffmpeg",
         "-y",
-        "-i", str(video_path),
-        "-framerate", str(fps),
-        "-i", str(frames_dir / "subtitle_%05d.png"),
-        "-filter_complex", "[0:v][1:v]overlay=0:0:shortest=1[out]",
-        "-map", "[out]",
-        "-map", "0:a?",
-        "-c:v", "libx264",
-        "-preset", "fast",
-        "-crf", "18",
-        "-c:a", "copy",
+        "-i",
+        str(video_path),
+        "-framerate",
+        str(fps),
+        "-i",
+        str(frames_dir / "subtitle_%05d.png"),
+        "-filter_complex",
+        "[0:v][1:v]overlay=0:0:shortest=1[out]",
+        "-map",
+        "[out]",
+        "-map",
+        "0:a?",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "fast",
+        "-crf",
+        "18",
+        "-c:a",
+        "copy",
         str(output_path),
     ]
 
     logger.info("Overlaying subtitles on %s", video_path.name)
-    subprocess.run(cmd, check=True, capture_output=True)
+    subprocess.run(cmd, check=True, capture_output=True)  # noqa: S603
     logger.info("Created subtitled clip: %s", output_path.name)
-

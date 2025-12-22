@@ -6,6 +6,9 @@ from enum import Enum
 
 from PIL import ImageDraw
 
+HEX_WITH_ALPHA_LEN = 9
+MIN_POLYGON_POINTS = 3
+
 
 class BoxType(str, Enum):
     SPEECH = "speech"
@@ -71,7 +74,7 @@ def _generate_wavy_points(
     return points
 
 
-def draw_box(
+def draw_box(  # noqa: C901, PLR0912, PLR0915
     draw: ImageDraw.ImageDraw,
     rect: tuple[int, int, int, int],
     box_type: BoxType,
@@ -87,8 +90,12 @@ def draw_box(
         draw.rounded_rectangle(rect, radius=12, fill=fill)
 
     elif box_type == BoxType.WHISPER:
-        lighter_fill = fill[:-2] + "60" if len(fill) == 9 else fill + "60"
-        draw.rounded_rectangle(rect, radius=4, fill=lighter_fill, outline=border, width=1)
+        lighter_fill = (
+            fill[:-2] + "60" if len(fill) == HEX_WITH_ALPHA_LEN else fill + "60"
+        )
+        draw.rounded_rectangle(
+            rect, radius=4, fill=lighter_fill, outline=border, width=1
+        )
 
     elif box_type == BoxType.SHOUT:
         draw.rectangle(rect, fill=fill, outline=border or "#FFFFFF", width=4)
@@ -96,13 +103,17 @@ def draw_box(
     elif box_type == BoxType.RADIO:
         draw.rectangle(rect, fill=fill)
         for i in range(0, x2 - x1, 20):
-            draw.line([(x1 + i, y1), (x1 + i + 10, y1)], fill=border or "#888888", width=2)
-            draw.line([(x1 + i, y2), (x1 + i + 10, y2)], fill=border or "#888888", width=2)
+            draw.line(
+                [(x1 + i, y1), (x1 + i + 10, y1)], fill=border or "#888888", width=2
+            )
+            draw.line(
+                [(x1 + i, y2), (x1 + i + 10, y2)], fill=border or "#888888", width=2
+            )
 
     elif box_type == BoxType.FLASHBACK:
         sepia_fill = "#3D352880"
         points = _generate_wavy_points(x1, y1, x2, y2, wave_size=4)
-        if len(points) >= 3:
+        if len(points) >= MIN_POLYGON_POINTS:
             draw.polygon(points, fill=sepia_fill)
         else:
             draw.rounded_rectangle(rect, radius=8, fill=sepia_fill)
@@ -110,7 +121,7 @@ def draw_box(
     elif box_type == BoxType.FEAR:
         random.seed(42)
         points = _generate_jagged_points(x1, y1, x2, y2, jag_size=6)
-        if len(points) >= 3:
+        if len(points) >= MIN_POLYGON_POINTS:
             draw.polygon(points, fill=fill)
         else:
             draw.rectangle(rect, fill=fill)
@@ -124,7 +135,9 @@ def draw_box(
         draw.rectangle(inner, fill=fill, outline=border or "#FFFFFF", width=2)
 
     elif box_type == BoxType.DYING:
-        faded_fill = fill[:-2] + "66" if len(fill) == 9 else fill + "66"
+        faded_fill = (
+            fill[:-2] + "66" if len(fill) == HEX_WITH_ALPHA_LEN else fill + "66"
+        )
         draw.rounded_rectangle(rect, radius=4, fill=faded_fill)
 
     elif box_type == BoxType.SINISTER:
@@ -137,17 +150,21 @@ def draw_box(
 
     elif box_type == BoxType.LOVE:
         pink_fill = "#2A1A1ACC"
-        draw.rounded_rectangle(rect, radius=16, fill=pink_fill, outline="#FF88AA", width=1)
+        draw.rounded_rectangle(
+            rect, radius=16, fill=pink_fill, outline="#FF88AA", width=1
+        )
 
     elif box_type == BoxType.EXCITED:
         bright_fill = "#1A2A1ACC"
-        draw.rounded_rectangle(rect, radius=12, fill=bright_fill, outline="#88FF88", width=2)
+        draw.rounded_rectangle(
+            rect, radius=12, fill=bright_fill, outline="#88FF88", width=2
+        )
 
     elif box_type == BoxType.SILLY:
         draw.rounded_rectangle(rect, radius=20, fill=fill)
 
     elif box_type == BoxType.DREAM:
-        soft_fill = fill[:-2] + "88" if len(fill) == 9 else fill + "88"
+        soft_fill = fill[:-2] + "88" if len(fill) == HEX_WITH_ALPHA_LEN else fill + "88"
         draw.rounded_rectangle(rect, radius=24, fill=soft_fill)
 
     elif box_type == BoxType.MAGIC:
@@ -155,4 +172,3 @@ def draw_box(
 
     else:  # BoxType.VICTORY
         draw.rectangle(rect, fill=fill, outline="#FFD700", width=3)
-

@@ -73,4 +73,3 @@ def generate_standalone_subtitles(project_id: str) -> None:
         _process_scene_subtitles(base_path, scene, group)
 
     logger.info("Subtitles complete for %d scenes", len(script.scenes))
-

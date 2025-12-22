@@ -53,6 +53,13 @@ These prompts have already been tried and failed. You MUST try something DIFFERE
 - **Impossible reflections**: Wrong reflection in glasses/mirrors/eyes
 - **Watermarks/signatures**: Fake artist signatures or watermark-like patterns
 - **Neck/shoulder issues**: Elongated neck, shoulders at wrong angle to head
+- **Face marks/splatter (CRITICAL)**: ANY dark marks on face that are NOT explicitly requested:
+  - Black, brown, red, or dark patches on cheeks, forehead, chin
+  - Marks that look like dirt, blood, bruises, burns, or ink
+  - Splatter patterns anywhere on face or neck
+  - "Weathered texture" interpreted as face stains
+  - ONLY acceptable if prompt explicitly says "scar on cheek" or similar
+  - If prompt says "weathered" or "exhausted" but face has dark stains = FAIL
 
 **CRITICAL**: Glowing/illuminated eyes = VERY_LOW, no exceptions. Even if everything else is perfect.
 
@@ -73,10 +80,23 @@ You MUST provide:
 2. `issues`: List of specific problems found (empty if score is HIGH or VERY_HIGH)
 3. `prompt_suggestion`: If score is below HIGH, provide a COMPLETE replacement prompt that fixes the issues
 
+{% include 'partials/content_safety.j2' %}
+
+{% if moderation_error %}
+## ⚠️ CONTENT MODERATION ERROR
+
+The previous prompt was **REJECTED** by the image generator's content filter:
+
+> {{ moderation_error }}
+
+You MUST rewrite the prompt to avoid triggering this filter. Follow the Content Safety Guidelines above.
+{% endif %}
+
 ## Prompt Improvement Strategy
 
 **RULE #1: NEVER change the shot type (wide, medium, close-up, extreme close-up).**
 **RULE #2: If subject is wrong, MOVE style to the very end (after a period), don't delete it.**
+**RULE #3: If content was moderated, rewrite using SAFE alternatives from guidelines above.**
 
 Image models prioritize early words. Put the critical subject FIRST, style LAST.
 
@@ -108,6 +128,20 @@ Image models prioritize early words. Put the critical subject FIRST, style LAST.
 2. Rain / wet surfaces → move to end: "rainy atmosphere"
 3. Detailed lighting → simplify: "dramatic lighting"
 4. Chiaroscuro / retro realism → simplify: "film noir"
+
+### Fixing Face Marks/Splatter Artifacts (CRITICAL)
+
+If image has ANY dark marks, stains, or splatter on face:
+1. ADD "clean skin, clear complexion" immediately after subject
+2. REMOVE ALL these words: dirt, grime, blood, smudge, weathered, gritty, rough, texture, ink
+3. REMOVE "weathered skin", "weathered texture", "ink linework", "heavy shadows on skin"
+4. Replace "weathered expression" with "tired expression" or "exhausted look"
+5. Keep ONLY: lighting, expression, basic features
+6. Style words go to END after period: "Rembrandt lighting, cinematic."
+
+Example fix:
+- BAD: "Portrait with weathered skin texture, realistic illustration with subtle ink linework"
+- GOOD: "Portrait with clean skin, tired expression, Rembrandt lighting. Realistic illustration."
 
 ### What to ALWAYS KEEP in front
 

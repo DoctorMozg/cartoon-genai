@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 import yaml
@@ -39,9 +39,9 @@ class ValidationHistoryCollector:
         self._target_file = target_file
         self._original_prompt = original_prompt
         self._attempts: list[ValidationAttemptRecord] = []
-        self._timestamp = datetime.now().isoformat()
+        self._timestamp = datetime.now(UTC).isoformat()
 
-    def add_attempt(
+    def add_attempt(  # noqa: PLR0913
         self,
         attempt: int,
         prompt_used: str,
@@ -85,7 +85,7 @@ class ValidationHistoryCollector:
         HISTORY_DIR.mkdir(parents=True, exist_ok=True)
 
         safe_name = self._target_file.replace("/", "_").replace(".", "_")
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
         filename = f"{timestamp}_{safe_name}.yaml"
         filepath = HISTORY_DIR / filename
 
@@ -93,4 +93,3 @@ class ValidationHistoryCollector:
         filepath.write_text(yaml.dump(data, allow_unicode=True, sort_keys=False))
 
         logger.info("Validation history saved: %s", filepath)
-

@@ -152,7 +152,9 @@ async def _generate_guest_image(
 
     prompt = f"{guest.visual_prompt}, {GUEST_PROMPT_SUFFIX}"
     group_path = get_group_path(group.id)
-    style_path = group_path / (group.style.mood_style_image or "mood_style.png")
+    style_path = group_path / (
+        group.style.character_style_image or "character_style.png"
+    )
 
     style_image_id = await _ensure_uploaded(style_path)
 

@@ -184,7 +184,7 @@ async def create_group(user_prompt: str) -> Group:
     )
     group.style.mood_style_image = MOOD_STYLE_IMAGE
 
-    await _generate_style_image(
+    character_style_id = await _generate_style_image(
         group,
         group.style.character_reference,
         CHARACTER_STYLE_IMAGE,
@@ -192,7 +192,7 @@ async def create_group(user_prompt: str) -> Group:
     )
     group.style.character_style_image = CHARACTER_STYLE_IMAGE
 
-    await _generate_style_image(
+    location_style_id = await _generate_style_image(
         group,
         group.style.location_reference,
         LOCATION_STYLE_IMAGE,
@@ -207,7 +207,7 @@ async def create_group(user_prompt: str) -> Group:
             character.id,
             char_prompt,
             negative_prompt=CHARACTER_NEGATIVE_PROMPT,
-            style_image_id=mood_style_id,
+            style_image_id=character_style_id,
         )
         character.image = filename
 
@@ -218,7 +218,7 @@ async def create_group(user_prompt: str) -> Group:
             location.id,
             loc_prompt,
             negative_prompt=LOCATION_NEGATIVE_PROMPT,
-            style_image_id=mood_style_id,
+            style_image_id=location_style_id,
         )
         location.image = filename
 
@@ -259,12 +259,13 @@ async def regenerate_entity(
     group = load_group(group_id)
     group_path = get_group_path(group_id)
 
-    style_image_id = None
-    if use_style:
-        style_image_id = await _get_style_image_id(group_path, MOOD_STYLE_IMAGE)
-
     character = next((c for c in group.characters if c.id == entity_id), None)
     if character:
+        style_image_id = None
+        if use_style:
+            style_image_id = await _get_style_image_id(
+                group_path, CHARACTER_STYLE_IMAGE
+            )
         char_prompt = f"{character.visual_prompt}, {CHARACTER_PROMPT_SUFFIX}"
         return await _generate_entity_image(
             group,
@@ -276,6 +277,9 @@ async def regenerate_entity(
 
     location = next((loc for loc in group.locations if loc.id == entity_id), None)
     if location:
+        style_image_id = None
+        if use_style:
+            style_image_id = await _get_style_image_id(group_path, LOCATION_STYLE_IMAGE)
         loc_prompt = f"{location.visual_prompt}, {LOCATION_PROMPT_SUFFIX}"
         return await _generate_entity_image(
             group,
@@ -284,6 +288,8 @@ async def regenerate_entity(
             negative_prompt=LOCATION_NEGATIVE_PROMPT,
             style_image_id=style_image_id,
         )
+
+    mood_style_id = await _get_style_image_id(group_path, MOOD_STYLE_IMAGE)
 
     if entity_id == "mood_style":
         await _generate_style_image(
@@ -298,7 +304,7 @@ async def regenerate_entity(
             group,
             group.style.character_reference,
             CHARACTER_STYLE_IMAGE,
-            style_image_id=style_image_id,
+            style_image_id=mood_style_id,
         )
         return CHARACTER_STYLE_IMAGE
 
@@ -307,7 +313,7 @@ async def regenerate_entity(
             group,
             group.style.location_reference,
             LOCATION_STYLE_IMAGE,
-            style_image_id=style_image_id,
+            style_image_id=mood_style_id,
         )
         return LOCATION_STYLE_IMAGE
 

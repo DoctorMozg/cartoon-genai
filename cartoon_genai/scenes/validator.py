@@ -11,14 +11,17 @@ from cartoon_genai.agents.scene_validator_agent import (
     PreviousAttempt,
     ValidationResult,
     compare_scores,
+    get_safe_prompt,
     is_acceptable,
     validate_scene,
 )
+from cartoon_genai.commons.leonardo import ContentModerationError
 from cartoon_genai.scenes.validation_history import ValidationHistoryCollector
 
 logger = logging.getLogger(__name__)
 
 MAX_VALIDATION_RETRIES = 6
+MAX_MODERATION_RETRIES = 3
 CANDIDATE_PATTERN = "candidate_{:02d}_{}"
 
 
@@ -72,10 +75,48 @@ async def generate_with_validation(
 
     previous_attempts: list[PreviousAttempt] = []
 
+    moderation_retries = 0
+
     for attempt_num in range(1, max_retries + 1):
         logger.info("Generation attempt %d/%d", attempt_num, max_retries)
 
-        image_bytes = await generate_fn(current_prompt)
+        try:
+            image_bytes = await generate_fn(current_prompt)
+        except ContentModerationError as e:
+            moderation_retries += 1
+            logger.warning(
+                "Content moderation error (attempt %d): %s",
+                moderation_retries,
+                e.reason,
+            )
+            if moderation_retries >= MAX_MODERATION_RETRIES:
+                raise
+
+            history.add_attempt(
+                attempt=attempt_num,
+                prompt_used=current_prompt,
+                score=MatchScore.VERY_LOW,
+                issues=[f"Content moderation: {e.reason}"],
+                prompt_suggestion=None,
+                candidate_file="(blocked by moderation)",
+            )
+
+            previous_attempts.append(
+                PreviousAttempt(
+                    num=attempt_num,
+                    prompt=current_prompt,
+                    score="BLOCKED",
+                    issues=[f"Content moderation: {e.reason}"],
+                )
+            )
+
+            current_prompt = await get_safe_prompt(
+                original_prompt=expanded_prompt,
+                moderation_error=e.reason,
+                previous_attempts=previous_attempts,
+            )
+            logger.info("LLM suggested safe prompt: %s...", current_prompt[:80])
+            continue
 
         candidate_name = CANDIDATE_PATTERN.format(attempt_num, filename)
         candidate_path = candidates_dir / candidate_name

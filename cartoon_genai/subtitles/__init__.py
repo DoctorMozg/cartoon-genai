@@ -17,4 +17,3 @@ __all__ = [
     "generate_subtitle_frames",
     "render_caption_frame",
 ]
-

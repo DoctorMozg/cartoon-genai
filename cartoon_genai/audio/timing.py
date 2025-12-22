@@ -72,4 +72,3 @@ def load_timing(audio_path: Path) -> SpeechTiming | None:
         return None
     data = yaml.safe_load(timing_path.read_text())
     return SpeechTiming.model_validate(data)
-
