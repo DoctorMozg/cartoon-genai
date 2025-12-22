@@ -120,6 +120,7 @@ class LeonardoClient:
             "height": height,
             "num_images": 1,
             "alchemy": True,
+            "ultra": True,
         }
 
         if negative_prompt:
