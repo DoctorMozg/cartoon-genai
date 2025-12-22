@@ -130,7 +130,7 @@ def _upscale_frames(frames: list[Image.Image]) -> list[Image.Image]:
 
 def _interpolate_frames(frames: list[Image.Image], factor: int) -> list[Image.Image]:
     if factor <= 1:
-        return frames
+        return [_ensure_pil(f) for f in frames]
     logger.info("RIFE interpolating %d frames with factor %d", len(frames), factor)
     rife = _get_rife()
     result = list(frames)

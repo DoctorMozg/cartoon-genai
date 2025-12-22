@@ -17,7 +17,7 @@ from cartoon_genai.templates import render_template
 
 logger = logging.getLogger(__name__)
 
-VALIDATION_MAX_SIZE = 512
+VALIDATION_MAX_SIZE = 768
 VALIDATION_JPEG_QUALITY = 85
 
 

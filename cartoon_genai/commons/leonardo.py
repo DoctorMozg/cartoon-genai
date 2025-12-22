@@ -119,7 +119,6 @@ class LeonardoClient:
             "width": width,
             "height": height,
             "num_images": 1,
-            "alchemy": True,
             "ultra": True,
         }
 
