@@ -25,6 +25,8 @@ dependencies = [
     "imageio[ffmpeg]>=2.33.0",
     "sentencepiece>=0.2.0",
     "super-image>=0.2.0",
+    "sdnq",
+    "ftfy>=6.3.1",
 ]
 
 [project.optional-dependencies]
@@ -90,6 +92,9 @@ skip-magic-trailing-comma = false
 line-ending = "auto"
 docstring-code-format = false
 docstring-code-line-length = "dynamic"
+
+[tool.uv.sources]
+sdnq = { git = "https://github.com/Disty0/sdnq" }
 
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = [

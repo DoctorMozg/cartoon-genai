@@ -33,11 +33,22 @@ async def run_script_pipeline(
     script: ScriptSpec | None = None
 
     for iteration in range(1, MAX_ITERATIONS + 1):
-        logger.info("Script pipeline iteration %d/%d", iteration, MAX_ITERATIONS)
+        logger.info("=" * 60)
+        logger.info("PIPELINE ITERATION %d/%d", iteration, MAX_ITERATIONS)
+        logger.info("=" * 60)
 
+        if ctx.revision_feedback:
+            logger.info("REVISION MODE — applying feedback from previous iteration")
+            logger.debug("Feedback:\n%s", ctx.revision_feedback)
+
+        logger.info("[WRITER] Generating script...")
         script = await generate_script(ctx)
+        logger.info(
+            "[WRITER] Generated: '%s' (%d scenes)", script.title, len(script.scenes)
+        )
 
         if story_bible:
+            logger.info("[LOREKEEPER] Validating continuity...")
             lorekeeper_ctx = LorekeeperContext(
                 script=script,
                 story_bible=story_bible,
@@ -47,26 +58,55 @@ async def run_script_pipeline(
             continuity = await validate_continuity(lorekeeper_ctx)
 
             if not continuity.is_valid:
-                logger.warning("Continuity errors: %d", len(continuity.errors))
-                ctx = _with_revision(
-                    ctx, script, _format_continuity_feedback(continuity)
+                feedback = _format_continuity_feedback(continuity)
+                logger.warning(
+                    "[LOREKEEPER] REJECTED — %d errors found", len(continuity.errors)
                 )
+                logger.info("Continuity feedback:\n%s", feedback)
+                ctx = _with_revision(ctx, script, feedback)
                 continue
+            logger.info("[LOREKEEPER] PASSED — no continuity errors")
 
+        logger.info("[CRITIC] Reviewing pacing and density...")
         critic_ctx = CriticContext(script=script, mode=ctx.mode)
         critique = await review_script(critic_ctx)
 
+        _log_critique(critique)
+
         if critique.overall_score >= MIN_CRITIC_SCORE:
-            logger.info("Script accepted: score=%d", critique.overall_score)
+            logger.info("[CRITIC] ACCEPTED — score %d/%d", critique.overall_score, 10)
+            logger.info("=" * 60)
+            logger.info("PIPELINE COMPLETE — script accepted")
+            logger.info("=" * 60)
             return script
 
+        feedback = _format_critic_feedback(critique)
         logger.warning(
-            "Script score %d < %d, revising", critique.overall_score, MIN_CRITIC_SCORE
+            "[CRITIC] REJECTED — score %d < %d required",
+            critique.overall_score,
+            MIN_CRITIC_SCORE,
         )
-        ctx = _with_revision(ctx, script, _format_critic_feedback(critique))
+        logger.info("Critic feedback:\n%s", feedback)
+        ctx = _with_revision(ctx, script, feedback)
 
-    logger.warning("Max iterations reached, returning last script")
+    logger.warning("=" * 60)
+    logger.warning("MAX ITERATIONS REACHED — returning last script")
+    logger.warning("=" * 60)
     return script  # type: ignore[return-value]
+
+
+def _log_critique(critique: CriticReport) -> None:
+    logger.info(
+        "[CRITIC] Score: %d/10 | Hook: %s | Cliffhanger: %s | Pattern interrupt: %s",
+        critique.overall_score,
+        "✓" if critique.hook_effective else "✗",
+        "✓" if critique.cliffhanger_strong else "✗",
+        "✓" if critique.has_pattern_interrupt else "✗",
+    )
+    if critique.strengths:
+        logger.info("[CRITIC] Strengths: %s", ", ".join(critique.strengths))
+    if critique.issues:
+        logger.info("[CRITIC] Issues: %d found", len(critique.issues))
 
 
 def _with_revision(

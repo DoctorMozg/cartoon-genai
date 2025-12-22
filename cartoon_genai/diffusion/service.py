@@ -6,28 +6,28 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import torch
-from diffusers import StableVideoDiffusionPipeline
+from diffusers import WanImageToVideoPipeline
 from diffusers.utils import export_to_video, load_image
 from huggingface_hub import try_to_load_from_cache
 from PIL import Image
 from rife_ncnn_vulkan_python import Rife
+from sdnq import SDNQConfig  # noqa: F401 - registers SDNQ with diffusers
 from super_image import EdsrModel, ImageLoader
 
 from cartoon_genai.diffusion.constants import (
+    GUIDANCE_SCALE,
     HEIGHT,
-    INTERPOLATION_FACTOR,
-    MAX_GUIDANCE_SCALE,
-    MIN_GUIDANCE_SCALE,
+    MAX_FRAMES,
+    MAX_INTERPOLATION_FACTOR,
+    MIN_FRAMES,
     MODEL_ID,
-    MOTION_BUCKET_ID,
-    NUM_FRAMES,
     NUM_INFERENCE_STEPS,
     OUTPUT_FPS,
     OUTPUT_HEIGHT,
     OUTPUT_WIDTH,
     RIFE_MODEL,
-    SVD_FPS,
     UPSCALE_FACTOR,
     UPSCALE_MODEL,
     WIDTH,
@@ -35,7 +35,7 @@ from cartoon_genai.diffusion.constants import (
 
 logger = logging.getLogger(__name__)
 
-_pipeline: StableVideoDiffusionPipeline | None = None
+_pipeline: WanImageToVideoPipeline | None = None
 _rife: Rife | None = None
 _upscaler: Any | None = None
 
@@ -45,22 +45,20 @@ def _is_model_cached() -> bool:
     return result is not None and not isinstance(result, str)
 
 
-def _get_pipeline() -> StableVideoDiffusionPipeline:
+def _get_pipeline() -> WanImageToVideoPipeline:
     global _pipeline  # noqa: PLW0603
     if _pipeline is None:
         if not _is_model_cached():
-            logger.info("Downloading SVD-XT model (~10GB)... One-time download.")
+            logger.info("Downloading Wan2.2-I2V-SDNQ (4-bit)... One-time download.")
         else:
-            logger.info("Loading SVD-XT model from cache...")
+            logger.info("Loading Wan2.2-I2V-SDNQ (4-bit) from cache...")
 
-        _pipeline = StableVideoDiffusionPipeline.from_pretrained(
+        _pipeline = WanImageToVideoPipeline.from_pretrained(
             MODEL_ID,
-            torch_dtype=torch.float16,
-            variant="fp16",
+            torch_dtype=torch.bfloat16,
         )
-        _pipeline.to("cuda")
         _pipeline.enable_model_cpu_offload()
-        logger.info("SVD-XT model ready")
+        logger.info("Wan2.2-I2V-SDNQ (4-bit) model ready")
     return _pipeline
 
 
@@ -112,6 +110,8 @@ def _upscale_frames(frames: list[Image.Image]) -> list[Image.Image]:
 
 
 def _interpolate_frames(frames: list[Image.Image], factor: int) -> list[Image.Image]:
+    if factor <= 1:
+        return frames
     logger.info("RIFE interpolating %d frames with factor %d", len(frames), factor)
     rife = _get_rife()
     result = list(frames)
@@ -119,14 +119,20 @@ def _interpolate_frames(frames: list[Image.Image], factor: int) -> list[Image.Im
     for _ in range(factor.bit_length() - 1):
         new_result = []
         for i in range(len(result) - 1):
-            new_result.append(result[i])
-            interp = rife.process(result[i], result[i + 1])
-            new_result.append(interp)
-        new_result.append(result[-1])
+            new_result.append(_ensure_pil(result[i]))
+            interp = rife.process(_ensure_pil(result[i]), _ensure_pil(result[i + 1]))
+            new_result.append(Image.fromarray(interp))
+        new_result.append(_ensure_pil(result[-1]))
         result = new_result
 
     logger.debug("Interpolated to %d frames", len(result))
     return result
+
+
+def _ensure_pil(frame: Image.Image | np.ndarray) -> Image.Image:
+    if isinstance(frame, np.ndarray):
+        return Image.fromarray(frame)
+    return frame
 
 
 def _loop_video(input_path: Path, output_path: Path, target_duration: float) -> None:
@@ -147,14 +153,23 @@ def _loop_video(input_path: Path, output_path: Path, target_duration: float) -> 
     subprocess.run(cmd, check=True, capture_output=True)  # noqa: S603
 
 
+def _calculate_num_frames(target_duration: float | None) -> int:
+    if target_duration is None:
+        return MAX_FRAMES
+
+    needed_frames = int(target_duration * OUTPUT_FPS)
+    return max(MIN_FRAMES, min(needed_frames, MAX_FRAMES))
+
+
 def generate_video(
     image_path: Path,
-    prompt: str,  # noqa: ARG001 - reserved for future video models
+    prompt: str,
     output_path: Path,
     target_duration: float | None = None,
     seed: int = 42,
 ) -> Path:
     logger.info("Generating video for: %s", image_path.name)
+    logger.debug("Motion prompt: %s", prompt)
 
     pipe = _get_pipeline()
     image = load_image(str(image_path))
@@ -162,31 +177,34 @@ def generate_video(
     image = image.resize((WIDTH, HEIGHT))
     logger.debug("Resized input image to %dx%d", WIDTH, HEIGHT)
 
-    raw_frames = pipe(
-        image=image,
-        width=WIDTH,
-        height=HEIGHT,
-        num_frames=NUM_FRAMES,
-        num_inference_steps=NUM_INFERENCE_STEPS,
-        min_guidance_scale=MIN_GUIDANCE_SCALE,
-        max_guidance_scale=MAX_GUIDANCE_SCALE,
-        motion_bucket_id=MOTION_BUCKET_ID,
-        noise_aug_strength=0.02,
-        decode_chunk_size=8,
-        generator=torch.Generator(device="cuda").manual_seed(seed),
-    ).frames[0]
-
-    raw_duration = len(raw_frames) / SVD_FPS
-    logger.debug(
-        "Raw video: %d frames at %dfps (%.1fs)", len(raw_frames), SVD_FPS, raw_duration
+    num_frames = _calculate_num_frames(target_duration)
+    logger.info(
+        "Generating %d frames for %.1fs target", num_frames, target_duration or 0
     )
 
-    interp_frames = _interpolate_frames(raw_frames, INTERPOLATION_FACTOR)
+    generator = torch.Generator(device="cuda").manual_seed(seed)
+
+    raw_frames = pipe(
+        image=image,
+        prompt=prompt,
+        height=HEIGHT,
+        width=WIDTH,
+        num_frames=num_frames,
+        num_inference_steps=NUM_INFERENCE_STEPS,
+        guidance_scale=GUIDANCE_SCALE,
+        generator=generator,
+    ).frames[0]
+
+    raw_duration = len(raw_frames) / OUTPUT_FPS
+    logger.debug("Raw video: %d frames (%.1fs)", len(raw_frames), raw_duration)
+
+    interp_factor = _calculate_interp_factor(raw_duration, target_duration)
+    interp_frames = _interpolate_frames(raw_frames, interp_factor)
     interp_duration = len(interp_frames) / OUTPUT_FPS
     logger.debug(
-        "Interpolated: %d frames at %dfps (%.1fs)",
+        "RIFE %dx: %d frames (%.1fs)",
+        interp_factor,
         len(interp_frames),
-        OUTPUT_FPS,
         interp_duration,
     )
 
@@ -215,3 +233,14 @@ def generate_video(
             )
 
     return output_path
+
+
+def _calculate_interp_factor(raw_duration: float, target_duration: float | None) -> int:
+    if target_duration is None or target_duration <= raw_duration:
+        return 1
+
+    needed_factor = target_duration / raw_duration
+    for factor in [1, 2, 4]:
+        if factor >= needed_factor or factor == MAX_INTERPOLATION_FACTOR:
+            return factor
+    return MAX_INTERPOLATION_FACTOR
