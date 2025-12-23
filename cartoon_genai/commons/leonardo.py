@@ -32,6 +32,7 @@ BASE_URL = "https://cloud.leonardo.ai/api/rest/v1"
 POLL_INTERVAL = 2.0
 POLL_TIMEOUT = 300.0
 
+HTTP_BAD_REQUEST = 400
 HTTP_FORBIDDEN = 403
 
 
@@ -151,9 +152,15 @@ class LeonardoClient:
                         "Leonardo API error %d: %s", gen_resp.status_code, gen_resp.text
                     )
 
-                if gen_resp.status_code == HTTP_FORBIDDEN and "moderated" in str(
-                    error_detail
-                ):
+                error_str = str(error_detail).lower()
+                is_moderation = (
+                    gen_resp.status_code == HTTP_FORBIDDEN and "moderated" in error_str
+                ) or (
+                    gen_resp.status_code == HTTP_BAD_REQUEST
+                    and "stricter filtering" in error_str
+                )
+
+                if is_moderation:
                     reason = error_detail.get("error", "Content policy violation")
                     raise ContentModerationError(reason=reason, prompt=prompt)
 
