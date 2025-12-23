@@ -20,8 +20,8 @@ from cartoon_genai.scenes.validation_history import ValidationHistoryCollector
 
 logger = logging.getLogger(__name__)
 
-MAX_VALIDATION_RETRIES = 6
-MAX_MODERATION_RETRIES = 3
+MAX_VALIDATION_RETRIES = 3
+MAX_MODERATION_RETRIES = 2
 CANDIDATE_PATTERN = "candidate_{:02d}_{}"
 
 

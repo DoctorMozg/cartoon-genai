@@ -40,10 +40,85 @@ These prompts have already been tried and failed. You MUST try something DIFFERE
 - **Action Accuracy**: If an action is described, is it shown correctly?
 - **Critical Elements**: Are all key visual elements from the prompt present?
 - **Shot Framing**: Does the framing match what's requested?
+
+### 1a. Anatomical Proportions (CRITICAL - score ≤5 if wrong)
+
+**Body parts must have correct relative sizes:**
+
+| Issue | What to Look For | If Wrong |
+|-------|------------------|----------|
+| Giant hands | Hand larger than face, or nearly same size | Score ≤5 |
+| Tiny head | Head much smaller than it should be relative to body | Score ≤5 |
+| Long/short arms | Arms reaching wrong length compared to body | Score ≤5 |
+| Warped fingers | Fingers different lengths, wrong number, bent wrong way | Score ≤5 |
+| Oversized eyes | Eyes taking up too much of face | Score ≤6 |
+
+**"Reaching toward camera" shots are HIGH RISK for proportion errors:**
+- Hand in foreground often becomes GIANT (bigger than head)
+- This is a common AI artifact - reject if obviously wrong
+- Real perspective: hand closer = slightly larger, NOT 3x head size
+
+### 1c. Character Gender/Identity (CRITICAL - score ≤4 if wrong)
+
+**If prompt specifies gender, the image MUST match:**
+
+| Prompt Says | Image Must Show | If Wrong |
+|-------------|-----------------|----------|
+| "woman", "girl", "she", "her" | Female figure (body shape, features) | Score ≤4 |
+| "man", "guy", "he", "his" | Male figure (body shape, features) | Score ≤4 |
+| "child", "kid", "boy", "girl" | Young person, not adult | Score ≤4 |
+| "elderly", "old man/woman" | Aged appearance | Score ≤5 |
+
+**Even for silhouettes:** Body shape, hair style, clothing silhouette should match gender.
+**Common failures:**
+- Prompt says "woman" but silhouette has male body proportions = FAIL
+- Prompt says "girl" but shows adult woman = FAIL
+- Gender ambiguity when prompt is specific = lower score
   - "Wide shot" = full environment visible, character small in frame
   - "Medium shot" = character from waist up, environment visible
   - "Close-up" = character's face/head fills most of frame
   - If prompt says "wide" but image shows only character's face = FAIL
+
+### 1d. Camera Angle/Shot Match (CRITICAL - score 5 or lower if wrong)
+
+**Shot type mismatch = major issue.** If prompt requests specific angle, it MUST be visible:
+
+| Prompt Says | Image Must Show | If Wrong, Score ≤ |
+|-------------|-----------------|-------------------|
+| "Low angle" | Camera looking UP at subject, subject towers | 5 |
+| "High angle" | Camera looking DOWN at subject | 5 |
+| "Dutch angle" | Tilted/canted frame, horizon not level | 5 |
+| "Bird's eye" | Directly overhead, looking straight down | 4 |
+| "Worm's eye" | Ground level looking straight up | 4 |
+| "Wide shot" | Full environment, subject small in frame | 5 |
+| "Close-up" | Face fills most of frame | 5 |
+| "Over shoulder" | Back of head/shoulder visible in foreground | 5 |
+| "Through doorway/window" | Frame edges visible, looking through opening | 5 |
+| "Silhouette" | Subject dark against bright background | 5 |
+
+**Common failures to catch:**
+- "Low angle" but camera is at eye level = score ≤5
+- "Wide shot" but shows only character's face = score ≤5
+- "Through doorway" but no door frame visible = score ≤5
+- "Dutch angle" but horizon is perfectly level = score ≤5
+- "Bird's eye" but shows normal perspective = score ≤4
+
+### 1e. Props/Accessories Match (score ≤5 if wrong)
+
+If prompt specifies WHERE an object is, it must be there:
+
+| Prompt Says | Must Show | If Wrong |
+|-------------|-----------|----------|
+| "knife on belt" | Knife sheathed/holstered at waist | NOT holding knife in hand |
+| "gun holstered" | Weapon at hip/holster | NOT pointing or holding |
+| "backpack" | Bag on back/shoulders | NOT carrying in hand |
+| "holding X" | Object in hand | NOT on belt/holster |
+
+**Common failures:**
+- "knife on belt" but character is holding knife = score ≤5
+- "holstered weapon" but character is aiming = score ≤5
+- Completely different object type (kitchen knife vs hunting knife) = score ≤5
+- Object missing entirely = score ≤5
 
 ### 1b. Style/Aesthetic Match (CRITICAL - score 4 or lower if wrong)
 
@@ -95,15 +170,21 @@ Check if the OVERALL AESTHETIC matches the prompt. Wrong aesthetic = wrong image
   - Figures evenly spaced in repetitive pattern
   - Buildings/cars/objects mirrored left-to-right
   - Real scenes have natural asymmetry and organic placement
-- **Face marks/splatter (CRITICAL - REJECT IMMEDIATELY)**:
-  - ANY dark patches, splotches, or stains on face = INSTANT FAIL
-  - Dark spots on cheeks, forehead, chin, nose bridge = FAIL
-  - Splatter patterns that look like mud, blood, or ink = FAIL
-  - "Freckles" that are DARK brown/black instead of light tan = FAIL (real freckles are LIGHT)
-  - Asymmetrical or clustered dark marks = FAIL
-  - Even if prompt says "clean skin" - if dark marks visible = FAIL
-  - ONLY acceptable: light tan freckles, natural moles, explicitly requested scars
-  - If previous attempt fixed prompt to "clean skin" but image still has marks = still FAIL
+- **Face marks/splatter (CRITICAL - but distinguish from NATURAL features)**:
+  - **ACTUAL ARTIFACTS (reject):**
+    - Unnatural dark SPLATTER patterns (like mud/blood thrown on face)
+    - Large asymmetric BLOTCHES that don't follow skin contours
+    - Ink-like STAINS that look painted on
+    - Dark patches in IMPOSSIBLE locations (middle of forehead, center of cheek)
+  - **NATURAL FEATURES (accept - NOT artifacts):**
+    - Stubble/beard shadow (follows jawline naturally)
+    - Normal skin pores and texture
+    - Light tan freckles across nose/cheeks
+    - Small natural moles
+    - Shadows from lighting (follows bone structure)
+    - Slight skin unevenness/redness (natural variation)
+  - **KEY DISTINCTION:** Artifacts look PAINTED ON, natural features follow facial contours
+  - If unsure, ask: "Would this appear on a real person's face?" If yes = natural, not artifact
 
 **CRITICAL**: Glowing/illuminated eyes = score 1, no exceptions. Even if everything else is perfect.
 
@@ -113,14 +194,17 @@ If ANY artifacts are detected, score according to severity above.
 
 - **1-2**: Critical AI artifacts (glowing eyes, distorted face, extra limbs) OR completely wrong subject
 - **3-4**: Visible AI artifacts (hands, teeth, skin issues) OR major content mismatch OR **wrong aesthetic/mood**
-- **5**: Multiple minor issues, borderline quality, aesthetic partially off
+- **5**: Wrong camera angle/shot type (e.g., eye-level when low angle requested) OR multiple minor issues
 - **6**: Some issues but mostly acceptable, needs improvement
 - **7**: Good quality with minor imperfections, close to acceptable
-- **8**: Solid match, correct aesthetic, no significant artifacts, acceptable for use
+- **8**: Solid match, correct angle/shot, correct aesthetic, no significant artifacts, acceptable for use
 - **9**: Very good match, all main elements correct, correct mood/style, natural appearance
 - **10**: Perfect match, all elements correct, perfect aesthetic, no artifacts, excellent quality
 
-**CRITICAL**: If content matches but aesthetic is completely wrong (e.g., fashion photo instead of gritty post-apocalyptic), score is 3-4 maximum.
+**CRITICAL SCORING RULES:**
+- Wrong aesthetic (fashion instead of gritty) = score 3-4 maximum
+- Wrong camera angle/shot type = score 5 maximum
+- Both must match for score 8+
 
 **Acceptance threshold: 8 or higher**
 

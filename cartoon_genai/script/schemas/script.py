@@ -8,6 +8,20 @@ TransitionType = Literal["cut", "fade", "dissolve"]
 BeatType = Literal["hook", "conflict", "complication", "decision", "ending"]
 ModeType = Literal["serial", "standalone"]
 MotionType = Literal["push_in", "pull_out", "pan_left", "pan_right", "drift"]
+ShotType = Literal[
+    "close_up",
+    "medium_shot",
+    "wide_shot",
+    "extreme_close_up",
+    "low_angle",
+    "high_angle",
+    "dutch_angle",
+    "bird_eye",
+    "worm_eye",
+    "over_shoulder",
+    "silhouette",
+    "pov",
+]
 BoxType = Literal[
     "speech",
     "thought",
@@ -35,6 +49,7 @@ class ScriptScene(BaseModel):
     location: str
     character: str
     establishing_shot: bool = False
+    shot_type: ShotType = "medium_shot"
     text: str
     visual_prompt: str
     motion_type: MotionType = "drift"

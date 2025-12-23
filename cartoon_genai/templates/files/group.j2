@@ -146,19 +146,19 @@ EXAMPLE - Zombie character:
 ```
 
 **Using in scenes** - the scene's `character` field is for AUDIO (who speaks).
-Use `narrator` for speaking, reference creature in `visual_prompt`:
+Use `narrator` for speaking, describe creatures directly in `visual_prompt`:
 
 ```yaml
 - id: 7
   character: narrator  # Narrator speaks the line
-  visual_prompt: "Wide shot, dozens of {{ '{' }}shambler{{ '}' }} silhouettes emerging from treeline at dusk"
+  visual_prompt: "Wide shot, dozens of pale shambling silhouettes emerging from treeline at dusk"
   text: "They came at nightfall. Dozens of them."
 ```
 
 ### Character Visual Prompt Rules
 
-**CRITICAL**: This visual_prompt is INJECTED into EVERY scene with this character.
-It must be CLEAN and SAFE for all contexts.
+**NOTE**: Character visual prompts are used for reference image generation, NOT injected into scene prompts.
+Scene writers describe characters directly for each scene to avoid conflicts.
 
 INCLUDE (20-30 words):
 - **Age/build**: "man in early 30s", "young woman in her twenties"

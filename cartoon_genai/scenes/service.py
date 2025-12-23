@@ -100,14 +100,19 @@ async def generate_scene_image(
 ) -> Path:
     logger.info("Generating image for scene %d", scene.id)
 
-    expanded_prompt = expand_prompt(scene.visual_prompt, group, guests)
+    expanded_prompt = expand_prompt(scene.visual_prompt, group)
     logger.debug("Expanded prompt: %s", expanded_prompt[:100])
 
     style_path = _get_style_image_path(group, scene)
     style_image_id = await _ensure_uploaded(style_path)
 
-    char_path = _get_character_image_path(group, scene, guests, guests_dir)
-    char_image_id = await _ensure_uploaded(char_path) if char_path else None
+    # Only use character reference for close-up/medium shots where face matters
+    # Skip for dramatic angles to allow prompt to control framing
+    use_char_ref = scene.shot_type in ("close_up", "extreme_close_up")
+    char_image_id = None
+    if use_char_ref:
+        char_path = _get_character_image_path(group, scene, guests, guests_dir)
+        char_image_id = await _ensure_uploaded(char_path) if char_path else None
 
     filename = SCENE_FILE_PATTERN.format(scene.id)
     output_path = scenes_dir / filename

@@ -21,7 +21,7 @@ PHOENIX_STYLE_REFERENCE_ID = 166
 PHOENIX_CHARACTER_REFERENCE_ID = 397
 
 STYLE_REFERENCE_STRENGTH = "Low"
-CHARACTER_REFERENCE_STRENGTH = "Low"
+CHARACTER_REFERENCE_STRENGTH = "Mid"
 
 # Optional: numeric weight (0.0-1.0) for finer control
 # Set to None to use strengthType only

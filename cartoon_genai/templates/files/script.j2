@@ -89,12 +89,12 @@ Use "narrator" for voice-over without on-screen speaker.
 
 **For non-speaking characters** (zombies, crowds, creatures):
 - Scene `character`: Set to "narrator" (narrator provides voice)
-- Scene `visual_prompt`: Reference creature with {{ '{' }}creature_id{{ '}' }}
+- Scene `visual_prompt`: Describe creatures directly
 
 Example:
 ```yaml
 character: narrator
-visual_prompt: "Wide shot, {{ '{' }}shambler{{ '}' }} silhouettes in distant field"
+visual_prompt: "Wide shot, pale shambling figures in distant field at dusk"
 text: "They came at nightfall. Dozens of them."
 ```
 
@@ -140,7 +140,8 @@ For each scene provide:
 - **character**: ID from characters, guests, OR "narrator"
 - **establishing_shot**: true/false - true for location-only scenes
 - **text**: Dialogue/narration (max 15 words, punchy)
-- **visual_prompt**: Scene description (can use {{ '{' }}character_id{{ '}' }} for expansion)
+- **visual_prompt**: Scene description (keep minimal for close-ups, more detail for dramatic angles)
+- **shot_type**: Shot framing (REQUIRED - controls character reference usage)
 - **motion_type**: Camera motion (see Motion Type below)
 - **motion_prompt**: Descriptive motion (kept for future AI video)
 - **audio_prompt**: ACTION sounds only (see Audio Prompt Rules) - NEVER weather/ambient
@@ -255,34 +256,65 @@ RULES:
 
 Follow the Image Generation Guidelines above. Additional rules for script writing:
 
-### 1. CHARACTER REFERENCES: {{ '{' }}id{{ '}' }} vs Direct Description
+### 1. CHARACTER DESCRIPTIONS (Keep Minimal)
 
-**Using {{ '{' }}character_id{{ '}' }}** expands to their full visual description from the group.
-Use it ONLY for standard character appearance.
+The CHARACTER REFERENCE IMAGE maintains visual consistency. Your prompt should be SHORT.
 
-| Situation | Use {{ '{' }}id{{ '}' }}? | Example |
-|-----------|-----------|---------|
-| Standard appearance | ✓ Yes | "{{ '{' }}jack_malone{{ '}' }} standing at window" |
-| Specific pose/action | ✗ No | "Man in trench coat pointing gun" |
-| Blood/dirt on character | ✗ No | "Man with blood on hands" |
-| Dramatic lighting change | ✗ No | "Woman lit from behind, silhouette" |
-| Close-up on feature | ✗ No | "Weathered hand gripping knife" |
+**Write simple descriptions:**
+- Gender + 1-2 key features only: "blonde woman", "bearded man in jacket"
+- Add scene-specific details: expression, action, pose
+- Do NOT repeat full character descriptions from group
 
-**ONE CHARACTER MAXIMUM** per visual prompt:
-- Never include a second character reference
-- Bad: "{{ '{' }}vivian{{ '}' }} silhouetted in {{ '{' }}jack{{ '}' }}'s doorway"
-- Good: "{{ '{' }}vivian{{ '}' }} silhouetted in a detective's office doorway"
+**GOOD prompts:**
+```yaml
+visual_prompt: "Low angle, blonde woman mid-stride on highway, hopeful expression"
+visual_prompt: "Medium shot, bearded man by window, concerned expression"
+visual_prompt: "Close-up, young woman gripping knife, candlelight on face"
+```
 
-### 2. SHOT FRAMING
+**BAD prompts (too detailed):**
+```yaml
+visual_prompt: "Young woman in early twenties, hollow tired eyes, dirty blonde hair in messy ponytail, sharp cheekbones, worn flannel shirt over thermal, hunting knife on belt, guarded wary expression..."
+```
 
-See "Shot Types" and "Camera Angles" tables in Image Generation Guidelines above.
+**ONE CHARACTER MAXIMUM per visual prompt:**
+- Two people = AI failure
+- Use separate shots for each character
 
-**SCRIPT-SPECIFIC RULES:**
+### 2. SHOT TYPE (REQUIRED field)
+
+The `shot_type` field controls whether character reference images are used:
+
+| shot_type | Uses Character Ref | Best For |
+|-----------|-------------------|----------|
+| **close_up** | ✓ Yes | Emotional peaks, reactions, faces |
+| **extreme_close_up** | ✓ Yes | Critical objects, tension |
+| **medium_shot** | ✗ No | Dialogue, character in context |
+| **wide_shot** | ✗ No | Establishing, environments, scale |
+| **low_angle** | ✗ No | Power, threat, dominance |
+| **high_angle** | ✗ No | Vulnerability, isolation |
+| **dutch_angle** | ✗ No | Unease, chaos |
+| **bird_eye** | ✗ No | God view, isolation |
+| **worm_eye** | ✗ No | Extreme threat |
+| **over_shoulder** | ✗ No | POV, confrontation |
+| **silhouette** | ✗ No | Mystery, anonymity |
+| **pov** | ✗ No | First-person immersion |
+
+**WHY THIS MATTERS:**
+- Character reference = consistent faces BUT overrides camera angles
+- For dramatic angles, we SKIP character reference so prompt controls framing
+
+**FOR SHOTS WITHOUT CHARACTER REFERENCE (dramatic angles):**
+- PREFER back views, silhouettes, or obscured faces
+- Use "figure from behind", "back of head visible", "silhouette against light"
+- Avoids face inconsistency when no character reference is applied
+- If face must be visible, use partial: "profile", "half-shadowed face"
+
+**RULES:**
 1. NEVER use more than 2 close-ups in a row
-2. Default to MEDIUM SHOT, not close-up
-3. Use dramatic angles for at least 30% of scenes
-4. Hook scene: dramatic angle REQUIRED
-5. Close-ups ONLY at emotional peaks (max 3-4 per episode)
+2. Use dramatic angles for at least 30% of scenes
+3. Hook scene: dramatic angle REQUIRED (prefer back view or silhouette)
+4. Close-ups / medium_shot / extreme_close_up : ONLY at emotional peaks and on character introductions (max 3-4 per episode)
 
 ### 3. FOCUS ON WHAT MATTERS
 

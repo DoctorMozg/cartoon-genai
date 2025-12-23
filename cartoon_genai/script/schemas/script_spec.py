@@ -7,6 +7,20 @@ from pydantic import BaseModel, Field
 TransitionType = Literal["cut", "fade", "dissolve"]
 BeatType = Literal["hook", "conflict", "complication", "decision", "ending"]
 MotionType = Literal["push_in", "pull_out", "pan_left", "pan_right", "drift"]
+ShotType = Literal[
+    "close_up",
+    "medium_shot",
+    "wide_shot",
+    "extreme_close_up",
+    "low_angle",
+    "high_angle",
+    "dutch_angle",
+    "bird_eye",
+    "worm_eye",
+    "over_shoulder",
+    "silhouette",
+    "pov",
+]
 BoxType = Literal[
     "speech",
     "thought",
@@ -34,6 +48,10 @@ class SceneSpec(BaseModel):
     location: str = Field(description="Location ID from available locations")
     character: str = Field(description="Character ID or 'narrator'")
     establishing_shot: bool = Field(default=False, description="Location-only scene")
+    shot_type: ShotType = Field(
+        default="medium_shot",
+        description="Shot framing: close_up, medium_shot, wide_shot, or angles",
+    )
     text: str = Field(description="Dialogue or narration, max 15 words")
     visual_prompt: str = Field(description="Scene description for image generation")
     motion_type: MotionType = Field(
