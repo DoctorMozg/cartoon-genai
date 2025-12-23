@@ -19,3 +19,13 @@ KINO_CHARACTER_REFERENCE_ID = 133
 # ControlNet preprocessor IDs for Phoenix
 PHOENIX_STYLE_REFERENCE_ID = 166
 PHOENIX_CHARACTER_REFERENCE_ID = 397
+
+# Reference strength: "Low", "Mid", "High", "Ultra", "Max"
+# Lower = less influence from reference images
+STYLE_REFERENCE_STRENGTH = "Low"
+CHARACTER_REFERENCE_STRENGTH = "Low"
+
+# Optional: numeric weight (0.0-1.0) for finer control
+# Set to None to use strengthType only
+STYLE_REFERENCE_WEIGHT = 0.2
+CHARACTER_REFERENCE_WEIGHT = 0.4

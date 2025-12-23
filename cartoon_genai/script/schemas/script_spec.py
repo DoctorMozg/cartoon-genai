@@ -40,7 +40,10 @@ class SceneSpec(BaseModel):
         default="drift",
         description="Camera motion: push_in, pull_out, pan_left, pan_right, drift",
     )
-    motion_prompt: str = Field(description="Descriptive motion for future AI video")
+    motion_prompt: str = Field(
+        default="Subtle camera drift, still subject",
+        description="Camera movement only, subjects must be static",
+    )
     audio_prompt: str = Field(description="Action sounds only, not ambient")
     transition: TransitionType = Field(default="cut", description="Scene transition")
     beat: BeatType = Field(description="Story beat this scene represents")

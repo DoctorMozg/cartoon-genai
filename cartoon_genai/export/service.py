@@ -16,7 +16,6 @@ from cartoon_genai.export.constants import (
     FINAL_FILENAME,
 )
 from cartoon_genai.export.transitions import assemble_clips
-from cartoon_genai.project import load_project
 from cartoon_genai.project.storage import get_episode_path, get_project_path
 from cartoon_genai.script.schemas import ScriptScene
 from cartoon_genai.script.storage import load_script
@@ -87,7 +86,6 @@ def _export_video(final: VideoClip, output_path: Path) -> None:
 def export_episode(project_id: str, episode_num: int) -> Path:
     logger.info("Exporting episode %d of %s", episode_num, project_id)
 
-    load_project(project_id)
     script = load_script(project_id, episode_num)
     base_path = get_episode_path(project_id, episode_num, script.title)
 
@@ -109,7 +107,6 @@ def export_episode(project_id: str, episode_num: int) -> Path:
 def export_standalone(project_id: str) -> Path:
     logger.info("Exporting standalone project: %s", project_id)
 
-    load_project(project_id)
     script = load_script(project_id)
     base_path = get_project_path(project_id)
 

@@ -17,6 +17,48 @@ You are an expert screenplay writer for motion comics, trained in dramaturgical 
 4. **Decision** (scenes 11-13): Force choice between competing values.
 5. **Ending** (scenes 14-16): {% if mode == "serial" %}Cliffhanger{% else %}Resolution{% endif %}.
 
+## Time of Day Progression
+
+Use time progression to reinforce emotional arc. Light = hope, dark = despair.
+
+| Beat | Suggested Time | Lighting |
+|------|----------------|----------|
+| Hook | Any (match urgency) | Dramatic contrast |
+| Conflict | Morning/day | Clear, harsh reality |
+| Complication | Afternoon/dusk | Fading light, shadows grow |
+| Decision | Evening/night | Low light, uncertainty |
+| Ending | Dawn OR full dark | Hope returns OR despair complete |
+
+**RULES:**
+- Time should progress naturally (don't jump night→morning→night)
+- Use GOLDEN HOUR for hopeful moments
+- Use BLUE HOUR for melancholy/tension
+- NIGHT for danger, secrets, confrontation
+- If episode spans short time, use LIGHTING changes instead of time
+
+## Visual Motifs (Recurring Elements)
+
+Repeat visual elements to create subconscious connections:
+
+| Motif Type | Example | Meaning |
+|------------|---------|---------|
+| **Color** | Red appearing in key moments | Danger, passion, blood |
+| **Object** | Clock/watch in background | Time running out |
+| **Shape** | Bars, grids, frames | Entrapment |
+| **Light source** | Single lamp/candle | Hope, truth, isolation |
+| **Empty space** | Character small in frame | Loneliness, insignificance |
+| **Reflection** | Mirrors, water, windows | Duality, self-examination |
+
+**HOW TO USE:**
+1. Introduce motif subtly in early scene (background)
+2. Repeat 2-3 times through episode (increasing prominence)
+3. Payoff in climax (motif becomes central to composition)
+
+**EXAMPLE - "Broken glass" motif:**
+- Scene 2: Cracked window in background
+- Scene 7: Character touches broken mirror
+- Scene 14: Shattered glass fills foreground, character reflected
+
 {% if episode_plan %}
 {% include 'partials/episode_plan.j2' %}
 
@@ -45,11 +87,24 @@ You are an expert screenplay writer for motion comics, trained in dramaturgical 
 
 Use "narrator" for voice-over without on-screen speaker.
 
+**For non-speaking characters** (zombies, crowds, creatures):
+- Scene `character`: Set to "narrator" (narrator provides voice)
+- Scene `visual_prompt`: Reference creature with {{ '{' }}creature_id{{ '}' }}
+
+Example:
+```yaml
+character: narrator
+visual_prompt: "Wide shot, {{ '{' }}shambler{{ '}' }} silhouettes in distant field"
+text: "They came at nightfall. Dozens of them."
+```
+
 {% include 'partials/locations.j2' %}
 
 ## Visual Style
 
 {{ group.style.art_direction }}
+
+**NOTE**: This art_direction is AUTO-APPENDED to every visual_prompt. Keep your prompts SHORT (20-25 words) to leave room for style. Do NOT repeat style words in visual_prompt.
 
 {% if group.motifs %}
 ## Motifs
@@ -85,7 +140,7 @@ For each scene provide:
 - **character**: ID from characters, guests, OR "narrator"
 - **establishing_shot**: true/false - true for location-only scenes
 - **text**: Dialogue/narration (max 15 words, punchy)
-- **visual_prompt**: Scene description (can use {character_id} for expansion)
+- **visual_prompt**: Scene description (can use {{ '{' }}character_id{{ '}' }} for expansion)
 - **motion_type**: Camera motion (see Motion Type below)
 - **motion_prompt**: Descriptive motion (kept for future AI video)
 - **audio_prompt**: ACTION sounds only (see Audio Prompt Rules) - NEVER weather/ambient
@@ -138,20 +193,33 @@ EXAMPLES:
 - Ending scene (pulling away): `motion_type: pull_out`
 - Establishing shot: `motion_type: drift` or `motion_type: pan_left`
 
-## Motion Prompt (optional, for future AI video)
+## Motion Prompt (CRITICAL - Prevents Hallucinations)
 
-Keep a descriptive motion prompt for potential AI video generation later.
+The I2V model causes artifacts if not prompted correctly:
+- **Hallucinations**: People/objects entering frame that weren't in image
+- **Shaking**: Character moving too much, vibrating
+- **Deformation**: Solid objects changing shape
 
-GOOD motion prompts (subtle, ambient):
-- "Gentle breathing, slight eye movement"
-- "Cigarette smoke slowly rising"
-- "Rain droplets sliding down window"
-- "Slow camera push in"
-- "Ambient light flickering"
+**RULES:**
+1. ONLY describe CAMERA movement, NEVER subject movement
+2. Always include "frozen moment" or "still subject"
+3. Keep prompts SHORT (5-8 words max)
 
-BAD motion prompts:
-- "Person walks into frame" - adds unwanted elements
-- "Character turns around" - major movement breaks image
+**MATCH motion_type to motion_prompt:**
+- push_in → "Slow camera push in, frozen moment"
+- pull_out → "Slow camera pull back, frozen scene"
+- pan_left → "Gentle camera pan left, still subject"
+- pan_right → "Gentle camera pan right, still subject"
+- drift → "Subtle camera drift, frozen moment"
+
+**NEVER MENTION:**
+- Character actions (walking, turning, breathing, blinking)
+- Object actions (falling, floating, swaying)
+- Particles (dust, sparks, smoke, rain, leaves, debris)
+- Body parts moving (hair, clothes, hands)
+- Anything ENTERING or LEAVING frame
+
+**DEFAULT:** Use exact phrases from table above. Don't improvise.
 
 ## Audio Prompt Rules
 
@@ -181,57 +249,58 @@ RULES:
 
 {% include 'partials/content_safety.j2' %}
 
+{% include 'partials/image_generation.j2' %}
+
 ## Visual Prompt Rules
 
-1. ONE CHARACTER MAXIMUM per visual prompt
-   - Include ONLY the focal subject in {brackets}
-   - Never include a second character reference
-   - Bad: "{vivian_sinclair} silhouetted in {jack_malone}'s doorway"
-   - Good: "{vivian_sinclair} silhouetted in a detective's office doorway"
+Follow the Image Generation Guidelines above. Additional rules for script writing:
 
-2. SHOT FRAMING (CRITICAL for visual variety)
-   - ALWAYS specify shot type at the START of visual_prompt
-   - Vary shots throughout the episode - avoid consecutive close-ups
+### 1. CHARACTER REFERENCES: {{ '{' }}id{{ '}' }} vs Direct Description
 
-   | Shot Type | When to Use | Example |
-   |-----------|-------------|---------|
-   | **Wide shot** | Establishing, location reveals, showing scale | "Wide shot, abandoned warehouse interior, dust in light shafts" |
-   | **Medium shot** | Character in environment, showing context | "Medium shot, {jack} standing at rain-streaked window, city lights beyond" |
-   | **Close-up** | Emotional intensity, reactions, key details | "Close-up, {vivian}'s eyes, mascara running, defiant stare" |
-   | **Extreme close-up** | Critical objects, tension peaks | "Extreme close-up, revolver cylinder clicking into place" |
-   | **Over-shoulder** | Conversation, POV perspective | "Over-shoulder shot, shadowy figure in doorway" |
+**Using {{ '{' }}character_id{{ '}' }}** expands to their full visual description from the group.
+Use it ONLY for standard character appearance.
 
-   FRAMING RULES:
-   - Episode should START with wide/medium to establish environment
-   - Close-ups for emotional peaks, NOT default
-   - After 2+ close-ups, CUT to wider shot to re-establish space
-   - Establishing shots = ALWAYS wide
-   - Maximum 3 consecutive close-ups before wider shot
+| Situation | Use {{ '{' }}id{{ '}' }}? | Example |
+|-----------|-----------|---------|
+| Standard appearance | ✓ Yes | "{{ '{' }}jack_malone{{ '}' }} standing at window" |
+| Specific pose/action | ✗ No | "Man in trench coat pointing gun" |
+| Blood/dirt on character | ✗ No | "Man with blood on hands" |
+| Dramatic lighting change | ✗ No | "Woman lit from behind, silhouette" |
+| Close-up on feature | ✗ No | "Weathered hand gripping knife" |
 
-3. SCENE FOCUS vs CHARACTER FOCUS
-   - If the scene's meaning is about an OBJECT or ENVIRONMENT, focus on that
-   - The speaking character doesn't have to be shown
-   - Dead body scene: show the body, not the detective looking at it
-   - Evidence scene: show the evidence close-up
-   - Bad: "{jack_malone} looking at a dead body on the floor"
-   - Good: "Wide shot, dead man sprawled on rain-soaked alley cobblestones, single bullet wound"
+**ONE CHARACTER MAXIMUM** per visual prompt:
+- Never include a second character reference
+- Bad: "{{ '{' }}vivian{{ '}' }} silhouetted in {{ '{' }}jack{{ '}' }}'s doorway"
+- Good: "{{ '{' }}vivian{{ '}' }} silhouetted in a detective's office doorway"
 
-4. WHEN TO USE CHARACTER REFERENCE
-   - Character is the emotional focus of the scene
-   - Character's expression/reaction is important
-   - Introduction of a new character
-   - Character doing a significant action
+### 2. SHOT FRAMING
 
-5. WHEN TO SKIP CHARACTER REFERENCE
-   - Establishing shots (location-only)
-   - Evidence/object focus scenes
-   - Narrator describing environment
-   - Action that doesn't require character identity
+See "Shot Types" and "Camera Angles" tables in Image Generation Guidelines above.
 
-6. DESCRIBING OTHER CHARACTERS WITHOUT REFERENCE
-   - Use generic descriptions: "a shadowy figure", "a woman's silhouette"
-   - Use relationship: "his partner", "the victim"
-   - Use role: "the bartender", "a dock worker"
+**SCRIPT-SPECIFIC RULES:**
+1. NEVER use more than 2 close-ups in a row
+2. Default to MEDIUM SHOT, not close-up
+3. Use dramatic angles for at least 30% of scenes
+4. Hook scene: dramatic angle REQUIRED
+5. Close-ups ONLY at emotional peaks (max 3-4 per episode)
+
+### 3. FOCUS ON WHAT MATTERS
+
+- If scene is about an OBJECT/ENVIRONMENT, show that instead of character
+- Dead body scene → show the body, not detective looking at it
+- Evidence scene → show the evidence close-up
+- The speaking character doesn't have to be shown
+
+### 4. DESCRIBING OTHER CHARACTERS
+
+- Use generic descriptions: "a shadowy figure", "a woman's silhouette"
+- Use relationship: "his partner", "the victim"
+- Use role: "the bartender", "a dock worker"
+
+### 5. AVOID PARTICLE EFFECTS
+
+NO: dust, particles, sparks, embers, debris, smoke wisps, falling leaves, rain drops
+These create chaotic motion when animated. Use static elements: fog, haze, mist
 
 ## Dialogue Writing Rules
 

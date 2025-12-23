@@ -9,12 +9,16 @@ from pathlib import Path
 import httpx
 
 from cartoon_genai.commons.constants import (
+    CHARACTER_REFERENCE_STRENGTH,
+    CHARACTER_REFERENCE_WEIGHT,
     KINO_CHARACTER_REFERENCE_ID,
     KINO_STYLE_REFERENCE_ID,
     LEONARDO_MODEL_ID,
     LEONARDO_MODEL_PHOENIX,
     PHOENIX_CHARACTER_REFERENCE_ID,
     PHOENIX_STYLE_REFERENCE_ID,
+    STYLE_REFERENCE_STRENGTH,
+    STYLE_REFERENCE_WEIGHT,
 )
 from cartoon_genai.settings import settings
 
@@ -23,6 +27,39 @@ def _get_preprocessor_ids() -> tuple[int, int]:
     if LEONARDO_MODEL_ID == LEONARDO_MODEL_PHOENIX:
         return PHOENIX_STYLE_REFERENCE_ID, PHOENIX_CHARACTER_REFERENCE_ID
     return KINO_STYLE_REFERENCE_ID, KINO_CHARACTER_REFERENCE_ID
+
+
+def _build_controlnets(
+    style_image_id: str | None,
+    character_image_id: str | None,
+) -> list[dict]:
+    style_ref_id, char_ref_id = _get_preprocessor_ids()
+    controlnets = []
+    is_phoenix = LEONARDO_MODEL_ID == LEONARDO_MODEL_PHOENIX
+
+    if style_image_id:
+        style_controlnet: dict = {
+            "initImageId": style_image_id,
+            "initImageType": "UPLOADED",
+            "preprocessorId": style_ref_id,
+            "strengthType": STYLE_REFERENCE_STRENGTH,
+        }
+        if not is_phoenix and STYLE_REFERENCE_WEIGHT is not None:
+            style_controlnet["weight"] = STYLE_REFERENCE_WEIGHT
+        controlnets.append(style_controlnet)
+
+    if character_image_id:
+        char_controlnet: dict = {
+            "initImageId": character_image_id,
+            "initImageType": "UPLOADED",
+            "preprocessorId": char_ref_id,
+            "strengthType": CHARACTER_REFERENCE_STRENGTH,
+        }
+        if not is_phoenix and CHARACTER_REFERENCE_WEIGHT is not None:
+            char_controlnet["weight"] = CHARACTER_REFERENCE_WEIGHT
+        controlnets.append(char_controlnet)
+
+    return controlnets
 
 
 logger = logging.getLogger(__name__)
@@ -92,27 +129,7 @@ class LeonardoClient:
     ) -> bytes:
         logger.info("Generating image: %s...", prompt[:50])
 
-        style_ref_id, char_ref_id = _get_preprocessor_ids()
-        controlnets = []
-
-        if style_image_id:
-            controlnets.append(
-                {
-                    "initImageId": style_image_id,
-                    "initImageType": "UPLOADED",
-                    "preprocessorId": style_ref_id,
-                    "strengthType": "Low",
-                }
-            )
-        if character_image_id:
-            controlnets.append(
-                {
-                    "initImageId": character_image_id,
-                    "initImageType": "UPLOADED",
-                    "preprocessorId": char_ref_id,
-                    "strengthType": "Low",
-                }
-            )
+        controlnets = _build_controlnets(style_image_id, character_image_id)
 
         payload: dict = {
             "prompt": prompt,
@@ -120,7 +137,7 @@ class LeonardoClient:
             "width": width,
             "height": height,
             "num_images": 1,
-            "ultra": True,
+            "alchemy": True,
         }
 
         if negative_prompt:

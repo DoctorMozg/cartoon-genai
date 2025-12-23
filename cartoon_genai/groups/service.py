@@ -103,14 +103,14 @@ async def _generate_entity_image(
     output_path = group_path / filename
     style_uuid = group.style.phoenix_style_uuid
 
-    async def generate_fn(prompt: str) -> bytes:
+    async def generate_fn(prompt: str, negative: str | None) -> bytes:
         client = get_leonardo_client()
         return await client.generate_image(
             prompt=prompt,
             width=SCENE_WIDTH,
             height=SCENE_HEIGHT,
             style_image_id=style_image_id,
-            negative_prompt=negative_prompt,
+            negative_prompt=negative,
             style_uuid=style_uuid,
         )
 
@@ -118,6 +118,7 @@ async def _generate_entity_image(
         output_path=output_path,
         expanded_prompt=full_prompt,
         generate_fn=generate_fn,
+        negative_prompt=negative_prompt,
     )
 
     logger.info(
@@ -141,13 +142,14 @@ async def _generate_style_image(
     output_path = group_path / filename
     style_uuid = group.style.phoenix_style_uuid
 
-    async def generate_fn(gen_prompt: str) -> bytes:
+    async def generate_fn(gen_prompt: str, negative: str | None) -> bytes:
         client = get_leonardo_client()
         return await client.generate_image(
             prompt=gen_prompt,
             width=SCENE_WIDTH,
             height=SCENE_HEIGHT,
             style_image_id=style_image_id,
+            negative_prompt=negative,
             style_uuid=style_uuid,
         )
 

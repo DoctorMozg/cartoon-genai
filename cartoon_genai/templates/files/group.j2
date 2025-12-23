@@ -71,14 +71,23 @@ Generate a structured group with:
 ### World
 - **backstory**: setting, era, tone, premise
 - **style**:
-  - art_direction: Visual style description
+  - art_direction: Visual style (AUTO-APPENDED to every prompt — see rules below)
   - color_palette: Color scheme
-  - phoenix_style_uuid: Pick ONE from the Phoenix Preset Styles table below. This style applies to ALL generated images (scenes, characters, locations).
-  - mood_reference: Abstract atmospheric scene with NO subjects. Describe: lighting, color grading. 20-30 words.
-  - character_reference: Neutral portrait with VISIBLE FACE and CLEAN SKIN. Say "person with clean complexion" — NO costume, uniform, props, texture words! (20-30 words)
-  - location_reference: Generic environment mood. Say "interior" or "street" — NO specific place! (20-30 words)
+  - phoenix_style_uuid: Pick ONE from the Phoenix Preset Styles table below
+  - mood_reference: Abstract atmospheric scene, NO subjects, 20-30 words
+  - character_reference: Neutral portrait with VISIBLE FACE and CLEAN SKIN, 20-30 words
+  - location_reference: Generic environment mood, 20-30 words
+
+**art_direction RULES** (critical — this text is added to EVERY image prompt):
+- Keep it SHORT: 15-25 words max
+- Focus on COMPOSITION and MOOD, not skin/face texture
+- NEVER include: "weathered", "gritty textures", "ink work", "heavy shadows on skin"
+- GOOD: "Gritty realism, heavy shadows, moody lighting. Cinematic noir atmosphere."
+- BAD: "Gritty realism with heavy ink textures on weathered faces" (causes artifacts)
 
 {% include 'partials/phoenix_styles.j2' %}
+
+{% include 'partials/image_generation.j2' %}
 
 ### Characters (minimum 2)
 Each character needs:
@@ -98,37 +107,92 @@ Each character needs:
 
 Design characters with RELATIONSHIPS in mind — how do they collide?
 
+### Non-Speaking Characters (Threats, Crowds, Creatures)
+
+You can define characters that don't speak but appear visually. These provide CONSISTENT look for recurring threats.
+
+For non-speaking characters, use placeholder values for required fields:
+- **id**: snake_case identifier (e.g., "shambler", "shadow_figure")
+- **name**: Display name (e.g., "The Shambler")
+- **description**: What they represent in the story
+- **visual_prompt**: Appearance (MUST avoid filtered words - see below)
+- **signature**: "none" (no speaking role)
+- **want**: "none"
+- **need**: "none"
+- **voice_id**: null (no voice needed)
+
+**FILTERED WORDS** - these get blocked by image AI:
+- "zombie", "undead", "corpse", "dead body"
+- "gore", "rotting", "decaying"
+
+**SAFE ALTERNATIVES** for horror creatures:
+| Filtered | Safe Alternative |
+|----------|------------------|
+| zombie | "gaunt shambling figure", "lurching pale figure" |
+| zombie horde | "crowd of pale lurching silhouettes" |
+| undead | "hollow-eyed figure with ashen skin" |
+| corpse | "motionless figure on ground" |
+| rotting | "withered", "desiccated", "pallid" |
+
+EXAMPLE - Zombie character:
+```yaml
+- id: shambler
+  name: "The Shambler"
+  description: "Generic zombie threat for crowd scenes"
+  visual_prompt: "Gaunt figure with pallid ashen skin, hollow sunken eyes, tattered dirty clothing, lurching posture, arms hanging loose, backlit silhouette"
+  signature: "none"
+  want: "none"
+  need: "none"
+```
+
+**Using in scenes** - the scene's `character` field is for AUDIO (who speaks).
+Use `narrator` for speaking, reference creature in `visual_prompt`:
+
+```yaml
+- id: 7
+  character: narrator  # Narrator speaks the line
+  visual_prompt: "Wide shot, dozens of {{ '{' }}shambler{{ '}' }} silhouettes emerging from treeline at dusk"
+  text: "They came at nightfall. Dozens of them."
+```
+
 ### Character Visual Prompt Rules
 
-Create DISTINCTIVE, MEMORABLE portraits with CINEMATIC LIGHTING.
+**CRITICAL**: This visual_prompt is INJECTED into EVERY scene with this character.
+It must be CLEAN and SAFE for all contexts.
 
 INCLUDE (20-30 words):
-- **Face/expression**: The default emotional state that defines them
-- **Distinctive features**: Scars, wrinkles, sharp cheekbones, tired eyes
-- **Signature elements**: Always-present items (fedora, cigarette, red lipstick)
-- **Posture/body language**: How they carry themselves
-- **Cinematic lighting**: Rembrandt, split light, rim light, dramatic side-light
+- **Age/build**: "man in early 30s", "young woman in her twenties"
+- **Face/expression**: Default emotional state (tired eyes, kind smile, stern gaze)
+- **Distinctive features**: Sharp cheekbones, stubble, laugh lines
+- **Signature clothing**: Fedora, leather jacket, red lipstick
+- **Cinematic lighting**: Rembrandt, side-light, rim light
 
-AVOID (causes AI artifacts):
-- Animal comparisons ("piglike", "ratlike", "beady") — distorts features
-- Extreme lighting ("lit from below", "horror lighting") — unnatural faces
-- Specific teeth/mouth details ("gold tooth", "crooked teeth") — mouth distortion
-- Eye color extremes or unusual eyes — creates weird pupils
-- Face dirt/grime/blood ("dirt smudged", "blood on face") — creates orange/brown splatters
-- Weathered texture words ("heavy ink work", "weathered textures") — bleeds onto skin
-- Use "tired", "weathered", "exhausted" for expressions, NOT "dirty" or "grimy"
+**NEVER INCLUDE** (causes face artifacts in EVERY scene):
+| Category | Forbidden Words | Why |
+|----------|-----------------|-----|
+| Dirt/grime | dust, dirt, grime, mud, smudge | Creates dark face splotches |
+| Blood | blood, dried blood, stained, wounds | Creates red/brown splatter |
+| Texture | weathered skin, rough texture, ink work | Bleeds onto face |
+| Damage | scarred face, battered, beaten | Distorts features |
+| Animals | piglike, ratlike, beady | Distorts features |
+| Teeth | gold tooth, crooked teeth | Mouth distortion |
+| Extreme light | lit from below, horror lighting | Unnatural faces |
+
+**Safe alternatives**:
+- "covered in blood" → REMOVE (describe in scene prompt when needed)
+- "dirt on face" → REMOVE
+- "weathered skin" → "tired expression", "world-weary look"
+- "gritty texture" → REMOVE (style handles this)
 
 GOOD examples:
-- "Weathered man in early 30s, deep-set tired eyes with permanent suspicion, three-day stubble, fedora casting dramatic shadow across brow, cigarette smoke curling, trench coat, world-weary expression, Rembrandt lighting"
-- "Elegant woman with sharp cheekbones, knowing half-smile, jet black hair in Marcel waves, crimson lipstick, pearl earring catching rim light, calculating gaze, soft key light"
-- "Heavyset man with broad face and double chin, sweaty sheen on forehead, small watchful eyes, forced smile, police badge on chest, dark suit straining at buttons, harsh overhead light with deep shadows"
+- "Man in early 30s, deep-set tired eyes, three-day stubble, fedora casting shadow, trench coat, world-weary expression, Rembrandt lighting"
+- "Elegant woman with sharp cheekbones, knowing half-smile, jet black hair, crimson lipstick, pearl earring, calculating gaze"
+- "Young woman in early twenties, hollow exhausted eyes, dirty blonde ponytail, sharp cheekbones, worn flannel shirt, guarded expression"
 
 BAD examples:
-- "A detective" — too generic, no personality
-- "Piglike eyes, gold tooth, lit from below" — causes distortion
-- "Beautiful woman in dress" — no distinctive features
-
-Each character should be instantly recognizable even in silhouette.
+- "Covered in road dust and dried blood" — causes splotches in EVERY scene
+- "Piglike eyes, gold tooth" — causes distortion
+- "Weathered skin texture with heavy ink work" — bleeds artifacts onto face
 
 ### Narrator
 - **voice_id**: Pick a voice for narration (typically deep, resonant)

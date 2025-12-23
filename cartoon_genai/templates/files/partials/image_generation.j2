@@ -1,0 +1,219 @@
+## Image Generation Guidelines
+
+These rules apply to all visual prompts for image generation.
+
+### CRITICAL: Face Marks Prevention
+
+Face marks/splotches are the #1 failure mode. Prevention:
+
+| DO | DON'T |
+|----|-------|
+| "blonde hair" | "dirty blonde hair" (dirty → face dirt) |
+| "tired eyes" | "hollow eyes" (hollow → glowing eyes) |
+| "weary expression" | "sunken shadowed eyes" |
+| Put style AFTER period | Mix style words with subject |
+
+### Prompt Structure (ALWAYS follow)
+
+```
+[SHOT TYPE], [SUBJECT]. [Style 5-10 words max].
+```
+
+**Total prompt: 15-20 words MAX.** Shorter = better results.
+
+### Word Counts (Strict Limits)
+
+| Section | Max Words |
+|---------|-----------|
+| Core description (before period) | 12-15 |
+| Style suffix (after period) | 5-8 |
+| **Total prompt** | 20 |
+
+### Actions That WORK
+
+| Action | Example |
+|--------|---------|
+| Standing | "man standing by window" |
+| Sitting | "woman sitting on chair" |
+| Walking | "figure walking on road" |
+| Holding object | "man holding knife" |
+| Looking at camera | "woman looking at camera" |
+| Profile view | "man in profile" |
+| Back view | "woman from behind" |
+
+### Actions That NEVER WORK (avoid completely)
+
+| Failed Action | Alternative |
+|---------------|-------------|
+| "crouched behind X" | "crouching" or "sitting" only |
+| "peering around edge" | "looking sideways" |
+| "touching back of neck" | skip gesture entirely |
+| "kneeling upright" | "crouching" or "sitting" |
+| "pushing person forward" | Single person shot only |
+| "sharpening knife" | "holding knife" |
+| "hand in hair" | hands not touching hair |
+| "fingers intertwined" | one hand only |
+| Any two-person interaction | Two separate shots |
+
+### Two-Character Scenes: NEVER ATTEMPT
+
+Image AI cannot reliably render:
+- One character touching another
+- Characters looking at each other
+- Complex spatial relationships between two people
+
+**Solution**: Single-character shots, cut to reaction.
+
+### Words That Cause Face Artifacts (BANNED)
+
+| Category | NEVER Use |
+|----------|-----------|
+| Texture | weathered, gritty, rough, textured |
+| Dirt | dust, dirt, grime, mud, smudge, dirty |
+| Blood | blood, stained, splatter |
+| Damage | scarred, marked, battered |
+| Eyes | hollow, sunken, shadowed eyes |
+| Style on subject | "gritty face", "weathered skin" |
+
+### Empty Scenes (No People)
+
+To generate empty scenes:
+1. DO NOT mention "no people", "empty", "uninhabited" - AI ignores these
+2. ONLY describe what IS visible: "window frame view, treeline at sunset"
+3. Keep prompt under 10 words
+4. If person appears, try even shorter prompt
+
+**Working example**: "Window frame view treeline sunset. Desaturated interior."
+
+### Horror/Creature Elements (Filtered Words)
+
+| Blocked | Use Instead |
+|---------|-------------|
+| zombie | "gaunt shambling figure" |
+| zombie horde | "crowd of pale silhouettes" |
+| undead, corpse | "motionless figure" |
+| rotting, decaying | "withered", "pallid" |
+| gore, blood | "dark stains" |
+
+### Shot Types (Size)
+
+| Shot | Use For |
+|------|---------|
+| Wide shot | Establishing, environments, isolation |
+| Medium shot | Character in context (DEFAULT) |
+| Close-up | Emotion peaks ONLY (sparingly!) |
+| Extreme close-up | Critical objects, tension climax |
+| Back view | Following, mystery |
+
+### Camera Angles (CRITICAL for visual interest)
+
+| Angle | Effect | Prompt Example |
+|-------|--------|----------------|
+| **Low angle** | Power, threat, heroic | "Low angle, figure towering above" |
+| **High angle** | Vulnerability, trapped | "High angle looking down on figure" |
+| **Dutch angle** | Unease, chaos | "Dutch angle, tilted frame" |
+| **Worm's eye** | Extreme threat | "Worm's eye, boots approaching camera" |
+| **Bird's eye** | God view, isolation | "Bird's eye view, figure alone" |
+| **Over-shoulder** | POV, confrontation | "Over shoulder view" |
+| **Through doorway** | Voyeuristic, hidden | "Through doorway frame, figure inside" |
+| **Through window** | Observation, barrier | "Through rain-streaked window" |
+| **Silhouette** | Mystery, drama | "Silhouette against bright doorway" |
+| **Reflection** | Duality, introspection | "Reflection in mirror, figure behind" |
+| **Foreground object** | Depth, context | "Gun in foreground, figure in background" |
+| **Framed by architecture** | Trapped, focused | "Framed by narrow alley walls" |
+| **POV shot** | Immersion | "POV looking at hands holding letter" |
+| **Canted frame** | Psychological tension | "Canted frame, figure off-center" |
+| **Split lighting** | Moral ambiguity | "Half face in shadow, half lit" |
+
+**ANGLE RULES:**
+- Put angle FIRST in prompt: "Low angle, medium shot, man standing"
+- Use dramatic angles for 30%+ of scenes
+- Avoid default eye-level for every shot
+- Combine size + angle: "High angle wide shot"
+
+### Lighting (adds mood and depth)
+
+| Lighting | Effect | Prompt Example |
+|----------|--------|----------------|
+| **Rim light** | Separation, halo | "Rim lit figure, dark background" |
+| **Backlit** | Silhouette, mystery | "Backlit silhouette in doorway" |
+| **Split lighting** | Duality, conflict | "Half face in shadow, half lit" |
+| **Under lighting** | Horror, unease | "Face lit from below, shadows upward" |
+| **Top light** | Isolation, interrogation | "Harsh light from above, deep shadows" |
+| **Golden hour** | Warmth, nostalgia | "Golden hour warm light" |
+| **Blue hour** | Melancholy, tension | "Blue hour cold ambient light" |
+| **Neon** | Urban, noir | "Neon glow, colored light on face" |
+| **Candlelight** | Intimate, period | "Warm candlelight, soft shadows" |
+| **Moonlight** | Night, eerie | "Cool moonlight through window" |
+
+### Composition Techniques
+
+| Technique | Effect | Prompt Example |
+|-----------|--------|----------------|
+| **Rule of thirds** | Balance | "Figure offset to left third" |
+| **Center frame** | Power, confrontation | "Centered figure, symmetrical" |
+| **Negative space** | Isolation, tension | "Small figure, vast empty space" |
+| **Leading lines** | Draw eye | "Road leading to distant figure" |
+| **Frame within frame** | Focus, trapped | "Figure framed by archway" |
+| **Foreground blur** | Depth | "Blurred bars in foreground, figure behind" |
+| **Depth layers** | Dimension | "Objects in foreground, mid, background" |
+
+### Lens Effects
+
+| Effect | Mood | Prompt Example |
+|--------|------|----------------|
+| **Wide angle** | Distortion, unease | "Wide angle distorted perspective" |
+| **Telephoto** | Compression, intimacy | "Telephoto compression, flat background" |
+| **Shallow DOF** | Focus, intimacy | "Shallow depth of field, bokeh background" |
+| **Deep focus** | Everything matters | "Deep focus, sharp foreground to background" |
+| **Tilt-shift** | Miniature, surreal | "Tilt-shift miniature effect" |
+
+### Weather/Atmosphere (STATIC only)
+
+| Element | Mood | Prompt Example |
+|---------|------|----------------|
+| **Fog** | Mystery, isolation | "Dense fog, limited visibility" |
+| **Mist** | Ethereal, morning | "Light mist, soft atmosphere" |
+| **Haze** | Heat, distance | "Heat haze, shimmering air" |
+| **Overcast** | Gloom, neutral | "Flat overcast light, no shadows" |
+| **Storm clouds** | Ominous, tension | "Dark storm clouds gathering" |
+
+**AVOID moving particles:** rain drops, snow, dust, leaves, sparks (cause video artifacts)
+
+### Fixing Common Failures
+
+**Face marks (PERSISTENT - may not be fixable):**
+1. REMOVE all banned words (dirty, hollow, gritty, weathered)
+2. Use just "blonde hair" not "dirty blonde"
+3. Use "tired eyes" not "hollow eyes"
+4. Keep prompt under 15 words
+5. Style ONLY after period
+6. If 3+ attempts fail: accept best result, marks may be unavoidable
+
+**Wrong action/pose:**
+1. After 2 failures, action is IMPOSSIBLE
+2. Replace with action from "WORK" table
+3. Do NOT retry same action
+
+**Glowing eyes (horror scenes):**
+1. REMOVE "hollow", "sunken", "shadowed" from eyes
+2. Use neutral: "tired eyes", "weary gaze"
+3. Add to negative: "glowing eyes, illuminated eyes"
+
+**People appearing in empty scenes:**
+1. REMOVE all human-related words
+2. REMOVE "no people", "empty" (AI ignores)
+3. Use ultra-short: "window view, sunset, trees"
+4. Under 10 words total
+
+**HDR/lens flare artifacts:**
+1. REMOVE "cinematic lens flare"
+2. Use "muted colors" instead
+3. Shorter prompts avoid over-processing
+
+### Finger Artifacts
+
+If hands/fingers are distorted:
+1. Negative prompt: "distorted hands, extra fingers, missing fingers, fused fingers"
+2. Simplify: remove hand focus from prompt
+3. Hide hands or show from distance

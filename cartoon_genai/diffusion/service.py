@@ -200,7 +200,10 @@ def generate_video(
 
     num_frames = _calculate_num_frames(target_duration)
     logger.info(
-        "Generating %d frames for %.1fs target", num_frames, target_duration or 0
+        "Generating %d frames for %.1fs target (%d inference steps)",
+        num_frames,
+        target_duration or 0,
+        NUM_INFERENCE_STEPS,
     )
 
     generator = torch.Generator(device="cuda").manual_seed(seed)

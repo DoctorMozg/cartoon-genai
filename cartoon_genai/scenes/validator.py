@@ -31,6 +31,7 @@ class GenerationResult:
     score: MatchScore
     attempt: int
     prompt_used: str
+    negative_prompt_used: str | None = None
 
 
 @dataclass
@@ -58,7 +59,8 @@ def _select_best_candidate(
 async def generate_with_validation(
     output_path: Path,
     expanded_prompt: str,
-    generate_fn: Callable[[str], Awaitable[bytes]],
+    generate_fn: Callable[[str, str | None], Awaitable[bytes]],
+    negative_prompt: str | None = None,
     max_retries: int = MAX_VALIDATION_RETRIES,
 ) -> GenerationResult:
     logger.info("Generating with validation: %s", output_path.name)
@@ -66,6 +68,7 @@ async def generate_with_validation(
     candidates_dir = output_path.parent
     filename = output_path.name
     current_prompt = expanded_prompt
+    current_negative = negative_prompt
     candidates: list[ValidationCandidate] = []
 
     history = ValidationHistoryCollector(
@@ -81,7 +84,7 @@ async def generate_with_validation(
         logger.info("Generation attempt %d/%d", attempt_num, max_retries)
 
         try:
-            image_bytes = await generate_fn(current_prompt)
+            image_bytes = await generate_fn(current_prompt, current_negative)
         except ContentModerationError as e:
             moderation_retries += 1
             logger.warning(
@@ -127,6 +130,7 @@ async def generate_with_validation(
             candidate_path,
             current_prompt,
             previous_attempts=previous_attempts if previous_attempts else None,
+            current_negative_prompt=current_negative,
         )
 
         history.add_attempt(
@@ -169,11 +173,16 @@ async def generate_with_validation(
                 score=result.match_score,
                 attempt=attempt_num,
                 prompt_used=current_prompt,
+                negative_prompt_used=current_negative,
             )
 
-        if attempt_num < max_retries and result.prompt_suggestion:
-            current_prompt = result.prompt_suggestion
-            logger.info("Using suggested prompt: %s...", current_prompt[:80])
+        if attempt_num < max_retries:
+            if result.prompt_suggestion:
+                current_prompt = result.prompt_suggestion
+                logger.info("Using suggested prompt: %s...", current_prompt[:80])
+            if result.negative_prompt_suggestion:
+                current_negative = result.negative_prompt_suggestion
+                logger.info("Using suggested negative: %s...", current_negative[:80])
 
         logger.warning(
             "Attempt %d failed validation (score=%s)",
@@ -200,6 +209,7 @@ async def generate_with_validation(
         score=best.result.match_score,
         attempt=best_idx,
         prompt_used=best.prompt_used,
+        negative_prompt_used=current_negative,
     )
 
 

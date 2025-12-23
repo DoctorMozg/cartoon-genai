@@ -60,6 +60,10 @@ class ValidationResult(BaseModel):
         default=None,
         description="Suggested prompt modification for better results",
     )
+    negative_prompt_suggestion: str | None = Field(
+        default=None,
+        description="Suggested negative prompt to block unwanted elements",
+    )
 
 
 def _get_validation_model() -> AnthropicModel:
@@ -156,6 +160,7 @@ async def validate_scene(
     expanded_prompt: str,
     previous_attempts: list[PreviousAttempt] | None = None,
     moderation_error: str | None = None,
+    current_negative_prompt: str | None = None,
 ) -> ValidationResult:
     logger.info("Validating scene image: %s", image_path.name)
 
@@ -176,6 +181,7 @@ async def validate_scene(
         visual_prompt=expanded_prompt,
         previous_attempts=attempts_data,
         moderation_error=moderation_error,
+        current_negative_prompt=current_negative_prompt,
     )
 
     image_bytes, media_type = _compress_for_validation(image_path)

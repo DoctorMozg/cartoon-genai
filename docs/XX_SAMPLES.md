@@ -357,7 +357,7 @@ uv run cartoon project create --group bellweather_fire --prompt prompts/noir_ser
 # Creates: output/shadows_of_manhattan/
 
 # 4. Generate episode 1 (full pipeline: script → audio → scenes → animate → export)
-uv run cartoon episode generate -p shadows_of_the_big_city -e 1
+uv run cartoon episode generate -p the_last_light -e 1
 
 # 5. Generate all remaining episodes
 for i in {2..6}; do

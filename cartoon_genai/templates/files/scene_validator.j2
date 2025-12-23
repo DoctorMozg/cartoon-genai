@@ -6,6 +6,16 @@ Your task is to verify if a generated image matches the expected visual prompt A
 
 {{ visual_prompt }}
 
+{% if current_negative_prompt %}
+## Current Negative Prompt
+
+```
+{{ current_negative_prompt }}
+```
+
+This is what the image generator is told to AVOID. You can suggest additions to block persistent issues.
+{% endif %}
+
 {% if previous_attempts %}
 ## Previous Attempts (DO NOT REPEAT THESE APPROACHES)
 
@@ -98,8 +108,11 @@ You MUST provide:
 1. `match_score`: A number from 1 to 10
 2. `issues`: List of specific problems found (empty if score is 8 or higher)
 3. `prompt_suggestion`: If score is below 8, provide a COMPLETE replacement prompt that fixes the issues
+4. `negative_prompt_suggestion`: (Optional) Add words to block unwanted elements that keep appearing
 
 {% include 'partials/content_safety.j2' %}
+
+{% include 'partials/image_generation.j2' %}
 
 {% if moderation_error %}
 ## ⚠️ CONTENT MODERATION ERROR
@@ -113,88 +126,117 @@ You MUST rewrite the prompt to avoid triggering this filter. Follow the Content 
 
 ## Prompt Improvement Strategy
 
+Follow the Image Generation Guidelines above. Key rules for fixing prompts:
+
 **RULE #1: NEVER change the shot type (wide, medium, close-up, extreme close-up).**
-**RULE #2: If subject is wrong, MOVE style to the very end (after a period), don't delete it.**
-**RULE #3: If content was moderated, rewrite using SAFE alternatives from guidelines above.**
+**RULE #2: REMOVE problematic words FIRST, then add fixes.**
+**RULE #3: If 3+ attempts failed for same action, the action is IMPOSSIBLE - use alternative.**
 
-Image models prioritize early words. Put the critical subject FIRST, style LAST.
+### Fix Priority Order
 
-### Prompt Structure (ALWAYS follow this order)
+1. **First**: REMOVE all words from "Words That Cause Face Artifacts" table
+2. **Second**: ADD "clean clear skin" after subject
+3. **Third**: MOVE style words to end after period
+4. **Fourth**: If still failing, make prompt SHORTER (fewer words = better)
+
+### Fixing Face Marks (CRITICAL - Most Common Issue)
+
+Face marks persist because style words OVERRIDE skin instructions. Fix order:
+
+1. **REMOVE FIRST** (before adding anything):
+   - weathered, gritty, rough, textured, dust, dirt, grime, blood
+   - "Walking Dead", "exhaustion etched", "heavy shadows on skin"
+   - Any phrase like "Gritty realism inspired by..."
+
+2. **THEN ADD**: "clean clear skin" immediately after subject
+
+3. **MOVE STYLE TO END**: Put remaining style words after a period
+
+Example transformation:
+```
+BEFORE: Close-up, man with warm eyes, stubble. Gritty realism inspired by Walking Dead. Heavy shadows.
+AFTER:  Close-up, man with clean clear skin, warm eyes, stubble. Dramatic shadows.
+```
+
+If "clean skin" failed in previous attempt, try:
+- "flawless clear skin, no marks"
+- "smooth unblemished complexion"
+- Or: make the prompt MUCH shorter (under 15 words)
+
+### Fixing Impossible Actions
+
+After 3+ attempts with same pose/action failing, use alternatives:
+
+| Failed Action | Use Instead |
+|---------------|-------------|
+| "touching back of neck" | "hand near face" or remove gesture |
+| "kneeling upright" | "crouching" or "sitting" |
+| "pushing X forward" | Single person shot only |
+| "sharpening knife" | "holding knife" |
+| "over-shoulder from behind" | "back view of figure" |
+| "turning to face X" | Show final position directly |
+| "hand tucking/touching hair" | "hand near face" or remove hand from scene |
+| "fingers in hair" | Remove hand OR show palm/fist only, not spread fingers |
+
+### When to Give Up on an Element
+
+If the same issue persists after 4+ attempts:
+- The specific action/pose may be impossible for this AI model
+- Accept the best available result
+- Suggest simplest possible prompt focusing on what DOES work
+
+### Maximum Prompt Length
+
+- Core description: 20-25 words max
+- Style suffix: 5-10 words max
+- **Total: 30-35 words max**
+
+If previous attempts got LONGER and failed → this attempt must be SHORTER.
+
+## Negative Prompt Strategy
+
+Use `negative_prompt_suggestion` when an unwanted element keeps appearing despite prompt fixes.
+
+### When to Suggest Negative Prompt
+
+- Face marks persist after 2+ attempts → add "spots, splotches, stains, freckles, marks on face"
+- Wrong pose keeps appearing → add the wrong pose (e.g., "squatting" if you want kneeling)
+- Unwanted objects appear → add them to negative
+- Style artifacts persist → add specific artifact type
+
+### Negative Prompt Format
+
+{% if current_negative_prompt %}
+Start with the current negative prompt and ADD your fixes:
 
 ```
-[SHOT TYPE], [SUBJECT doing ACTION] in [LOCATION]. [Style at end].
+{{ current_negative_prompt }}, [YOUR ADDITIONS HERE]
 ```
+{% else %}
+Provide a complete negative prompt:
 
-- Shot type = FIRST word, NEVER change from original
-- Subject + action = immediately after shot type
-- Style/mood = LAST, after a period, max 10 words
+```
+text, words, letters, watermark, signature, [YOUR ADDITIONS HERE]
+```
+{% endif %}
 
-### Examples
+### Common Negative Prompt Additions
 
-- "Extreme close-up, weathered hand pointing at bullet hole in grey fabric. Film noir, high contrast."
-- "Wide shot, man in suit lying flat on back on wet tunnel floor. Dark atmosphere."
-- "Close-up, woman's face with tears, looking up. Dramatic lighting."
+| Problem | Add to Negative |
+|---------|-----------------|
+| Face marks/spots | spots, splotches, stains, freckles, marks on skin, dirt on face |
+| Glowing eyes | glowing eyes, illuminated eyes, red eyes, demonic eyes |
+| Wrong finger count | extra fingers, missing fingers, six fingers, four fingers, fused fingers |
+| Fingers merging with hair | merged fingers, blended fingers, fingers in hair, fused digits |
+| Squatting instead of kneeling | squatting, crouching on feet |
+| Two people when one needed | two people, multiple figures, crowd |
+| Blood appearing | blood, gore, wounds, injuries |
+| Symmetrical composition | symmetrical, mirrored, centered path |
+| Wrong gender | male, man, masculine (if female needed) or female, woman, feminine (if male needed) |
 
-### Maximum Lengths
+### Example
 
-- Core description (before period): 20-25 words max
-- Style suffix (after period): 5-10 words max
-- Total: 30-35 words max
-
-### What to MOVE to end (not delete)
-
-1. Venetian blind shadows → move to end or simplify to "noir shadows"
-2. Rain / wet surfaces → move to end: "rainy atmosphere"
-3. Detailed lighting → simplify: "dramatic lighting"
-4. Chiaroscuro / retro realism → simplify: "film noir"
-
-### Fixing Face Marks/Splatter Artifacts (CRITICAL)
-
-If image has ANY dark marks, stains, or splatter on face:
-1. ADD "clean clear skin, smooth complexion" immediately after subject
-2. REMOVE ALL these words: dirt, grime, blood, smudge, weathered, gritty, rough, texture, ink, freckles
-3. REMOVE "weathered skin", "weathered texture", "ink linework", "heavy shadows on skin"
-4. Replace "weathered expression" with "tired expression" or "exhausted look"
-5. Do NOT suggest "natural freckles" - models interpret this as dark splotches
-6. Style words go to END after period: "Rembrandt lighting, cinematic."
-7. If previous fix with "clean skin" still produced marks, try "flawless clear skin, no marks"
-
-Example fix:
-- BAD: "Portrait with weathered skin texture, realistic illustration with subtle ink linework"
-- BAD: "clean skin with natural freckles" (freckles become dark splotches)
-- GOOD: "Portrait with clean clear skin, tired expression, Rembrandt lighting. Realistic illustration."
-
-### What to ALWAYS KEEP in front
-
-1. **Shot type** (NEVER change: wide, close-up, medium, extreme close-up)
-2. Main subject (hand, face, body, object)
-3. Key action (pointing at, lying on, holding)
-4. Critical object (bullet hole, gun, document)
-
-### If Previous Attempts Failed
-
-- If prompts got LONGER and failed → make this one SHORTER
-- If prompts added detail and failed → REMOVE detail
-- Try rephrasing the core action differently
-- Keep shot type unchanged, change subject description
-
-### If Horror/Zombie Elements Keep Failing
-
-If multiple attempts fail to generate zombies, undead, or horror crowds:
-1. "zombie" may be filtered - use "shambling figures", "lurching silhouettes"
-2. "zombie horde" → "crowd of gaunt silhouettes", "mass of dark figures"
-3. Focus on SILHOUETTES in distance, not detailed zombies
-4. Try: "ominous humanoid shapes", "pale lurching forms"
-5. Remove style words - put subject FIRST: "Dozens of shambling silhouettes in field"
-6. If still failing after 3+ attempts, accept the scene may not render this element
-
-### Fixing Symmetric/AI-Looking Compositions
-
-If image has unnatural mirror symmetry (centered road, identical objects on both sides):
-1. Add asymmetric elements: "car crashed on left side", "figure walking off-center"
-2. Specify off-center composition: "view from left edge", "angled perspective"
-3. Add natural chaos: "scattered debris", "uneven terrain", "crooked fence"
-4. Avoid words that encourage symmetry: "road stretching ahead", "path into distance"
-5. Try: "diagonal view of highway", "looking from roadside", "asymmetric landscape"
-
-The `prompt_suggestion` should be 25-35 words total.
+If face marks keep appearing:
+```
+negative_prompt_suggestion: "text, words, letters, watermark, signature, spots, splotches, stains, freckles, marks on skin, dirt on face, dark patches"
+```

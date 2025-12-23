@@ -21,6 +21,7 @@ from cartoon_genai.scenes.constants import (
     SCENES_DIR,
 )
 from cartoon_genai.scenes.prompt import expand_prompt
+from cartoon_genai.scenes.title_card import generate_title_card_image
 from cartoon_genai.scenes.validator import generate_with_validation
 from cartoon_genai.script.schemas import ScriptScene
 from cartoon_genai.script.storage import load_script
@@ -113,7 +114,7 @@ async def generate_scene_image(
 
     style_uuid = group.style.phoenix_style_uuid
 
-    async def generate_fn(prompt: str) -> bytes:
+    async def generate_fn(prompt: str, negative: str | None) -> bytes:
         client = get_leonardo_client()
         return await client.generate_image(
             prompt=prompt,
@@ -121,7 +122,7 @@ async def generate_scene_image(
             height=SCENE_HEIGHT,
             style_image_id=style_image_id,
             character_image_id=char_image_id,
-            negative_prompt=SCENE_NEGATIVE_PROMPT,
+            negative_prompt=negative,
             style_uuid=style_uuid,
         )
 
@@ -129,6 +130,7 @@ async def generate_scene_image(
         output_path=output_path,
         expanded_prompt=expanded_prompt,
         generate_fn=generate_fn,
+        negative_prompt=SCENE_NEGATIVE_PROMPT,
     )
     logger.info(
         "Scene %d complete: score=%s, attempt=%d",
@@ -166,14 +168,14 @@ async def _generate_guest_image(
 
     style_uuid = group.style.phoenix_style_uuid
 
-    async def generate_fn(gen_prompt: str) -> bytes:
+    async def generate_fn(gen_prompt: str, negative: str | None) -> bytes:
         client = get_leonardo_client()
         return await client.generate_image(
             prompt=gen_prompt,
             width=SCENE_WIDTH,
             height=SCENE_HEIGHT,
             style_image_id=style_image_id,
-            negative_prompt=GUEST_NEGATIVE_PROMPT,
+            negative_prompt=negative,
             style_uuid=style_uuid,
         )
 
@@ -181,6 +183,7 @@ async def _generate_guest_image(
         output_path=output_path,
         expanded_prompt=prompt,
         generate_fn=generate_fn,
+        negative_prompt=GUEST_NEGATIVE_PROMPT,
     )
     logger.info(
         "Guest %s complete: score=%s, attempt=%d",
@@ -237,6 +240,10 @@ async def generate_episode_scenes(
             await _ensure_guest_images(guests, episode_guests, group, guests_dir)
 
     scenes_dir = _get_scenes_dir(project_id, episode_num)
+    base_path = scenes_dir.parent
+
+    if scene_id is None and script.title_card:
+        await generate_title_card_image(script.title_card, group, base_path)
 
     scenes = script.scenes
     if scene_id is not None:
@@ -262,6 +269,10 @@ async def generate_standalone_scenes(
     script = load_script(project_id)
 
     scenes_dir = _get_scenes_dir(project_id, None)
+    base_path = scenes_dir.parent
+
+    if scene_id is None and script.title_card:
+        await generate_title_card_image(script.title_card, group, base_path)
 
     scenes = script.scenes
     if scene_id is not None:
