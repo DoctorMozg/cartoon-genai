@@ -45,6 +45,26 @@ These prompts have already been tried and failed. You MUST try something DIFFERE
   - "Close-up" = character's face/head fills most of frame
   - If prompt says "wide" but image shows only character's face = FAIL
 
+### 1b. Style/Aesthetic Match (CRITICAL - score 4 or lower if wrong)
+
+Check if the OVERALL AESTHETIC matches the prompt. Wrong aesthetic = wrong image, even if content is correct.
+
+**AUTOMATIC FAIL (score ≤4) if:**
+- Prompt says "gritty/post-apocalyptic" but image looks like fashion photography
+- Prompt says "desaturated earth tones" but image is bright and saturated
+- Prompt says "worn/weathered clothing" but character wears clean modern clothes
+- Prompt says "abandoned/ruined" but environment looks clean and modern
+- Prompt says "heavy shadows" but image is evenly lit with no contrast
+- Prompt says "comic-book style" but image is photorealistic HDR
+- Image has dreamy/romantic mood when prompt requests tension/danger
+
+**Key aesthetic elements to check:**
+- Color grading (desaturated vs saturated, warm vs cold)
+- Lighting style (harsh shadows vs soft light)
+- Environment state (ruined/overgrown vs clean/modern)
+- Clothing style (survivalist/worn vs fashion/modern)
+- Overall mood (gritty vs polished, tense vs dreamy)
+
 ### 2. AI Artifact Detection (CRITICAL - auto-fail if present)
 
 **SEVERITY: 1-2 (instant rejection)**
@@ -92,13 +112,15 @@ If ANY artifacts are detected, score according to severity above.
 ## Scoring (1-10 scale)
 
 - **1-2**: Critical AI artifacts (glowing eyes, distorted face, extra limbs) OR completely wrong subject
-- **3-4**: Visible AI artifacts (hands, teeth, skin issues) OR major content mismatch
-- **5**: Multiple minor issues, borderline quality
+- **3-4**: Visible AI artifacts (hands, teeth, skin issues) OR major content mismatch OR **wrong aesthetic/mood**
+- **5**: Multiple minor issues, borderline quality, aesthetic partially off
 - **6**: Some issues but mostly acceptable, needs improvement
 - **7**: Good quality with minor imperfections, close to acceptable
-- **8**: Solid match, no significant artifacts, acceptable for use
-- **9**: Very good match, all main elements correct, natural appearance
-- **10**: Perfect match, all elements correct, no artifacts, excellent quality
+- **8**: Solid match, correct aesthetic, no significant artifacts, acceptable for use
+- **9**: Very good match, all main elements correct, correct mood/style, natural appearance
+- **10**: Perfect match, all elements correct, perfect aesthetic, no artifacts, excellent quality
+
+**CRITICAL**: If content matches but aesthetic is completely wrong (e.g., fashion photo instead of gritty post-apocalyptic), score is 3-4 maximum.
 
 **Acceptance threshold: 8 or higher**
 

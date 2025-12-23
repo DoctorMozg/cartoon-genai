@@ -110,4 +110,3 @@ def _get_font(size: int) -> ImageFont.FreeTypeFont:
             )
         except OSError:
             return ImageFont.load_default()
-

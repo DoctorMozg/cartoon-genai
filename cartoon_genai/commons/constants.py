@@ -20,8 +20,6 @@ KINO_CHARACTER_REFERENCE_ID = 133
 PHOENIX_STYLE_REFERENCE_ID = 166
 PHOENIX_CHARACTER_REFERENCE_ID = 397
 
-# Reference strength: "Low", "Mid", "High", "Ultra", "Max"
-# Lower = less influence from reference images
 STYLE_REFERENCE_STRENGTH = "Low"
 CHARACTER_REFERENCE_STRENGTH = "Low"
 
