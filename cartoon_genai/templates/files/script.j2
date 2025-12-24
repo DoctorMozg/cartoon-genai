@@ -246,9 +246,16 @@ The I2V model causes artifacts if not prompted correctly:
 - pan_right → "Gentle camera pan right, still subject"
 - drift → "Subtle camera drift, frozen moment"
 
+**SPECIAL CASES - When scene has VEHICLES, BUILDINGS, or OBJECTS that should NOT move:**
+- Use "drift" instead of pan_left/pan_right
+- Motion prompt: "Subtle camera drift, completely still scene"
+- OR: "Static camera, frozen environment"
+- NEVER use pan for scenes with cars, structures, or objects that could be misinterpreted as movable
+
 **NEVER MENTION:**
 - Character actions (walking, turning, breathing, blinking)
-- Object actions (falling, floating, swaying)
+- Object actions (falling, floating, swaying, moving)
+- Vehicles in motion (cars driving, wheels turning)
 - Particles (dust, sparks, smoke, rain, leaves, debris)
 - Body parts moving (hair, clothes, hands)
 - Anything ENTERING or LEAVING frame

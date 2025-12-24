@@ -102,7 +102,7 @@ def render_caption_frame(  # noqa: PLR0913
     box_opacity: float = 1.0,
 ) -> Image.Image:
     frame = Image.new("RGBA", (FRAME_WIDTH, FRAME_HEIGHT), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(frame)
+    draw = ImageDraw.Draw(frame, mode="RGBA")
 
     margin_h = int(FRAME_WIDTH * BOX_MARGIN_H_PERCENT)
     margin_bottom = int(FRAME_HEIGHT * BOX_MARGIN_BOTTOM_PERCENT)
@@ -141,6 +141,8 @@ def render_caption_frame(  # noqa: PLR0913
             character_name.upper(),
             font=name_font,
             fill=name_with_opacity,
+            stroke_width=1,
+            stroke_fill=(0, 0, 0, int(128 * box_opacity)),
         )
         text_y += NAME_FONT_SIZE + NAME_LINE_SPACING
 
@@ -154,7 +156,14 @@ def render_caption_frame(  # noqa: PLR0913
             opacity = word_opacities[idx] * box_opacity
             if opacity > 0:
                 color = _apply_opacity(text_color, opacity)
-                draw.text((x, text_y), word, font=text_font, fill=color)
+                draw.text(
+                    (x, text_y),
+                    word,
+                    font=text_font,
+                    fill=color,
+                    stroke_width=1,
+                    stroke_fill=(0, 0, 0, int(128 * opacity)),
+                )
             bbox = text_font.getbbox(word + " ")
             x += bbox[2] - bbox[0]
         text_y += FONT_SIZE + LINE_SPACING

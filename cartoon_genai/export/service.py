@@ -4,7 +4,7 @@ import logging
 from pathlib import Path
 
 from moviepy import AudioFileClip, VideoClip, VideoFileClip
-from moviepy.video.fx import Loop
+from moviepy.video.fx import Freeze
 
 from cartoon_genai.animate.constants import CLIP_FILE_PATTERN, CLIPS_DIR
 from cartoon_genai.audio.constants import AUDIO_DIR, AUDIO_EXT, SCENE_FILE_PATTERN
@@ -24,14 +24,34 @@ from cartoon_genai.subtitles.pipeline import SUBTITLED_DIR
 
 logger = logging.getLogger(__name__)
 
+DURATION_TOLERANCE = 0.05
+
 
 def _sync_clip_to_audio(clip: VideoClip, audio: AudioFileClip) -> VideoClip:
+    duration_diff = abs(clip.duration - audio.duration)
+
+    if duration_diff < DURATION_TOLERANCE:
+        logger.debug(
+            "Clip duration (%.3fs) close to audio (%.3fs), using as-is",
+            clip.duration,
+            audio.duration,
+        )
+        return clip.with_audio(audio)
+
     if clip.duration > audio.duration:
         logger.debug("Trimming clip from %.2fs to %.2fs", clip.duration, audio.duration)
         clip = clip.subclipped(0, audio.duration)
-    elif clip.duration < audio.duration:
-        logger.debug("Looping clip from %.2fs to %.2fs", clip.duration, audio.duration)
-        clip = clip.with_effects([Loop(duration=audio.duration)])
+    else:
+        extend_duration = audio.duration - clip.duration
+        logger.debug(
+            "Extending clip with freeze frame from %.2fs to %.2fs (%.3fs extension)",
+            clip.duration,
+            audio.duration,
+            extend_duration,
+        )
+        clip = clip.with_effects(
+            [Freeze(t="end", freeze_duration=extend_duration, total_duration=None)]
+        )
 
     return clip.with_audio(audio)
 

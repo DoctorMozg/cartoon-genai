@@ -15,12 +15,13 @@ from cartoon_genai.subtitles.constants import (
 )
 from cartoon_genai.subtitles.renderer import render_caption_frame
 
-MIN_VISIBLE_OPACITY = 0.01
 BRACKET_TAG_PATTERN = re.compile(r"^\[.*\]$")
 
 
-def _get_box_opacity(t: float, speech_end: float) -> float:
-    fade_out_start = speech_end + HOLD_AFTER_SPEECH
+def _get_box_opacity(t: float, speech_end: float, total_duration: float) -> float:
+    fade_out_start = min(
+        speech_end + HOLD_AFTER_SPEECH, total_duration - FADE_OUT_DURATION
+    )
 
     if t < FADE_IN_DURATION:
         return t / FADE_IN_DURATION
@@ -56,24 +57,21 @@ def generate_subtitle_frames(  # noqa: PLR0913
     output_dir: Path,
     fps: float = 30.0,
     character_name: str | None = None,
+    clip_duration: float | None = None,
 ) -> list[Path]:
     filtered = [(w.word, w.start) for w in timing.words if not _is_bracket_tag(w.word)]
     words = [w for w, _ in filtered]
 
     speech_end = timing.words[-1].end if timing.words else 0.0
-    total_duration = speech_end + HOLD_AFTER_SPEECH + FADE_OUT_DURATION
+    total_duration = clip_duration if clip_duration else timing.duration
     total_frames = math.ceil(total_duration * fps)
 
     output_dir.mkdir(parents=True, exist_ok=True)
     frame_paths: list[Path] = []
-    output_idx = 0
 
     for frame_idx in range(total_frames):
         t = frame_idx / fps
-        box_opacity = _get_box_opacity(t, speech_end)
-
-        if box_opacity <= MIN_VISIBLE_OPACITY:
-            continue
+        box_opacity = _get_box_opacity(t, speech_end, total_duration)
 
         word_opacities = _get_word_opacities(filtered, t)
 
@@ -83,12 +81,11 @@ def generate_subtitle_frames(  # noqa: PLR0913
             box_type=box_type,
             style=style,
             character_name=character_name,
-            box_opacity=box_opacity,
+            box_opacity=max(0.0, box_opacity),
         )
 
-        frame_path = output_dir / f"subtitle_{output_idx:05d}.png"
+        frame_path = output_dir / f"subtitle_{frame_idx:05d}.png"
         frame.save(frame_path, "PNG")
         frame_paths.append(frame_path)
-        output_idx += 1
 
     return frame_paths

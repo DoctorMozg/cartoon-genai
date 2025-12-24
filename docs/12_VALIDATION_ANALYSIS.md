@@ -26,7 +26,7 @@ art_direction: Gritty comic-book realism, heavy shadows, desaturated earth tones
 
 **Examples from logs:**
 ```
-Prompt: "Extreme close-up, wedding ring catching last light, darkness surrounding, 
+Prompt: "Extreme close-up, wedding ring catching last light, darkness surrounding,
          Focus on expressive faces."
 Issue: No faces in this shot! Confuses the AI.
 ```
@@ -105,7 +105,7 @@ Longer art_direction gets:
 
 **Current (26 words):**
 ```
-Gritty comic-book realism, heavy shadows, desaturated earth tones with rust-red 
+Gritty comic-book realism, heavy shadows, desaturated earth tones with rust-red
 accents. Cinematic lens flare through clouds. Focus on expressive faces.
 ```
 
@@ -226,9 +226,9 @@ Consider teaching the validator to expect:
 
 **Original prompt:**
 ```
-Silhouette of two figures holding hands against golden sunset on empty highway, 
-abandoned cars stretching behind them, Gritty comic-book realism, heavy shadows, 
-desaturated earth tones with rust-red accents. Cinematic lens flare through clouds. 
+Silhouette of two figures holding hands against golden sunset on empty highway,
+abandoned cars stretching behind them, Gritty comic-book realism, heavy shadows,
+desaturated earth tones with rust-red accents. Cinematic lens flare through clouds.
 Focus on expressive faces.
 ```
 
@@ -241,7 +241,7 @@ Focus on expressive faces.
 
 **Improved prompt:**
 ```
-Silhouette of two figures holding hands on empty highway at dusk, abandoned cars 
+Silhouette of two figures holding hands on empty highway at dusk, abandoned cars
 visible. Harsh shadows, muted tones, post-apocalyptic atmosphere.
 ```
 
@@ -262,4 +262,3 @@ The validation system is working well at catching issues. The main problems are:
 4. **Counting ambiguities** → Be explicit about single person vs multiple people
 
 Implementing these changes should improve first-attempt success rate from 32% to 50%+ and reduce average attempts from 2.76 to under 2.0.
-

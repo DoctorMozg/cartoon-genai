@@ -6,7 +6,9 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from cartoon_genai.audio.timing import load_timing
+from moviepy import VideoFileClip
+
+from cartoon_genai.audio.timing import SpeechTiming, load_timing
 from cartoon_genai.groups.schemas.group import Group, SubtitleStyle
 from cartoon_genai.script.schemas.script import ScriptScene
 from cartoon_genai.subtitles.box_types import BoxType
@@ -18,6 +20,19 @@ from cartoon_genai.subtitles.schemas import (
 logger = logging.getLogger(__name__)
 
 DEFAULT_FPS = 30.0
+
+
+def _is_tag_word(word: str) -> bool:
+    return word.startswith("[") or word.endswith("]")
+
+
+def _clean_timing(timing: SpeechTiming) -> SpeechTiming:
+    cleaned_words = [word for word in timing.words if not _is_tag_word(word.word)]
+    return SpeechTiming(
+        text=timing.text,
+        words=cleaned_words,
+        duration=timing.duration,
+    )
 
 
 def _get_character_style(
@@ -51,8 +66,22 @@ def add_subtitles_to_clip(  # noqa: PLR0913
         shutil.copy(clip_path, output_path)
         return output_path
 
+    timing = _clean_timing(timing)
+
+    if not timing.words:
+        logger.warning(
+            "No words left after cleaning tags for scene %d, skipping subtitles",
+            scene.id,
+        )
+        shutil.copy(clip_path, output_path)
+        return output_path
+
     style, character_name = _get_character_style(scene.character, group)
     box_type = BoxType(scene.box_type)
+
+    clip = VideoFileClip(str(clip_path))
+    clip_duration = clip.duration
+    clip.close()
 
     with tempfile.TemporaryDirectory() as temp_dir:
         frames_dir = Path(temp_dir) / "frames"
@@ -63,6 +92,7 @@ def add_subtitles_to_clip(  # noqa: PLR0913
             output_dir=frames_dir,
             fps=fps,
             character_name=character_name,
+            clip_duration=clip_duration,
         )
 
         if not frame_paths:
@@ -92,7 +122,7 @@ def _overlay_frames_with_ffmpeg(
         "-i",
         str(frames_dir / "subtitle_%05d.png"),
         "-filter_complex",
-        "[0:v][1:v]overlay=0:0:shortest=1[out]",
+        "[0:v][1:v]overlay=0:0[out]",
         "-map",
         "[out]",
         "-map",
