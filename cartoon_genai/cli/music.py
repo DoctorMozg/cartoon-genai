@@ -17,8 +17,8 @@ music_app = typer.Typer(name="music", help="Generate background music with Music
 @music_app.command("generate")
 def generate(
     project: str = typer.Option(..., "--project", "-p", help="Project ID"),
-    episode: int | None = typer.Option(None, "--episode", "-e", help="Episode number"),
-    duration: float | None = typer.Option(None, "--duration", "-d", help="Duration in seconds"),
+    episode: int | None = typer.Option(None, "--episode", "-e"),
+    duration: float | None = typer.Option(None, "--duration", "-d"),
 ) -> None:
     """Generate background music for a project episode."""
     proj = load_project(project)
@@ -39,11 +39,10 @@ def generate(
 @music_app.command("preview")
 def preview(
     prompt: str = typer.Option(..., "--prompt", "-m", help="Music prompt"),
-    output: Path = typer.Option(Path("preview_music.wav"), "--output", "-o", help="Output file"),
-    duration: float = typer.Option(22.0, "--duration", "-d", help="Duration in seconds"),
+    output: Path = typer.Option(Path("preview_music.wav"), "--output", "-o"),
+    duration: float = typer.Option(22.0, "--duration", "-d"),
 ) -> None:
     """Preview music generation with a custom prompt."""
     typer.echo(f"Generating {duration}s preview...")
     result = preview_music(prompt, output, duration)
     typer.echo(f"Preview saved to: {result}")
-

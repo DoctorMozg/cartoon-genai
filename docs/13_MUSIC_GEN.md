@@ -64,7 +64,7 @@ Music prompts should specify:
 
 ```yaml
 # group.yaml
-music_prompt: "dark ambient electronic, slow tempo, atmospheric synth pads, 
+music_prompt: "dark ambient electronic, slow tempo, atmospheric synth pads,
                subtle tension, cinematic underscore, seamless loop"
 ```
 
@@ -102,28 +102,28 @@ Use these emotion descriptors that match script dialogue tags:
 
 **Post-apocalyptic / Zombie:**
 ```
-desolate ambient, sparse piano, distant drones, 
-wind textures, haunting, slow tempo, hopeless, 
+desolate ambient, sparse piano, distant drones,
+wind textures, haunting, slow tempo, hopeless,
 seamless loop, no percussion
 ```
 
 **Noir / Detective:**
 ```
-dark jazz undertones, smoky atmosphere, 
+dark jazz undertones, smoky atmosphere,
 solo saxophone hints, urban night, mysterious,
 slow blues tempo, film noir, seamless loop
 ```
 
 **Horror / Supernatural:**
 ```
-creeping ambient, dissonant strings, 
-low frequency drones, unsettling, 
+creeping ambient, dissonant strings,
+low frequency drones, unsettling,
 building dread, sparse notes, seamless loop
 ```
 
 **Action / Thriller:**
 ```
-tense electronic, pulsing synth bass, 
+tense electronic, pulsing synth bass,
 rhythmic urgency, cinematic tension,
 driving tempo, no drop, seamless loop
 ```
@@ -138,7 +138,7 @@ Follow this order for consistent results:
 
 **Example:**
 ```
-dark ambient electronic, slow tempo, 
+dark ambient electronic, slow tempo,
 atmospheric synth pads and distant strings,
 haunting and desolate, sparse textures,
 seamless loop, no vocals, no drums
@@ -200,17 +200,17 @@ class MusicGenerator:
     def __init__(self, model_id: str = MODEL_ID):
         self.model = None
         self.model_id = model_id
-    
+
     def load(self) -> None:
         """Load model to GPU (lazy initialization)."""
-    
+
     def generate(
         self,
         prompt: str,
         duration_seconds: float,
     ) -> AudioSegment:
         """Generate music from text prompt."""
-    
+
     def generate_looped(
         self,
         prompt: str,
@@ -218,7 +218,7 @@ class MusicGenerator:
         chunk_duration: float = 22.0,
     ) -> AudioSegment:
         """Generate loopable music for target duration."""
-    
+
     def unload(self) -> None:
         """Unload model from GPU to free VRAM."""
 ```
@@ -248,12 +248,12 @@ def generate_chunk(model, processor, prompt: str) -> AudioSegment:
     inputs = processor(text=[prompt], padding=True, return_tensors="pt")
     if torch.cuda.is_available():
         inputs = inputs.to("cuda")
-    
+
     max_tokens = int(22 * 50)  # 22 seconds * 50 tokens/second
-    
+
     with torch.inference_mode():
         audio_values = model.generate(**inputs, max_new_tokens=max_tokens)
-    
+
     audio_array = audio_values[0, 0].cpu().numpy()
     return AudioSegment(audio_array.tobytes(), frame_rate=32000, sample_width=4, channels=1)
 ```
@@ -268,17 +268,17 @@ def extend_with_loop(
 ) -> AudioSegment:
     if len(audio) >= target_duration_ms:
         return audio[:target_duration_ms]
-    
+
     # Calculate loops needed
     effective_chunk = len(audio) - crossfade_ms
     loops_needed = (target_duration_ms - len(audio)) // effective_chunk + 1
-    
+
     result = audio
     for _ in range(loops_needed):
         result = result.append(audio, crossfade=crossfade_ms)
         if len(result) >= target_duration_ms:
             break
-    
+
     return result[:target_duration_ms]
 ```
 
@@ -291,7 +291,7 @@ def generate_episode_audio(project_id, episode_num):
     # 1. Generate dialogue + SFX for each scene
     for scene in scenes:
         generate_scene_audio(scene, ...)
-    
+
     # 2. Generate music (ElevenLabs SFX - limited)
     if group.music_prompt:
         music_path = generate_episode_music(group, total_duration, audio_dir)
@@ -305,7 +305,7 @@ def generate_episode_audio(project_id, episode_num):
     # 1. Generate dialogue + SFX for each scene
     for scene in scenes:
         generate_scene_audio(scene, ...)
-    
+
     # 2. Generate music (MusicGen - unlimited duration)
     if group.music_prompt:
         from cartoon_genai.music import generate_music_track
@@ -354,7 +354,7 @@ music:
 
 ```yaml
 music_prompt: |
-  dark ambient electronic, slow tempo, 
+  dark ambient electronic, slow tempo,
   atmospheric synth pads and distant strings,
   haunting and desolate, sparse textures,
   seamless loop, no vocals, no drums
@@ -449,4 +449,3 @@ output/my_episode/
 2. **Scene-specific music**: Generate different music for different scene moods
 3. **Music transitions**: Fade between different music sections at scene breaks
 4. **Caching**: Cache generated music for reuse across episodes with same prompt
-

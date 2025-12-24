@@ -27,6 +27,7 @@ dependencies = [
     "super-image>=0.2.0",
     "sdnq",
     "ftfy>=6.3.1",
+    "scipy>=1.10.0",
 ]
 
 [project.optional-dependencies]

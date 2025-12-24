@@ -561,6 +561,53 @@ Target:
     TTS (ElevenLabs) + Music (MusicGen) + SFX (AudioLDM 2) → Mix
 ```
 
+## Manual Installation: rife-ncnn-vulkan-python
+
+The RIFE frame interpolation library requires manual installation from source due to CMake
+compatibility issues with Python 3.13. Pre-built wheels are not available.
+
+### Prerequisites
+
+```bash
+# Ubuntu/Debian
+sudo apt install cmake ninja-build swig libvulkan-dev
+
+# Fedora
+sudo dnf install cmake ninja-build swig vulkan-devel
+```
+
+### Installation Steps
+
+```bash
+# Clone with submodules
+cd /tmp
+git clone --recursive https://github.com/ArchieMeng/rife-ncnn-vulkan-python.git
+
+# From the project directory, install build deps and build
+cd /path/to/cartoon-genai
+uv pip install cmake-build-extension ninja setuptools-scm
+
+# Build and install with CMake policy workaround
+CMAKE_POLICY_VERSION_MINIMUM=3.5 uv pip install /tmp/rife-ncnn-vulkan-python --no-build-isolation
+```
+
+### Verify Installation
+
+```python
+from rife_ncnn_vulkan_python import Rife
+rife = Rife(gpuid=0)
+print("RIFE loaded successfully")
+```
+
+### Troubleshooting
+
+| Error | Solution |
+|-------|----------|
+| `No module named 'cmake_build_extension'` | `pip install cmake-build-extension` |
+| `Vulkan not found` | Install Vulkan SDK: `sudo apt install libvulkan-dev` |
+| `SWIG not found` | Install SWIG: `sudo apt install swig` |
+| CMake version error | Use `CMAKE_POLICY_VERSION_MINIMUM=3.5` env var |
+
 ## Notes
 
 - **Memory management**: Only one large model loads at a time (unload previous before loading next)

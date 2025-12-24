@@ -18,4 +18,3 @@ GENERATION_PARAMS = {
     "top_k": 250,
     "top_p": 0.0,
 }
-

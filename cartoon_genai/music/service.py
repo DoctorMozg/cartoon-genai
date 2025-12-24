@@ -3,8 +3,13 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
+from cartoon_genai.audio.service import (
+    _apply_ambient_and_music_to_scenes,
+    _calculate_total_duration,
+    generate_all_ambient,
+)
 from cartoon_genai.groups import load_group
-from cartoon_genai.music.constants import DEFAULT_DURATION_SECONDS, MUSIC_FILENAME
+from cartoon_genai.music.constants import MUSIC_FILENAME
 from cartoon_genai.music.generator import generate_music, unload_model
 from cartoon_genai.project import load_project
 from cartoon_genai.project.storage import get_episode_path, get_project_path
@@ -48,17 +53,27 @@ def generate_episode_music(
 ) -> Path:
     project = load_project(project_id)
     group = load_group(project.group)
+    script = load_script(project_id, episode_num)
 
     if not group.music_prompt:
         msg = f"Group {project.group} has no music_prompt configured"
         raise ValueError(msg)
 
     audio_dir = _get_audio_dir(project_id, episode_num)
-    output_path = audio_dir / MUSIC_FILENAME
+    music_path = audio_dir / MUSIC_FILENAME
 
-    duration = duration_seconds or DEFAULT_DURATION_SECONDS
+    duration = duration_seconds or _calculate_total_duration(script.scenes, audio_dir)
+    generate_music_file(group.music_prompt, duration, music_path)
 
-    return generate_music_file(group.music_prompt, duration, output_path)
+    logger.info("Generating ambient sounds for locations")
+    ambient_paths = generate_all_ambient(script.scenes, group, audio_dir)
+
+    logger.info("Applying ambient and music to scenes")
+    _apply_ambient_and_music_to_scenes(
+        script.scenes, audio_dir, ambient_paths, music_path, project
+    )
+
+    return music_path
 
 
 def generate_standalone_music(
@@ -67,17 +82,27 @@ def generate_standalone_music(
 ) -> Path:
     project = load_project(project_id)
     group = load_group(project.group)
+    script = load_script(project_id)
 
     if not group.music_prompt:
         msg = f"Group {project.group} has no music_prompt configured"
         raise ValueError(msg)
 
     audio_dir = _get_audio_dir(project_id, None)
-    output_path = audio_dir / MUSIC_FILENAME
+    music_path = audio_dir / MUSIC_FILENAME
 
-    duration = duration_seconds or DEFAULT_DURATION_SECONDS
+    duration = duration_seconds or _calculate_total_duration(script.scenes, audio_dir)
+    generate_music_file(group.music_prompt, duration, music_path)
 
-    return generate_music_file(group.music_prompt, duration, output_path)
+    logger.info("Generating ambient sounds for locations")
+    ambient_paths = generate_all_ambient(script.scenes, group, audio_dir)
+
+    logger.info("Applying ambient and music to scenes")
+    _apply_ambient_and_music_to_scenes(
+        script.scenes, audio_dir, ambient_paths, music_path, project
+    )
+
+    return music_path
 
 
 def preview_music(
@@ -87,4 +112,3 @@ def preview_music(
 ) -> Path:
     logger.info("Previewing music: %s", prompt[:50])
     return generate_music_file(prompt, duration_seconds, output_path)
-

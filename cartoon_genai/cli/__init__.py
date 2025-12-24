@@ -25,6 +25,8 @@ logging.basicConfig(
 
 logging.getLogger("httpcore.http11").setLevel(logging.WARNING)
 logging.getLogger("anthropic._base_client").setLevel(logging.WARNING)
+logging.getLogger("urllib3.connectionpool").setLevel(logging.WARNING)
+
 
 app = typer.Typer(name="cartoon", help="Cartoon GenAI - Motion comic generator")
 

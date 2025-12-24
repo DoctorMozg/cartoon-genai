@@ -185,6 +185,54 @@ def generate_location_ambient(
     return ambient_path
 
 
+def generate_all_ambient(
+    script_scenes: list[ScriptScene],
+    group: Group,
+    audio_dir: Path,
+) -> dict[str, Path]:
+    unique_locations = {scene.location for scene in script_scenes}
+    ambient_paths: dict[str, Path] = {}
+
+    for location_id in unique_locations:
+        location = next((loc for loc in group.locations if loc.id == location_id), None)
+        if not location or not location.ambient_prompt:
+            logger.debug("Skipping ambient for %s (no prompt)", location_id)
+            continue
+
+        ambient_file = audio_dir / AMBIENT_FILENAME_PATTERN.format(location_id)
+        if ambient_file.exists():
+            logger.debug("Ambient exists: %s", ambient_file)
+            ambient_paths[location_id] = ambient_file
+            continue
+
+        total_duration = _calculate_location_duration(
+            script_scenes, location_id, audio_dir
+        )
+        try:
+            path = generate_location_ambient(
+                group, location_id, total_duration, audio_dir
+            )
+            ambient_paths[location_id] = path
+        except ValueError as e:
+            logger.warning("Failed to generate ambient for %s: %s", location_id, e)
+
+    return ambient_paths
+
+
+def _calculate_location_duration(
+    script_scenes: list[ScriptScene],
+    location_id: str,
+    audio_dir: Path,
+) -> float:
+    total_ms = 0
+    for scene in script_scenes:
+        if scene.location == location_id:
+            scene_path = audio_dir / f"{SCENE_FILE_PATTERN.format(scene.id)}.wav"
+            if scene_path.exists():
+                total_ms += get_duration_ms(scene_path)
+    return total_ms / 1000.0
+
+
 def generate_episode_music(
     group: Group,
     duration_seconds: float,
@@ -218,12 +266,13 @@ def generate_episode_music(
     return music_path
 
 
-def mix_with_ambient_and_music(
+def _mix_scene_with_layers(  # noqa: PLR0913
     scene_audio_path: Path,
     ambient_path: Path | None,
+    ambient_offset_ms: int,
     music_path: Path | None,
+    music_offset_ms: int,
     project: Project,
-    offset_ms: int = 0,
 ) -> AudioSegment:
     scene = AudioSegment.from_wav(str(scene_audio_path))
 
@@ -231,9 +280,10 @@ def mix_with_ambient_and_music(
         ambient = AudioSegment.from_wav(str(ambient_path))
         ambient_vol = project.mix.ambient_volume_db or DEFAULT_AMBIENT_VOLUME_DB
         ambient = ambient + ambient_vol
-        ambient_slice = ambient[offset_ms : offset_ms + len(scene)]
+        ambient_slice = ambient[ambient_offset_ms : ambient_offset_ms + len(scene)]
         if len(ambient_slice) < len(scene):
-            ambient_slice = ambient_slice * (len(scene) // len(ambient_slice) + 1)
+            loops = (len(scene) // len(ambient_slice)) + 1
+            ambient_slice = ambient_slice * loops
             ambient_slice = ambient_slice[: len(scene)]
         scene = scene.overlay(ambient_slice)
 
@@ -241,9 +291,10 @@ def mix_with_ambient_and_music(
         music = AudioSegment.from_wav(str(music_path))
         music_vol = project.mix.music_volume_db or DEFAULT_MUSIC_VOLUME_DB
         music = music + music_vol
-        music_slice = music[offset_ms : offset_ms + len(scene)]
+        music_slice = music[music_offset_ms : music_offset_ms + len(scene)]
         if len(music_slice) < len(scene):
-            music_slice = music_slice * (len(scene) // len(music_slice) + 1)
+            loops = (len(scene) // len(music_slice)) + 1
+            music_slice = music_slice * loops
             music_slice = music_slice[: len(scene)]
         scene = scene.overlay(music_slice)
 
@@ -261,31 +312,43 @@ def _calculate_total_duration(
     return total_ms / 1000.0 + 10.0
 
 
-def _apply_music_to_scenes(
+def _apply_ambient_and_music_to_scenes(
     script_scenes: list[ScriptScene],
     audio_dir: Path,
-    music_path: Path,
+    ambient_paths: dict[str, Path],
+    music_path: Path | None,
     project: Project,
 ) -> None:
-    logger.info("Applying music to %d scenes", len(script_scenes))
+    logger.info(
+        "Applying ambient (%d locations) and music to %d scenes",
+        len(ambient_paths),
+        len(script_scenes),
+    )
 
-    offset_ms = 0
+    music_offset_ms = 0
+    location_offsets: dict[str, int] = {}
+
     for scene in script_scenes:
         scene_path = audio_dir / f"{SCENE_FILE_PATTERN.format(scene.id)}.wav"
         if not scene_path.exists():
             continue
 
-        mixed = mix_with_ambient_and_music(
+        ambient_path = ambient_paths.get(scene.location)
+        ambient_offset = location_offsets.get(scene.location, 0)
+
+        mixed = _mix_scene_with_layers(
             scene_audio_path=scene_path,
-            ambient_path=None,
+            ambient_path=ambient_path,
+            ambient_offset_ms=ambient_offset,
             music_path=music_path,
+            music_offset_ms=music_offset_ms,
             project=project,
-            offset_ms=offset_ms,
         )
 
         mixed.export(str(scene_path), format="wav")
-        offset_ms += len(mixed)
-        logger.debug("Applied music to scene %d (offset: %d ms)", scene.id, offset_ms)
+        music_offset_ms += len(mixed)
+        location_offsets[scene.location] = ambient_offset + len(mixed)
+        logger.debug("Applied layers to scene %d", scene.id)
 
 
 def generate_episode_audio(
@@ -313,11 +376,6 @@ def generate_episode_audio(
     for scene in scenes:
         generate_scene_audio(scene, group, project, audio_dir, guests)
 
-    if scene_id is None and group.music_prompt:
-        total_duration = _calculate_total_duration(script.scenes, audio_dir)
-        music_path = generate_episode_music(group, total_duration, audio_dir)
-        _apply_music_to_scenes(script.scenes, audio_dir, music_path, project)
-
     logger.info("Audio generation complete: %d scenes", len(scenes))
 
 
@@ -342,11 +400,6 @@ def generate_standalone_audio(
 
     for scene in scenes:
         generate_scene_audio(scene, group, project, audio_dir)
-
-    if scene_id is None and group.music_prompt:
-        total_duration = _calculate_total_duration(script.scenes, audio_dir)
-        music_path = generate_episode_music(group, total_duration, audio_dir)
-        _apply_music_to_scenes(script.scenes, audio_dir, music_path, project)
 
     logger.info("Audio generation complete: %d scenes", len(scenes))
 
