@@ -26,6 +26,7 @@ from cartoon_genai.diffusion.constants import (
     NUM_INFERENCE_STEPS,
     OUTPUT_FPS,
     OUTPUT_HEIGHT,
+    OUTPUT_QUALITY,
     OUTPUT_WIDTH,
     RIFE_MODEL,
     UPSCALE_FACTOR,
@@ -182,13 +183,42 @@ def _calculate_num_frames(target_duration: float | None) -> int:
     return max(MIN_FRAMES, min(needed_frames, MAX_FRAMES))
 
 
-def generate_video(
+def _create_static_video(
+    image_path: Path,
+    output_path: Path,
+    target_duration: float | None = None,
+) -> Path:
+    logger.info("Creating static video (draft mode): %s", image_path.name)
+
+    image = load_image(str(image_path))
+    image = image.resize((OUTPUT_WIDTH, OUTPUT_HEIGHT), Image.LANCZOS)
+
+    duration = target_duration or (MAX_FRAMES / OUTPUT_FPS)
+    num_frames = int(duration * OUTPUT_FPS)
+
+    logger.info(
+        "Creating %d static frames (%.1fs at %dfps)", num_frames, duration, OUTPUT_FPS
+    )
+
+    frames = [image] * num_frames
+    export_to_video(frames, str(output_path), fps=OUTPUT_FPS)
+
+    logger.info("Draft video complete: %s (%.1fs)", output_path, duration)
+    return output_path
+
+
+def generate_video(  # noqa: PLR0913
     image_path: Path,
     prompt: str,
     output_path: Path,
     target_duration: float | None = None,
     seed: int = 42,
+    inference_steps: int = NUM_INFERENCE_STEPS,
+    draft_mode: bool = False,
 ) -> Path:
+    if draft_mode:
+        return _create_static_video(image_path, output_path, target_duration)
+
     logger.info("Generating video for: %s", image_path.name)
     logger.debug("Motion prompt: %s", prompt)
 
@@ -203,7 +233,7 @@ def generate_video(
         "Generating %d frames for %.1fs target (%d inference steps)",
         num_frames,
         target_duration or 0,
-        NUM_INFERENCE_STEPS,
+        inference_steps,
     )
 
     generator = torch.Generator(device="cuda").manual_seed(seed)
@@ -214,7 +244,7 @@ def generate_video(
         height=HEIGHT,
         width=WIDTH,
         num_frames=num_frames,
-        num_inference_steps=NUM_INFERENCE_STEPS,
+        num_inference_steps=inference_steps,
         guidance_scale=GUIDANCE_SCALE,
         generator=generator,
     ).frames[0]
@@ -237,7 +267,13 @@ def generate_video(
 
     with tempfile.TemporaryDirectory() as tmpdir:
         interpolated_path = Path(tmpdir) / "interpolated.mp4"
-        export_to_video(upscaled_frames, str(interpolated_path), fps=OUTPUT_FPS)
+        export_to_video(
+            upscaled_frames,
+            str(interpolated_path),
+            fps=OUTPUT_FPS,
+            quality=OUTPUT_QUALITY,
+            bitrate="10M",
+        )
 
         if target_duration and target_duration > interp_duration:
             _loop_video(interpolated_path, output_path, target_duration)

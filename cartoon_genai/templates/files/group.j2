@@ -79,11 +79,25 @@ Generate a structured group with:
   - location_reference: Generic environment mood, 20-30 words
 
 **art_direction RULES** (critical — this text is added to EVERY image prompt):
-- Keep it SHORT: 15-25 words max
-- Focus on COMPOSITION and MOOD, not skin/face texture
-- NEVER include: "weathered", "gritty textures", "ink work", "heavy shadows on skin"
-- GOOD: "Gritty realism, heavy shadows, moody lighting. Cinematic noir atmosphere."
-- BAD: "Gritty realism with heavy ink textures on weathered faces" (causes artifacts)
+- Keep it SHORT: 10-15 words max (shorter = better results)
+- Focus on LIGHTING and MOOD only — composition varies per scene
+- NEVER include context-specific elements:
+  - NO "Focus on expressive faces" (some shots have no faces)
+  - NO "lens flare through clouds" (doesn't apply to interiors)
+  - NO color words like "golden", "warm" (conflicts with night scenes)
+- NEVER include texture words: "weathered", "gritty textures", "ink work"
+- Use GENERIC lighting/style terms that work for ALL scenes
+
+GOOD examples (10-15 words):
+- "Harsh shadows, muted earth tones, comic ink style, matte textures"
+- "Heavy shadows, desaturated colors, post-apocalyptic atmosphere"
+- "Noir lighting, deep blacks, high contrast, moody atmosphere"
+
+BAD examples:
+- "Focus on expressive faces" — fails for object/back-view shots
+- "Cinematic lens flare through clouds" — doesn't apply indoors
+- "Golden warm tones" — conflicts with night/dark scenes
+- "Gritty realism with heavy ink textures on weathered faces" — causes artifacts
 
 {% include 'partials/phoenix_styles.j2' %}
 

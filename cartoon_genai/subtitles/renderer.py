@@ -6,7 +6,6 @@ from cartoon_genai.groups.schemas.group import SubtitleStyle
 from cartoon_genai.subtitles.box_types import BoxType, draw_box
 from cartoon_genai.subtitles.constants import (
     BOLD_FONT,
-    BOX_HEIGHT_PERCENT,
     BOX_MARGIN_BOTTOM_PERCENT,
     BOX_MARGIN_H_PERCENT,
     BOX_PADDING,
@@ -15,7 +14,9 @@ from cartoon_genai.subtitles.constants import (
     FONT_SIZE,
     FRAME_HEIGHT,
     FRAME_WIDTH,
+    LINE_SPACING,
     NAME_FONT_SIZE,
+    NAME_LINE_SPACING,
 )
 
 HEX_RGB_LEN = 6
@@ -54,9 +55,47 @@ def _apply_opacity(color: tuple[int, int, int, int], opacity: float) -> tuple[in
     return (r, g, b, int(a * opacity))
 
 
+def _calculate_box_height(
+    full_text: str,
+    text_font: ImageFont.FreeTypeFont,
+    max_width: int,
+    has_name: bool,
+) -> int:
+    lines = _wrap_text(full_text, text_font, max_width)
+    text_height = len(lines) * (FONT_SIZE + LINE_SPACING)
+    name_height = (NAME_FONT_SIZE + NAME_LINE_SPACING) if has_name else 0
+    return name_height + text_height + (BOX_PADDING * 2)
+
+
+def _wrap_words_with_indices(
+    words: list[str], font: ImageFont.FreeTypeFont, max_width: int
+) -> list[list[int]]:
+    lines: list[list[int]] = []
+    current_line: list[int] = []
+    current_text: list[str] = []
+
+    for i, word in enumerate(words):
+        test_line = " ".join([*current_text, word])
+        bbox = font.getbbox(test_line)
+        width = bbox[2] - bbox[0]
+        if width <= max_width:
+            current_line.append(i)
+            current_text.append(word)
+        else:
+            if current_line:
+                lines.append(current_line)
+            current_line = [i]
+            current_text = [word]
+
+    if current_line:
+        lines.append(current_line)
+
+    return lines
+
+
 def render_caption_frame(  # noqa: PLR0913
     words: list[str],
-    visible_words: int,
+    word_opacities: list[float],
     box_type: BoxType,
     style: SubtitleStyle,
     character_name: str | None = None,
@@ -67,12 +106,19 @@ def render_caption_frame(  # noqa: PLR0913
 
     margin_h = int(FRAME_WIDTH * BOX_MARGIN_H_PERCENT)
     margin_bottom = int(FRAME_HEIGHT * BOX_MARGIN_BOTTOM_PERCENT)
-    box_height = int(FRAME_HEIGHT * BOX_HEIGHT_PERCENT)
 
     box_x1 = margin_h
+    box_x2 = FRAME_WIDTH - margin_h
+    max_width = box_x2 - box_x1 - (BOX_PADDING * 2)
+
+    text_font = _load_font(DEFAULT_FONT, FONT_SIZE)
+    full_text = " ".join(words)
+    box_height = _calculate_box_height(
+        full_text, text_font, max_width, bool(character_name)
+    )
+
     box_y2 = FRAME_HEIGHT - margin_bottom
     box_y1 = box_y2 - box_height
-    box_x2 = FRAME_WIDTH - margin_h
 
     bg_color = _hex_to_rgba(style.background)
     bg_with_opacity = _apply_opacity(bg_color, box_opacity)
@@ -96,19 +142,22 @@ def render_caption_frame(  # noqa: PLR0913
             font=name_font,
             fill=name_with_opacity,
         )
-        text_y += NAME_FONT_SIZE + 8
+        text_y += NAME_FONT_SIZE + NAME_LINE_SPACING
 
-    text_font = _load_font(DEFAULT_FONT, FONT_SIZE)
     text_color = _hex_to_rgba(style.text_color)
+    line_indices = _wrap_words_with_indices(words, text_font, max_width)
 
-    visible_text = " ".join(words[:visible_words])
-    max_width = box_x2 - box_x1 - (BOX_PADDING * 2)
-
-    lines = _wrap_text(visible_text, text_font, max_width)
-    for line in lines:
-        line_color = _apply_opacity(text_color, box_opacity)
-        draw.text((text_x, text_y), line, font=text_font, fill=line_color)
-        text_y += FONT_SIZE + 4
+    for word_indices in line_indices:
+        x = text_x
+        for idx in word_indices:
+            word = words[idx]
+            opacity = word_opacities[idx] * box_opacity
+            if opacity > 0:
+                color = _apply_opacity(text_color, opacity)
+                draw.text((x, text_y), word, font=text_font, fill=color)
+            bbox = text_font.getbbox(word + " ")
+            x += bbox[2] - bbox[0]
+        text_y += FONT_SIZE + LINE_SPACING
 
     return frame
 

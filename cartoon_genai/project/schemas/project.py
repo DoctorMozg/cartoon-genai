@@ -24,7 +24,7 @@ class VoiceSettings(BaseModel):
     stability: float = Field(
         default=0.0, description="ElevenLabs v3: 0.0=Creative, 0.5=Natural, 1.0=Robust"
     )
-    style: float = Field(default=0.5, description="0-1, higher = more emotional")
+    style: float = Field(default=0.8, description="0-1, higher = more emotional")
 
 
 class MixSettings(BaseModel):
@@ -33,6 +33,11 @@ class MixSettings(BaseModel):
     ambient_volume_db: int = Field(default=-12, description="Location ambient volume")
     sfx_volume_db: int = Field(default=-6, description="Action SFX volume")
     transition_duration: float = Field(default=0.5, description="Transition seconds")
+
+
+class DiffusionSettings(BaseModel):
+    draft_mode: bool = Field(default=False, description="Static image preview mode")
+    quality_steps: int = Field(default=25, description="Inference steps")
 
 
 class Project(BaseModel):
@@ -44,3 +49,4 @@ class Project(BaseModel):
     audio: AudioSettings = Field(default_factory=AudioSettings)
     voice: VoiceSettings = Field(default_factory=VoiceSettings)
     mix: MixSettings = Field(default_factory=MixSettings)
+    diffusion: DiffusionSettings = Field(default_factory=DiffusionSettings)

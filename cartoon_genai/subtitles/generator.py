@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import re
 from pathlib import Path
 
 from cartoon_genai.audio.timing import SpeechTiming
@@ -10,10 +11,12 @@ from cartoon_genai.subtitles.constants import (
     FADE_IN_DURATION,
     FADE_OUT_DURATION,
     HOLD_AFTER_SPEECH,
+    WORD_FADE_DURATION,
 )
 from cartoon_genai.subtitles.renderer import render_caption_frame
 
 MIN_VISIBLE_OPACITY = 0.01
+BRACKET_TAG_PATTERN = re.compile(r"^\[.*\]$")
 
 
 def _get_box_opacity(t: float, speech_end: float) -> float:
@@ -29,12 +32,21 @@ def _get_box_opacity(t: float, speech_end: float) -> float:
     return 0.0
 
 
-def _get_visible_words_at_time(timing: SpeechTiming, t: float) -> int:
-    count = 0
-    for word_timing in timing.words:
-        if t >= word_timing.start:
-            count += 1
-    return count
+def _is_bracket_tag(word: str) -> bool:
+    return bool(BRACKET_TAG_PATTERN.match(word))
+
+
+def _get_word_opacities(word_timings: list[tuple[str, float]], t: float) -> list[float]:
+    opacities = []
+    for _, start_time in word_timings:
+        if t < start_time:
+            opacities.append(0.0)
+        elif t < start_time + WORD_FADE_DURATION:
+            progress = (t - start_time) / WORD_FADE_DURATION
+            opacities.append(progress)
+        else:
+            opacities.append(1.0)
+    return opacities
 
 
 def generate_subtitle_frames(  # noqa: PLR0913
@@ -45,13 +57,16 @@ def generate_subtitle_frames(  # noqa: PLR0913
     fps: float = 30.0,
     character_name: str | None = None,
 ) -> list[Path]:
-    words = [w.word for w in timing.words]
+    filtered = [(w.word, w.start) for w in timing.words if not _is_bracket_tag(w.word)]
+    words = [w for w, _ in filtered]
+
     speech_end = timing.words[-1].end if timing.words else 0.0
     total_duration = speech_end + HOLD_AFTER_SPEECH + FADE_OUT_DURATION
     total_frames = math.ceil(total_duration * fps)
 
     output_dir.mkdir(parents=True, exist_ok=True)
     frame_paths: list[Path] = []
+    output_idx = 0
 
     for frame_idx in range(total_frames):
         t = frame_idx / fps
@@ -60,19 +75,20 @@ def generate_subtitle_frames(  # noqa: PLR0913
         if box_opacity <= MIN_VISIBLE_OPACITY:
             continue
 
-        visible_words = _get_visible_words_at_time(timing, t)
+        word_opacities = _get_word_opacities(filtered, t)
 
         frame = render_caption_frame(
             words=words,
-            visible_words=visible_words,
+            word_opacities=word_opacities,
             box_type=box_type,
             style=style,
             character_name=character_name,
             box_opacity=box_opacity,
         )
 
-        frame_path = output_dir / f"subtitle_{frame_idx:05d}.png"
+        frame_path = output_dir / f"subtitle_{output_idx:05d}.png"
         frame.save(frame_path, "PNG")
         frame_paths.append(frame_path)
+        output_idx += 1
 
     return frame_paths

@@ -6,6 +6,16 @@ Your task is to verify if a generated image matches the expected visual prompt A
 
 {{ visual_prompt }}
 
+## ⚠️ FIRST: Understand the Intent
+
+Before applying rules, ASK YOURSELF:
+1. **What is this scene trying to show?** (emotion, action, atmosphere)
+2. **What genre/mood is this?** (horror, drama, action, quiet moment)
+3. **Is this a creature/horror scene?** → Decay, marks, creepy features are CORRECT
+4. **Is this meant to be gritty/post-apocalyptic?** → Texture, wear, shadows are CORRECT
+
+**Rules serve the intent, not the other way around.** If the image captures the intended mood and story moment, minor technical issues matter less.
+
 {% if current_negative_prompt %}
 ## Current Negative Prompt
 
@@ -41,7 +51,22 @@ These prompts have already been tried and failed. You MUST try something DIFFERE
 - **Critical Elements**: Are all key visual elements from the prompt present?
 - **Shot Framing**: Does the framing match what's requested?
 
-### 1a. Anatomical Proportions (CRITICAL - score ≤5 if wrong)
+### 1a. Subject Count Match (CRITICAL - score ≤5 if wrong)
+
+**Plural vs singular matters:**
+
+| Prompt Says | Image Must Show | If Wrong |
+|-------------|-----------------|----------|
+| "figures", "people", "silhouettes" (plural) | Multiple subjects (2+) | Score ≤5 |
+| "a figure", "a person", "a silhouette" (singular) | Single subject | Score ≤6 |
+| "dozens", "many", "crowd" | Many subjects visible | Score ≤4 |
+
+**Common failures:**
+- "pale figures between trees" → shows single person = FAIL
+- "crowd of survivors" → shows 2-3 people = FAIL
+- "a lone figure" → shows group = FAIL
+
+### 1b. Anatomical Proportions (CRITICAL - score ≤5 if wrong)
 
 **Body parts must have correct relative sizes:**
 
@@ -58,7 +83,7 @@ These prompts have already been tried and failed. You MUST try something DIFFERE
 - This is a common AI artifact - reject if obviously wrong
 - Real perspective: hand closer = slightly larger, NOT 3x head size
 
-### 1c. Character Gender/Identity (CRITICAL - score ≤4 if wrong)
+### 1d. Character Gender/Identity (CRITICAL - score ≤4 if wrong)
 
 **If prompt specifies gender, the image MUST match:**
 
@@ -79,7 +104,7 @@ These prompts have already been tried and failed. You MUST try something DIFFERE
   - "Close-up" = character's face/head fills most of frame
   - If prompt says "wide" but image shows only character's face = FAIL
 
-### 1d. Camera Angle/Shot Match (CRITICAL - score 5 or lower if wrong)
+### 1e. Camera Angle/Shot Match (CRITICAL - score 5 or lower if wrong)
 
 **Shot type mismatch = major issue.** If prompt requests specific angle, it MUST be visible:
 
@@ -103,7 +128,7 @@ These prompts have already been tried and failed. You MUST try something DIFFERE
 - "Dutch angle" but horizon is perfectly level = score ≤5
 - "Bird's eye" but shows normal perspective = score ≤4
 
-### 1e. Props/Accessories Match (score ≤5 if wrong)
+### 1f. Props/Accessories Match (score ≤5 if wrong)
 
 If prompt specifies WHERE an object is, it must be there:
 
@@ -142,8 +167,19 @@ Check if the OVERALL AESTHETIC matches the prompt. Wrong aesthetic = wrong image
 
 ### 2. AI Artifact Detection (CRITICAL - auto-fail if present)
 
+**FIRST: Check if this is a HORROR/CREATURE scene**
+If prompt contains: zombie, undead, creature, monster, shambler, infected, corpse, decayed, rotting, gaunt, pallid, withered
+→ This is INTENTIONAL horror content. Decay, veins, discoloration, creepy features = CORRECT, not artifacts!
+→ Only reject for actual AI glitches (geometric patterns, text, wrong body part count)
+
 **SEVERITY: 1-2 (instant rejection)**
-- **Glowing eyes**: Eyes emitting light, glowing red/orange/yellow, demonic/supernatural look
+- **Glowing eyes (BE CAREFUL - distinguish from natural eye colors)**:
+  - REJECT: Eyes literally EMITTING LIGHT like flashlights, laser eyes, supernatural glow with light rays
+  - ACCEPT: Amber/golden/hazel eye color = natural, NOT glowing
+  - ACCEPT: Light reflecting IN eyes (catchlights) = normal photography
+  - ACCEPT: Pale blue/grey eyes = natural, NOT glowing
+  - ACCEPT: Eyes "catching light" from sun/lamp = natural reflection
+  - Only reject if eyes appear to be LIGHT SOURCES themselves
 - **Extra/missing body parts**: Wrong finger count, extra limbs, missing ears
 - **Severely distorted face**: Melted features, split/duplicated eyes or mouth
 - **Text/symbols on body**: Letters, numbers, or glyphs on skin, face, or clothing
@@ -157,9 +193,11 @@ Check if the OVERALL AESTHETIC matches the prompt. Wrong aesthetic = wrong image
   - Fingers merging or splitting
   - Palms with strange creases or textures
   - Wrists at impossible angles
-  - If hands are prominent in image, EXAMINE EACH FINGER
+  - **TWO RIGHT HANDS or TWO LEFT HANDS**: If multiple hands visible, check if one is left and one is right. Two of the same hand = REJECT (score ≤4)
+  - **Hands from wrong angle**: Hand position doesn't match arm position
+  - If hands are prominent in image, EXAMINE EACH FINGER AND EACH HAND'S ORIENTATION
 - **Eye problems**: Cross-eyed, pupils different sizes, eyes pointing different directions
-- **Hair artifacts**: Hair melting into background, plastic-looking, unnaturally merged strands
+- **Hair artifacts**: Hair melting into background, plastic-looking, unnaturally merged strands, hair passing THROUGH fingers instead of around them, hair fused with hands/arms, impossible hair physics
 - **Overly smooth skin**: Plastic/waxy appearance, airbrushed beyond realism
 - **Duplicate features**: Partially doubled eyebrows, double hairlines, shadow duplicates
 - **Impossible reflections**: Wrong reflection in glasses/mirrors/eyes
@@ -170,21 +208,25 @@ Check if the OVERALL AESTHETIC matches the prompt. Wrong aesthetic = wrong image
   - Figures evenly spaced in repetitive pattern
   - Buildings/cars/objects mirrored left-to-right
   - Real scenes have natural asymmetry and organic placement
-- **Face marks/splatter (CRITICAL - but distinguish from NATURAL features)**:
-  - **ACTUAL ARTIFACTS (reject):**
-    - Unnatural dark SPLATTER patterns (like mud/blood thrown on face)
-    - Large asymmetric BLOTCHES that don't follow skin contours
-    - Ink-like STAINS that look painted on
-    - Dark patches in IMPOSSIBLE locations (middle of forehead, center of cheek)
-  - **NATURAL FEATURES (accept - NOT artifacts):**
-    - Stubble/beard shadow (follows jawline naturally)
-    - Normal skin pores and texture
-    - Light tan freckles across nose/cheeks
-    - Small natural moles
-    - Shadows from lighting (follows bone structure)
-    - Slight skin unevenness/redness (natural variation)
-  - **KEY DISTINCTION:** Artifacts look PAINTED ON, natural features follow facial contours
-  - If unsure, ask: "Would this appear on a real person's face?" If yes = natural, not artifact
+- **Face marks/splatter (BE CONSERVATIVE - most marks are NATURAL)**:
+  - **DEFAULT TO ACCEPTING** - real faces have texture, spots, and variations
+  - **ONLY REJECT if you see EXTREME obvious artifacts:**
+    - Geometric shapes or text-like patterns on skin
+    - Huge ink splatter covering >30% of face
+    - Obviously painted-on blotches that look like spilled paint
+    - Multiple large (coin-sized+) asymmetric dark patches
+  - **ACCEPT AS NATURAL (do NOT flag these):**
+    - Skin pores, texture, minor unevenness = NORMAL
+    - Stubble, beard shadow, 5 o'clock shadow = NORMAL
+    - Light freckles, moles, beauty marks = NORMAL
+    - Shadows from dramatic lighting = NORMAL (this is the gritty style!)
+    - Slight redness, tan variation = NORMAL
+    - Small dark spots under 5mm = NORMAL skin features
+  - **ERR ON THE SIDE OF ACCEPTING** - a slightly textured face is better than flagging natural skin
+  - **DO NOT suggest "clean skin" or "clear skin"** - that creates plastic/artificial look
+  - **HORROR/CREATURE EXCEPTION:** For zombie, undead, creature, monster, "gaunt/pale face":
+    - Skin marks, wounds, discoloration = EXPECTED features, not artifacts
+    - Only reject geometric glitches or text-like shapes
 
 **CRITICAL**: Glowing/illuminated eyes = score 1, no exceptions. Even if everything else is perfect.
 

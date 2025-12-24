@@ -52,8 +52,11 @@ Face marks/splotches are the #1 failure mode. Prevention:
 | "pushing person forward" | Single person shot only |
 | "sharpening knife" | "holding knife" |
 | "hand in hair" | hands not touching hair |
+| "hair being tucked" | skip gesture, show face only |
 | "fingers intertwined" | one hand only |
+| "hand touching face/ear" | face only, no hands near head |
 | Any two-person interaction | Two separate shots |
+| Multiple hands near head/hair | Single hand OR no hands visible |
 
 ### Two-Character Scenes: NEVER ATTEMPT
 
@@ -64,16 +67,22 @@ Image AI cannot reliably render:
 
 **Solution**: Single-character shots, cut to reaction.
 
-### Words That Cause Face Artifacts (BANNED)
+### Words That Cause Artifacts (BANNED for HUMAN faces)
 
-| Category | NEVER Use |
-|----------|-----------|
-| Texture | weathered, gritty, rough, textured |
-| Dirt | dust, dirt, grime, mud, smudge, dirty |
-| Blood | blood, stained, splatter |
-| Damage | scarred, marked, battered |
-| Eyes | hollow, sunken, shadowed eyes |
-| Style on subject | "gritty face", "weathered skin" |
+| Category | Avoid for HUMANS | Use Instead |
+|----------|------------------|-------------|
+| Texture | weathered, gritty, rough, textured | (put in style suffix only) |
+| Dirt | dust, dirt, grime, mud, smudge, dirty | (omit or "worn") |
+| Blood | blood, stained, splatter | "dark stains" |
+| Damage | scarred, marked, battered | "tired", "weary" |
+| Eyes | hollow, sunken, shadowed, empty, dead | "tired eyes", "weary gaze" |
+| Style on subject | "gritty face", "weathered skin" | style after period |
+| Light phrases | "catching light", "last light", "light in eyes" | "warm light", "golden hour" |
+| Lens effects | "lens flare", "cinematic flare" | "dramatic lighting" |
+
+**EXCEPTION: CREATURES/HORROR** - These words are ALLOWED and encouraged:
+- For zombies, monsters, undead: weathered, hollow, sunken, gaunt, pallid, withered, decayed
+- These create appropriate creature texture, not artifacts
 
 ### Empty Scenes (No People)
 
@@ -85,15 +94,33 @@ To generate empty scenes:
 
 **Working example**: "Window frame view treeline sunset. Desaturated interior."
 
-### Horror/Creature Elements (Filtered Words)
+### Horror/Creature Elements
+
+**API-Filtered words (will be rejected):**
 
 | Blocked | Use Instead |
 |---------|-------------|
-| zombie | "gaunt shambling figure" |
+| zombie | "gaunt figure", "shambler" |
 | zombie horde | "crowd of pale silhouettes" |
 | undead, corpse | "motionless figure" |
 | rotting, decaying | "withered", "pallid" |
 | gore, blood | "dark stains" |
+
+**For HUMANS - avoid these phrases:**
+
+| Avoid | Use Instead |
+|-------|-------------|
+| "empty eyes catching light" | "pale eyes" |
+| "hollow eyes" | "tired eyes", "weary gaze" |
+| "emerging from shadows" | "between trees", "in doorway" |
+| "face catching last light" | "face in warm light" |
+| "dead eyes" | "distant gaze" |
+
+**For CREATURES/ZOMBIES - USE these words freely:**
+- hollow eyes, sunken eyes, dead eyes, empty gaze
+- weathered skin, decayed flesh, pallid complexion
+- gaunt, withered, rotting, shambling
+- These create CORRECT creature appearance, not artifacts
 
 ### Shot Types (Size)
 
@@ -195,10 +222,11 @@ To generate empty scenes:
 2. Replace with action from "WORK" table
 3. Do NOT retry same action
 
-**Glowing eyes (horror scenes):**
-1. REMOVE "hollow", "sunken", "shadowed" from eyes
-2. Use neutral: "tired eyes", "weary gaze"
-3. Add to negative: "glowing eyes, illuminated eyes"
+**Glowing eyes / light artifacts:**
+1. REMOVE: "hollow", "sunken", "shadowed", "empty", "dead" from eyes
+2. REMOVE: "catching light", "last light", "light in eyes", "lens flare"
+3. Use neutral: "tired eyes", "weary gaze", "warm light"
+4. Add to negative: "glowing eyes, illuminated eyes, lens flare"
 
 **People appearing in empty scenes:**
 1. REMOVE all human-related words
@@ -217,3 +245,22 @@ If hands/fingers are distorted:
 1. Negative prompt: "distorted hands, extra fingers, missing fingers, fused fingers"
 2. Simplify: remove hand focus from prompt
 3. Hide hands or show from distance
+
+### HANDS ARE HIGH-RISK (AVOID WHEN POSSIBLE)
+
+Hands are the #1 AI failure. **Always prefer showing objects WITHOUT hands.**
+
+| Instead of This | Use This |
+|-----------------|----------|
+| "hands holding wedding ring" | "wedding ring on wooden surface, catching light" |
+| "hand gripping knife" | "knife blade in dramatic lighting" |
+| "hands clasped together" | "two silhouettes close together" OR skip entirely |
+| "fingers intertwined" | "close-up of wedding ring on finger" (single hand, not interaction) |
+| "hand reaching toward camera" | "figure reaching" (hide hand in shadow/crop) |
+| "hands on steering wheel" | "steering wheel, dashboard view" |
+
+**RULES:**
+1. If scene is about an OBJECT (ring, knife, letter) - show the object alone, not hands holding it
+2. If hands MUST appear, show only ONE hand, never two interacting
+3. Prefer "object on surface" over "hand holding object"
+4. For emotional moments: show faces, not hand gestures

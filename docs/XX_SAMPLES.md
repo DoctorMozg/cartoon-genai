@@ -254,13 +254,13 @@ Generate visual frames for each scene using Recraft.
 
 ```bash
 # Generate all scene images for episode
-uv run cartoon scenes generate --project shadows_of_angels --episode 1
+uv run cartoon scenes generate --project the_last_light --episode 1
 
 # Regenerate single scene image
-uv run cartoon scenes generate --project shadows_of_angels --episode 1 --scene 3
+uv run cartoon scenes generate --project the_last_light --episode 1 --scene 3
 
 # Standalone project
-uv run cartoon scenes generate --project the_midnight_caller
+uv run cartoon scenes generate --project the_last_light
 ```
 
 **Output structure:**

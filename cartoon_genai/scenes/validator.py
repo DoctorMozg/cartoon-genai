@@ -50,7 +50,10 @@ def _select_best_candidate(
 
     best = candidates[0]
     for candidate in candidates[1:]:
-        if compare_scores(candidate.result.match_score, best.result.match_score) > 0:
+        comparison = compare_scores(
+            candidate.result.match_score, best.result.match_score
+        )
+        if comparison >= 0:
             best = candidate
 
     return best

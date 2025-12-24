@@ -31,10 +31,11 @@ Use time progression to reinforce emotional arc. Light = hope, dark = despair.
 
 **RULES:**
 - Time should progress naturally (don't jump night→morning→night)
-- Use GOLDEN HOUR for hopeful moments
-- Use BLUE HOUR for melancholy/tension
+- Use SUNSET/DUSK for hopeful or transition moments (say "sunset" not "golden sunset")
+- Use DAWN/TWILIGHT for melancholy/tension (say "dawn" not "blue hour")
 - NIGHT for danger, secrets, confrontation
 - If episode spans short time, use LIGHTING changes instead of time
+- NEVER use color adjectives: "golden", "warm", "cold", "blue" — art_direction handles color
 
 ## Visual Motifs (Recurring Elements)
 
@@ -100,11 +101,25 @@ text: "They came at nightfall. Dozens of them."
 
 {% include 'partials/locations.j2' %}
 
-## Visual Style
+## Visual Style (AUTO-APPENDED to every prompt)
 
+```
 {{ group.style.art_direction }}
+```
 
-**NOTE**: This art_direction is AUTO-APPENDED to every visual_prompt. Keep your prompts SHORT (20-25 words) to leave room for style. Do NOT repeat style words in visual_prompt.
+**CRITICAL**: This art_direction is AUTO-APPENDED to every visual_prompt. Follow these rules:
+
+1. **Keep prompts SHORT** (15-20 words) — art_direction adds 10-15 more
+2. **NEVER repeat style words** already in art_direction above
+3. **NEVER use color modifiers** — art_direction handles color grading:
+   - ❌ "golden sunset" → ✅ "sunset"
+   - ❌ "warm afternoon light" → ✅ "afternoon light"
+   - ❌ "cold blue moonlight" → ✅ "moonlight"
+   - ❌ "desaturated tones" → ✅ (already in art_direction)
+4. **NEVER use style adjectives** — let art_direction handle:
+   - ❌ "gritty", "cinematic", "dramatic", "atmospheric"
+   - ❌ "moody lighting", "harsh shadows" (if in art_direction)
+5. **Use neutral lighting words**: "afternoon light", "dusk", "dawn", "night", "candlelight"
 
 {% if group.motifs %}
 ## Motifs
@@ -120,17 +135,33 @@ text: "They came at nightfall. Dozens of them."
 ## Title Card
 
 For social media (Reels, TikTok, YouTube Shorts):
-- **visual_prompt**: Dramatic image that evokes the episode mood. NO text in image. Use key visual from the story - a striking moment, symbolic object, or atmospheric shot.
+- **visual_prompt**: Dramatic image that evokes the episode mood. Use key visual from the story - a striking moment, symbolic object, or atmospheric shot.
 - **tagline**: Short catchy phrase (3-7 words) that hooks viewers. Will be overlaid on title image.
 - **description**: 1-2 sentences for post caption. Creates curiosity without spoilers.
+
+**CRITICAL: visual_prompt must contain ONLY scene description. NEVER include:**
+- Episode title or any text
+- Words, letters, numbers, signs with text
+- Character names as visible text
+- Any typography or lettering
+- Color/style words (art_direction handles this): "golden", "gritty", "cinematic"
+- "Focus on faces" if showing silhouettes
+
+**Title card gets art_direction appended too!** Keep it SHORT (15-20 words).
 
 EXAMPLES:
 ```yaml
 title_card:
-  visual_prompt: "Rain-soaked fedora on a blood-stained floor, neon reflections"
+  visual_prompt: "Rain-soaked fedora on floor, neon reflections"  # 7 words
   tagline: "Some debts can't be paid"
-  description: "When the senator's body turns up, everyone has a secret. Detective Morrow didn't expect his own past to be one of them."
+
+title_card:
+  visual_prompt: "Silhouette of two figures on empty highway at dusk, abandoned cars"  # 12 words
+  tagline: "Hope dies last"
 ```
+
+❌ BAD: "Silhouette against golden sunset with warm cinematic lighting" (conflicts with art_direction)
+✅ GOOD: "Silhouette of two figures on highway at dusk" (neutral, lets art_direction style it)
 
 ## Scene Format
 
@@ -164,8 +195,8 @@ EXAMPLE - Location change:
   location: waterfront_warehouse
   character: narrator
   establishing_shot: true
-  text: "The docks stretched silent under a blood-red sunset."
-  visual_prompt: "Abandoned warehouse silhouettes against crimson sky, fog rolling off dark water"
+  text: "The docks stretched silent under the dying sun."
+  visual_prompt: "Abandoned warehouse silhouettes at dusk, fog rolling off dark water"
   audio_prompt: "Distant foghorn, water lapping"
 
 - id: 6
@@ -174,6 +205,8 @@ EXAMPLE - Location change:
   establishing_shot: false
   text: "This is where they found the body."
 ```
+
+Note: "at dusk" instead of "crimson sky" — let art_direction handle color grading.
 
 ## Motion Type (REQUIRED)
 
@@ -289,7 +322,7 @@ The `shot_type` field controls whether character reference images are used:
 |-----------|-------------------|----------|
 | **close_up** | ✓ Yes | Emotional peaks, reactions, faces |
 | **extreme_close_up** | ✓ Yes | Critical objects, tension |
-| **medium_shot** | ✗ No | Dialogue, character in context |
+| **medium_shot** | ✓ Yes | Dialogue, character in context |
 | **wide_shot** | ✗ No | Establishing, environments, scale |
 | **low_angle** | ✗ No | Power, threat, dominance |
 | **high_angle** | ✗ No | Vulnerability, isolation |
@@ -310,18 +343,62 @@ The `shot_type` field controls whether character reference images are used:
 - Avoids face inconsistency when no character reference is applied
 - If face must be visible, use partial: "profile", "half-shadowed face"
 
+**CAMERA ANGLE PHRASING (what works vs what fails):**
+
+| ❌ Fails (vague) | ✅ Works (explicit) |
+|-----------------|---------------------|
+| "Over shoulder view" | "Back of shoulder in foreground, subject ahead" |
+| "High angle" | "Overhead view looking down at subject" |
+| "Low angle" | "Shot from ground level looking up" |
+| "From behind reaching" | "Back view, figure reaching forward" |
+| "Two hands clasped" | "Single person's hands clasped" (avoids 4 hands) |
+
+**ALWAYS describe what's VISIBLE, not camera position:**
+- ❌ "Over shoulder view of man" → ✅ "Man from behind, shoulder visible in foreground"
+- ❌ "High angle looking down" → ✅ "Overhead view down at woman from above"
+- ❌ "Low angle looking up" → ✅ "Shot from below, figure towering above"
+
 **RULES:**
 1. NEVER use more than 2 close-ups in a row
 2. Use dramatic angles for at least 30% of scenes
 3. Hook scene: dramatic angle REQUIRED (prefer back view or silhouette)
 4. Close-ups / medium_shot / extreme_close_up : ONLY at emotional peaks and on character introductions (max 3-4 per episode)
 
-### 3. FOCUS ON WHAT MATTERS
+**CRITICAL: shot_type MUST MATCH visual_prompt**
+
+The `shot_type` field and `visual_prompt` MUST describe the SAME framing:
+
+| shot_type | visual_prompt MUST start with |
+|-----------|-------------------------------|
+| close_up | "Close-up..." |
+| medium_shot | "Medium shot..." |
+| wide_shot | "Wide shot..." |
+| low_angle | "Low angle..." |
+| high_angle | "High angle..." |
+| dutch_angle | "Dutch angle..." |
+| silhouette | "Silhouette..." |
+| over_shoulder | "Over shoulder..." |
+
+**WRONG:** `shot_type: medium_shot` with `visual_prompt: "Wide shot, treeline..."`
+**RIGHT:** `shot_type: wide_shot` with `visual_prompt: "Wide shot, treeline..."`
+
+### 3. FOCUS ON WHAT MATTERS (AVOID HANDS)
 
 - If scene is about an OBJECT/ENVIRONMENT, show that instead of character
 - Dead body scene → show the body, not detective looking at it
 - Evidence scene → show the evidence close-up
 - The speaking character doesn't have to be shown
+
+**CRITICAL: HANDS ARE HIGH-RISK - AVOID SHOWING THEM**
+
+| Instead of This | Use This |
+|-----------------|----------|
+| "hands holding ring" | "wedding ring on wooden surface, catching light" |
+| "hand gripping knife" | "knife blade in dramatic lighting" |
+| "hands clasped together" | "two silhouettes close" OR faces only |
+| "hand reaching toward" | "figure reaching" (crop/hide hand) |
+
+**For emotional moments: show FACES, not hand gestures.**
 
 ### 4. DESCRIBING OTHER CHARACTERS
 
@@ -334,72 +411,144 @@ The `shot_type` field controls whether character reference images are used:
 NO: dust, particles, sparks, embers, debris, smoke wisps, falling leaves, rain drops
 These create chaotic motion when animated. Use static elements: fog, haze, mist
 
-## Dialogue Writing Rules
+## Dialogue Writing Rules (CRITICAL FOR TTS QUALITY)
 
 The TTS engine (ElevenLabs v3) supports AUDIO TAGS in [brackets] to control voice performance.
+**EVERY LINE must have at least ONE audio tag.** Lines without tags sound robotic and rushed.
 
-AUDIO TAGS — Emotions (place before speech):
+### AUDIO TAGS — Emotions (REQUIRED at start of EVERY line)
+
 - [sad] [angry] [excited] [fearful] [desperate] [hopeful]
 - [tense] [mysterious] [sinister] [menacing] [weary] [resigned]
+- [solemn] [wistful] [bitter] [warm] [cold] [haunted]
 - EXAMPLE: "[tense] The body wasn't here yesterday."
 
-AUDIO TAGS — Delivery (inline with speech):
+### AUDIO TAGS — Delivery (inline with speech)
+
 - [whispers] — secrecy, fear, intimacy
 - [shouts] — anger, urgency, alarm
 - [rushed] — panic, excitement, nervousness
-- [drawn out] — emphasis, dread, savoring
-- [pause] — dramatic beat, thinking
+- [drawn out] — emphasis, dread, savoring (SLOWS speech)
+- [pause] — dramatic beat, 0.5-1 second silence (USE LIBERALLY)
+- [long pause] — extended silence, 1-2 seconds
 - EXAMPLE: "[whispers] They're listening... [pause] everyone is."
 
-AUDIO TAGS — Reactions (natural human sounds):
+### AUDIO TAGS — Reactions (natural human sounds)
+
 - [sighs] — weariness, reluctance, resignation
 - [laughs] — humor, menace, nervousness
 - [scoffs] — disbelief, contempt
 - [clears throat] — nervousness, before difficult speech
 - [growls] — anger, threat
+- [exhales] — release, resignation, relief
+- [inhales sharply] — shock, realization
 - EXAMPLE: "[sighs] I told you not to come back. [pause] Yet here you are."
 
-COMBINING TAGS:
-- Start with emotion, add reactions inline
-- "[fearful] [whispers] He's right behind me, isn't he? [pause] Don't look."
-- "[angry] You had one job! [scoffs] One. Simple. Job."
+### NARRATOR DELIVERY (CRITICAL)
 
-PACING AND PAUSES:
-- [pause] — explicit beat, TTS understands this
-- "..." — long pause (thinking, hesitation, trailing off)
-- "—" — abrupt stop, interruption, dramatic reveal
-- Commas — breath pauses between clauses
-- Periods — rhythm breaks for short punchy sentences
+Narrator lines MUST be EXPRESSIVE, not flat documentary style.
+- ALWAYS start with an emotion tag: [solemn], [mysterious], [wistful], [haunted], [tense], [warm]
+- Use [drawn out] for important words
+- Add [pause] after EVERY sentence
+- Add [long pause] before final sentence of narration
 
-PUNCTUATION = INTENSITY:
+**BAD narrator (flat, rushed):**
+```yaml
+text: "The highway stretched endlessly. A graveyard of the old world."
+```
+
+**GOOD narrator (expressive, paced):**
+```yaml
+text: "[solemn] The highway stretched [drawn out] endlessly. [pause] A graveyard... [long pause] of the old world."
+```
+
+**MORE NARRATOR EXAMPLES:**
+- "[haunted] They came at nightfall. [pause] Dozens of them. [long pause] And we were not ready."
+- "[wistful] She remembered the way he smiled. [drawn out] Before everything changed. [pause]"
+- "[mysterious] Something waited in the shadows. [pause] Something [drawn out] hungry."
+- "[tense] The door creaked open. [long pause] And then... [pause] silence."
+
+### COMBINING TAGS
+
+- Start with emotion, add reactions and pacing inline
+- "[fearful] [whispers] He's right behind me, [pause] isn't he? [long pause] Don't look."
+- "[angry] You had ONE job! [scoffs] [pause] One. Simple. Job."
+- "[solemn] [exhales] It was over. [long pause] [whispers] Finally over."
+
+### PACING AND PAUSES (CRITICAL - PREVENTS RUSHING)
+
+**Use pauses GENEROUSLY. More pauses = better delivery.**
+
+- [pause] — explicit beat, 0.5-1 second (use 2-3 per line)
+- [long pause] — extended silence, 1-2 seconds (use before important words)
+- "..." — trailing pause (thinking, hesitation)
+- "—" — abrupt stop, interruption
+- Commas — micro-pauses between clauses
+- Periods — rhythm breaks for short sentences
+
+**PACING RULES:**
+1. Add [pause] after EVERY sentence, not just some
+2. Add [long pause] before dramatic reveals
+3. Use [drawn out] for key emotional words
+4. Break lines into SHORT fragments with pauses between
+
+### PUNCTUATION = INTENSITY
+
 - Period: neutral statement
 - ! : urgency, anger, excitement
 - ? : confusion, suspicion
 - ?! : shock, disbelief: "You're alive?!"
 - ... : uncertainty, dread, trailing off
 
-NATURAL SPEECH PATTERNS:
+### NATURAL SPEECH PATTERNS
+
 - Contractions ALWAYS: "don't", "can't", "won't" (never "do not")
-- Fragments: "Not a chance." "Maybe." "Could be."
-- Repetition: "No. No, no, no."
+- Fragments: "Not a chance. [pause] Maybe. [pause] Could be."
+- Repetition: "No. [pause] No, no, no."
 - Trailing: "If only I had..."
-- Self-correction: "He was— is— my partner."
+- Self-correction: "He was— [pause] is— my partner."
 - Words in CAPS for emphasis: "I said NO."
 
-SLOW DOWN DIALOGUE:
-- Break long lines into shorter ones with pauses
-- BAD: "I found the body in the tunnels and there was a photograph"
-- GOOD: "[tense] I found him... [pause] in the tunnels. He was holding something. A photograph."
+### SLOW DOWN DIALOGUE (CRITICAL)
 
-MATURE CONTENT (when appropriate for noir):
+Every line should have AT LEAST:
+- 1 emotion tag at the start
+- 2-3 [pause] tags throughout
+- [drawn out] on 1-2 key words (optional but recommended)
+
+**BAD (too fast, no expression):**
+```yaml
+text: "I found the body in the tunnels and there was a photograph"
+```
+
+**GOOD (proper pacing):**
+```yaml
+text: "[tense] I found him... [pause] in the tunnels. [long pause] He was holding something. [pause] A photograph."
+```
+
+**BAD (narrator rushing):**
+```yaml
+text: "The city never slept. Neither did its demons."
+```
+
+**GOOD (narrator with feeling):**
+```yaml
+text: "[haunted] The city [drawn out] never slept. [long pause] Neither... [pause] did its demons."
+```
+
+### MATURE CONTENT (when appropriate)
+
 - Mild profanity allowed: damn, hell, bastard
 - Stronger language for high-tension moments if character appropriate
 
-AVOID:
-- Flat declarative sentences without audio tags
+### AVOID
+
+- Lines WITHOUT emotion tags (sounds robotic)
+- Lines WITHOUT pauses (sounds rushed)
+- Flat declarative sentences
+- Narrator lines without [solemn], [haunted], [mysterious], etc.
+- More than 8 words without a [pause]
 - Overly formal speech (unless character trait)
-- Monotonous sentence length
-- Telling emotions: "I am angry" → Use [angry] tag instead
 
 ## Caption Box Types
 

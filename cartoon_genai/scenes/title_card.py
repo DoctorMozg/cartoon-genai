@@ -3,8 +3,6 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
-
 from cartoon_genai.commons.leonardo import get_leonardo_client
 from cartoon_genai.groups import Group
 from cartoon_genai.groups.storage import get_group_path
@@ -18,10 +16,6 @@ from cartoon_genai.scenes.validator import generate_with_validation
 from cartoon_genai.script.schemas import TitleCard
 
 logger = logging.getLogger(__name__)
-
-TAGLINE_FONT_SIZE = 64
-TAGLINE_MARGIN_BOTTOM = 200
-TAGLINE_SHADOW_OFFSET = 4
 
 
 async def generate_title_card_image(
@@ -60,53 +54,9 @@ async def generate_title_card_image(
 
     logger.info("Title card: score=%s, attempt=%d", result.score.value, result.attempt)
 
-    _overlay_tagline(result.path, title_card.tagline)
-
     return result.path
 
 
 async def _upload_style(style_path: Path) -> str:
     client = get_leonardo_client()
     return await client.upload_image(style_path)
-
-
-def _overlay_tagline(image_path: Path, tagline: str) -> None:
-    logger.debug("Overlaying tagline: %s", tagline)
-
-    image = Image.open(image_path).convert("RGBA")
-    draw = ImageDraw.Draw(image)
-
-    font = _get_font(TAGLINE_FONT_SIZE)
-
-    bbox = draw.textbbox((0, 0), tagline, font=font)
-    text_width = bbox[2] - bbox[0]
-    text_height = bbox[3] - bbox[1]
-
-    x = (image.width - text_width) // 2
-    y = image.height - TAGLINE_MARGIN_BOTTOM - text_height
-
-    shadow_color = (0, 0, 0, 200)
-    text_color = (255, 255, 255, 255)
-
-    draw.text(
-        (x + TAGLINE_SHADOW_OFFSET, y + TAGLINE_SHADOW_OFFSET),
-        tagline,
-        font=font,
-        fill=shadow_color,
-    )
-    draw.text((x, y), tagline, font=font, fill=text_color)
-
-    image.save(image_path)
-    logger.debug("Tagline overlay complete")
-
-
-def _get_font(size: int) -> ImageFont.FreeTypeFont:
-    try:
-        return ImageFont.truetype("DejaVuSans-Bold.ttf", size)
-    except OSError:
-        try:
-            return ImageFont.truetype(
-                "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", size
-            )
-        except OSError:
-            return ImageFont.load_default()

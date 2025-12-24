@@ -56,7 +56,7 @@ Each scene has an `audio_prompt` for ambient sounds:
 scenes:
   - id: 1
     character: "narrator"
-    text: "The city had a way of swallowing people whole."
+    text: "[solemn] The city [drawn out] never slept. [long pause] Neither... [pause] did its demons."
     audio_prompt: "rain falling on pavement, distant thunder, city traffic below"
 ```
 
@@ -66,6 +66,49 @@ Good audio prompts include:
 - **Specific effects**: footsteps, door creaking, glass breaking
 - **Mood layers**: tense ambient drone, soft jazz, ominous low hum
 - **Spatial cues**: distant sirens, echoing footsteps, muffled voices
+
+## Dialogue Audio Tags (TTS Performance)
+
+ElevenLabs v3 supports audio tags in brackets to control voice performance. **Every line must have audio tags for proper delivery.**
+
+### Emotion Tags (REQUIRED at start of every line)
+
+```
+[sad] [angry] [excited] [fearful] [desperate] [hopeful]
+[tense] [mysterious] [sinister] [menacing] [weary] [resigned]
+[solemn] [wistful] [bitter] [warm] [cold] [haunted]
+```
+
+### Pacing Tags (CRITICAL for natural speech)
+
+| Tag | Effect | Usage |
+|-----|--------|-------|
+| `[pause]` | 0.5-1 second silence | Use 2-3 per line, after sentences |
+| `[long pause]` | 1-2 second silence | Before dramatic reveals |
+| `[drawn out]` | Slows speech | On key emotional words |
+| `[whispers]` | Quiet, intimate | Secrets, fear |
+| `[shouts]` | Loud, urgent | Anger, alarm |
+
+### Examples
+
+**Bad (flat, rushed):**
+```yaml
+text: "The highway stretched endlessly. A graveyard of the old world."
+```
+
+**Good (expressive, paced):**
+```yaml
+text: "[solemn] The highway stretched [drawn out] endlessly. [pause] A graveyard... [long pause] of the old world."
+```
+
+### Narrator Lines
+
+Narrator MUST be expressive, not flat documentary style:
+
+```yaml
+text: "[haunted] They came at nightfall. [pause] Dozens of them. [long pause] And we were not ready."
+text: "[mysterious] Something waited in the shadows. [pause] Something [drawn out] hungry."
+```
 
 ## ElevenLabs SDK
 
@@ -138,7 +181,21 @@ audio:
   sample_rate: 44100
   channels: 2
   format: "wav"
+
+voice:
+  stability: 0.0   # 0.0=Creative (most expressive), 0.5=Natural, 1.0=Robust
+  style: 0.8       # 0-1, higher = more emotional delivery (default: 0.8)
 ```
+
+### Voice Settings
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `stability` | 0.0 | Voice variation. 0.0=Creative (most expressive), 0.5=Natural, 1.0=Robust |
+| `style` | 0.8 | Emotional expressiveness. Higher = more dramatic delivery |
+
+**For expressive narration**, keep `stability: 0.0` and `style: 0.8` (defaults).
+**For consistent robotic/AI voices**, use `stability: 1.0` and `style: 0.2`.
 
 ## Reading Duration
 
@@ -160,11 +217,12 @@ Used by:
 ## Mixing Strategy
 
 1. **Generate dialogue** via TTS → get actual duration
-2. **Generate SFX** with duration matching dialogue (+ 0.5s buffer)
+2. **Generate SFX** with duration = dialogue + 0.5s buffer + 1.5s bleed
 3. **Mix layers**:
    - Dialogue at 100% volume (foreground)
-   - SFX at 30-50% volume (background)
-   - SFX fades in/out at scene boundaries
+   - SFX at -6dB volume (background)
+   - SFX bleeds 1.5s beyond dialogue end into scene gap
+   - SFX has gradual 1.2s fade-out (not abrupt)
 4. **Normalize** mixed output to -3dB peak
 
 ```python
@@ -172,16 +230,33 @@ Used by:
 dialogue = AudioSegment.from_wav("scene_001_dialogue.wav")
 sfx = AudioSegment.from_wav("scene_001_sfx.wav")
 
-# Adjust SFX volume and length
-sfx = sfx - 6  # Reduce by 6dB
-sfx = sfx[:len(dialogue) + 500]  # Trim to dialogue + buffer
-sfx = sfx.fade_in(200).fade_out(300)
+# SFX extends beyond dialogue for smooth scene transitions
+SFX_BLEED_MS = 1500  # Bleeds into next scene
+SFX_FADE_OUT_MS = 1200  # Gradual fade, not abrupt
 
-# Mix
-mixed = dialogue.overlay(sfx, position=0)
+sfx = sfx - 6  # Reduce by 6dB
+sfx = sfx[:len(dialogue) + 500 + SFX_BLEED_MS]
+sfx = sfx.fade_in(200).fade_out(SFX_FADE_OUT_MS)
+
+# Dialogue gets silent tail for SFX to blend over
+silence = AudioSegment.silent(duration=400 + SFX_BLEED_MS)
+dialogue_with_tail = dialogue + silence
+mixed = dialogue_with_tail.overlay(sfx, position=0)
 mixed = mixed.normalize()
 mixed.export("scene_001.wav", format="wav")
 ```
+
+### SFX Bleed (Scene Transitions)
+
+SFX now extends 1.5 seconds beyond the dialogue, creating smooth audio transitions between scenes:
+
+| Parameter | Value | Purpose |
+|-----------|-------|---------|
+| `SFX_BLEED_MS` | 1500 | SFX extends past dialogue end |
+| `SFX_FADE_OUT_MS` | 1200 | Gradual fade (vs. 300ms before) |
+| `SCENE_END_SILENCE_MS` | 400 | Reduced gap between scenes |
+
+This prevents the jarring "audio segment" feeling between scenes.
 
 ## CLI Commands
 

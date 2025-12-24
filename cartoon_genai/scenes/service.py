@@ -108,7 +108,7 @@ async def generate_scene_image(
 
     # Only use character reference for close-up/medium shots where face matters
     # Skip for dramatic angles to allow prompt to control framing
-    use_char_ref = scene.shot_type in ("close_up", "extreme_close_up")
+    use_char_ref = scene.shot_type in ("close_up", "extreme_close_up", "medium_shot")
     char_image_id = None
     if use_char_ref:
         char_path = _get_character_image_path(group, scene, guests, guests_dir)

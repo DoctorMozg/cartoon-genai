@@ -21,7 +21,9 @@ from cartoon_genai.audio.constants import (
     MUSIC_DURATION_BUFFER,
     MUSIC_FILENAME,
     SCENE_FILE_PATTERN,
+    SFX_BLEED_MS,
     SFX_BUFFER_MS,
+    SFX_FADE_OUT_MS,
     SFX_SUFFIX,
 )
 from cartoon_genai.audio.timing import save_timing
@@ -123,7 +125,9 @@ def generate_scene_audio(
     logger.debug("Saved dialogue: %s", dialogue_path)
 
     dialogue_duration_ms = len(dialogue)
-    sfx_duration = (dialogue_duration_ms + SFX_BUFFER_MS) / 1000.0
+    silence_ms = project.mix.scene_end_silence_ms or DEFAULT_SCENE_END_SILENCE_MS
+    sfx_target_ms = dialogue_duration_ms + SFX_BUFFER_MS + SFX_BLEED_MS
+    sfx_duration = sfx_target_ms / 1000.0
 
     sfx_bytes = client.generate_sfx(
         prompt=scene.audio_prompt,
@@ -137,14 +141,12 @@ def generate_scene_audio(
 
     sfx_volume = project.mix.sfx_volume_db or DEFAULT_SFX_VOLUME_DB
     sfx_adjusted = sfx + sfx_volume
-    sfx_adjusted = sfx_adjusted[: len(dialogue) + SFX_BUFFER_MS]
-    sfx_adjusted = sfx_adjusted.fade_in(FADE_IN_MS).fade_out(FADE_OUT_MS)
+    sfx_adjusted = sfx_adjusted[:sfx_target_ms]
+    sfx_adjusted = sfx_adjusted.fade_in(FADE_IN_MS).fade_out(SFX_FADE_OUT_MS)
 
-    mixed = dialogue.overlay(sfx_adjusted, position=0)
-
-    silence_ms = project.mix.scene_end_silence_ms or DEFAULT_SCENE_END_SILENCE_MS
-    silence = AudioSegment.silent(duration=silence_ms)
-    mixed = mixed + silence
+    silence = AudioSegment.silent(duration=silence_ms + SFX_BLEED_MS)
+    dialogue_with_tail = dialogue + silence
+    mixed = dialogue_with_tail.overlay(sfx_adjusted, position=0)
 
     mixed = mixed.normalize()
 

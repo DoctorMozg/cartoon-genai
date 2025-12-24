@@ -22,6 +22,8 @@ logging.basicConfig(
     datefmt="%H:%M:%S",
 )
 
+logging.getLogger("httpcore.http11").setLevel(logging.WARNING)
+
 app = typer.Typer(name="cartoon", help="Cartoon GenAI - Motion comic generator")
 
 app.add_typer(animate_app, name="animate")

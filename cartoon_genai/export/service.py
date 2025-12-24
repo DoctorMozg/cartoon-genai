@@ -4,6 +4,7 @@ import logging
 from pathlib import Path
 
 from moviepy import AudioFileClip, VideoClip, VideoFileClip
+from moviepy.video.fx import Loop
 
 from cartoon_genai.animate.constants import CLIP_FILE_PATTERN, CLIPS_DIR
 from cartoon_genai.audio.constants import AUDIO_DIR, AUDIO_EXT, SCENE_FILE_PATTERN
@@ -30,7 +31,7 @@ def _sync_clip_to_audio(clip: VideoClip, audio: AudioFileClip) -> VideoClip:
         clip = clip.subclipped(0, audio.duration)
     elif clip.duration < audio.duration:
         logger.debug("Looping clip from %.2fs to %.2fs", clip.duration, audio.duration)
-        clip = clip.loop(duration=audio.duration)
+        clip = clip.with_effects([Loop(duration=audio.duration)])
 
     return clip.with_audio(audio)
 

@@ -3,19 +3,20 @@ from __future__ import annotations
 from pathlib import Path
 
 FONT_DIR = Path(__file__).parent / "fonts"
-DEFAULT_FONT = "CourierPrime-Regular.ttf"
-BOLD_FONT = "CourierPrime-Bold.ttf"
+DEFAULT_FONT = "DejaVuSansMono.ttf"
+BOLD_FONT = "DejaVuSansMono-Bold.ttf"
 
-FONT_SIZE = 48
-NAME_FONT_SIZE = 40
+FONT_SIZE = 64
+NAME_FONT_SIZE = 48
+LINE_SPACING = 8
+NAME_LINE_SPACING = 12
 
 FRAME_WIDTH = 1080
 FRAME_HEIGHT = 1920
 
-BOX_MARGIN_H_PERCENT = 0.08  # Safe zone for side buttons (like/share/etc)
-BOX_MARGIN_BOTTOM_PERCENT = 0.12  # Safe zone for TikTok/Reels/Shorts controls
-BOX_HEIGHT_PERCENT = 0.15
-BOX_PADDING = 20
+BOX_MARGIN_H_PERCENT = 0.08
+BOX_MARGIN_BOTTOM_PERCENT = 0.12
+BOX_PADDING = 32
 BOX_CORNER_RADIUS = 8
 
 FADE_IN_DURATION = 0.15

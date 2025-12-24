@@ -53,6 +53,8 @@ def generate_scene_clip(
     scene: ScriptScene,
     base_path: Path,
     clips_dir: Path,
+    inference_steps: int | None = None,
+    draft_mode: bool = False,
 ) -> Path:
     logger.info("Generating video clip for scene %d", scene.id)
 
@@ -69,13 +71,18 @@ def generate_scene_clip(
     clip_filename = CLIP_FILE_PATTERN.format(scene.id)
     clip_path = clips_dir / clip_filename
 
-    generate_video(
-        image_path=image_path,
-        prompt=motion_prompt,
-        output_path=clip_path,
-        target_duration=target_duration,
-        seed=scene.id,
-    )
+    params: dict[str, object] = {
+        "image_path": image_path,
+        "prompt": motion_prompt,
+        "output_path": clip_path,
+        "target_duration": target_duration,
+        "seed": scene.id,
+        "draft_mode": draft_mode,
+    }
+    if inference_steps is not None:
+        params["inference_steps"] = inference_steps
+
+    generate_video(**params)  # type: ignore[arg-type]
 
     logger.info("Saved clip: %s", clip_path)
     return clip_path
@@ -88,7 +95,7 @@ def generate_episode_clips(
 ) -> None:
     logger.info("Generating clips for episode %d of %s", episode_num, project_id)
 
-    load_project(project_id)
+    project = load_project(project_id)
     script = load_script(project_id, episode_num)
     base_path = get_episode_path(project_id, episode_num, script.title)
     clips_dir = _get_clips_dir(project_id, episode_num)
@@ -100,8 +107,14 @@ def generate_episode_clips(
             msg = f"Scene {scene_id} not found"
             raise ValueError(msg)
 
+    draft_mode = project.diffusion.draft_mode
+    mode = "DRAFT (static)" if draft_mode else "QUALITY"
+    logger.info("Diffusion mode: %s", mode)
+
     for scene in scenes:
-        generate_scene_clip(scene, base_path, clips_dir)
+        generate_scene_clip(
+            scene, base_path, clips_dir, project.diffusion.quality_steps, draft_mode
+        )
 
     logger.info("Clip generation complete: %d clips", len(scenes))
 
@@ -112,7 +125,7 @@ def generate_standalone_clips(
 ) -> None:
     logger.info("Generating clips for standalone project: %s", project_id)
 
-    load_project(project_id)
+    project = load_project(project_id)
     script = load_script(project_id)
     base_path = get_project_path(project_id)
     clips_dir = _get_clips_dir(project_id, None)
@@ -124,7 +137,13 @@ def generate_standalone_clips(
             msg = f"Scene {scene_id} not found"
             raise ValueError(msg)
 
+    draft_mode = project.diffusion.draft_mode
+    mode = "DRAFT (static)" if draft_mode else "QUALITY"
+    logger.info("Diffusion mode: %s", mode)
+
     for scene in scenes:
-        generate_scene_clip(scene, base_path, clips_dir)
+        generate_scene_clip(
+            scene, base_path, clips_dir, project.diffusion.quality_steps, draft_mode
+        )
 
     logger.info("Clip generation complete: %d clips", len(scenes))
