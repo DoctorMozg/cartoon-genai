@@ -4,7 +4,7 @@ import logging
 from pathlib import Path
 
 from moviepy import AudioFileClip, VideoClip, VideoFileClip
-from moviepy.video.fx import Freeze
+from moviepy.video.fx import Freeze, Resize
 
 from cartoon_genai.animate.constants import CLIP_FILE_PATTERN, CLIPS_DIR
 from cartoon_genai.audio.constants import AUDIO_DIR, AUDIO_EXT, SCENE_FILE_PATTERN
@@ -15,6 +15,8 @@ from cartoon_genai.export.constants import (
     DEFAULT_FPS,
     DEFAULT_PRESET,
     FINAL_FILENAME,
+    OUTPUT_HEIGHT,
+    OUTPUT_WIDTH,
 )
 from cartoon_genai.export.transitions import assemble_clips
 from cartoon_genai.project.storage import get_episode_path, get_project_path
@@ -25,6 +27,20 @@ from cartoon_genai.subtitles.pipeline import SUBTITLED_DIR
 logger = logging.getLogger(__name__)
 
 DURATION_TOLERANCE = 0.05
+
+
+def _upscale_to_4k(clip: VideoClip) -> VideoClip:
+    if clip.w == OUTPUT_WIDTH and clip.h == OUTPUT_HEIGHT:
+        return clip
+
+    logger.debug(
+        "Upscaling clip from %dx%d to %dx%d",
+        clip.w,
+        clip.h,
+        OUTPUT_WIDTH,
+        OUTPUT_HEIGHT,
+    )
+    return clip.with_effects([Resize(new_size=(OUTPUT_WIDTH, OUTPUT_HEIGHT))])
 
 
 def _sync_clip_to_audio(clip: VideoClip, audio: AudioFileClip) -> VideoClip:
@@ -77,6 +93,7 @@ def _load_scene_assets(
 
     logger.debug("Loading clip: %s", clip_path)
     clip = VideoFileClip(str(clip_path))
+    clip = _upscale_to_4k(clip)
 
     logger.debug("Loading audio: %s", audio_path)
     audio = AudioFileClip(str(audio_path))

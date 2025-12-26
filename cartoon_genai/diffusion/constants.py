@@ -13,14 +13,22 @@ GUIDANCE_SCALE = 3.5
 WIDTH = 480
 HEIGHT = 832
 
-# Final output resolution (9:16 Full HD vertical)
-OUTPUT_WIDTH = 1080
-OUTPUT_HEIGHT = 1920
+# Final output resolution (9:16 4K vertical)
+OUTPUT_WIDTH = 2160
+OUTPUT_HEIGHT = 3840
 
 # RIFE interpolation (for extending duration)
 RIFE_MODEL = "rife-v3.1"
 MAX_INTERPOLATION_FACTOR = 4  # Max 4x extension (3.4s → 13.6s)
 
-# Upscaling (2x from 480x832 → 960x1664, then Lanczos to 1080x1920)
+# Upscaling (4x from 480x832 → 1920x3328, then Lanczos to 2160x3840)
 UPSCALE_MODEL = "eugenesiow/edsr-base"
-UPSCALE_FACTOR = 2
+UPSCALE_FACTOR = 4
+
+# Film grain (applied after upscale)
+GRAIN_INTENSITY = 12
+GRAIN_BLEND = 0.4
+
+# Vignette (subtle edge darkening)
+VIGNETTE_STRENGTH = 0.25
+VIGNETTE_RADIUS = 1.2

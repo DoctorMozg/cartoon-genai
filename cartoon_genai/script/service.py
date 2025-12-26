@@ -3,12 +3,16 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from cartoon_genai.agents import ScriptContext
+from cartoon_genai.agents import (
+    BibleUpdaterContext,
+    ScriptContext,
+    analyze_episode,
+    update_story_bible,
+)
 from cartoon_genai.commons.genres import get_genre
 from cartoon_genai.groups import Group, load_group
 from cartoon_genai.project import load_project, load_series
 from cartoon_genai.project.schemas import (
-    EpisodeEvent,
     EpisodePlan,
     GuestCharacter,
     StoryBible,
@@ -19,11 +23,58 @@ from cartoon_genai.project.storage import (
     save_story_bible,
 )
 from cartoon_genai.script.pipeline import run_script_pipeline
-from cartoon_genai.script.schemas import ModeType, Script, ScriptScene, TitleCard
-from cartoon_genai.script.schemas.script_spec import ScriptSpec
+from cartoon_genai.script.schemas import ModeType, Script, TitleCard
+from cartoon_genai.script.schemas.script import (
+    DialogueScene,
+    EffectScene,
+    EstablishingScene,
+)
+from cartoon_genai.script.schemas.script_spec import SceneSpec, ScriptSpec
 from cartoon_genai.script.storage import save_script
 
 logger = logging.getLogger(__name__)
+
+
+def _create_scene_from_spec(
+    s: SceneSpec,
+) -> DialogueScene | EffectScene | EstablishingScene:
+    if s.scene_type == "effect":
+        return EffectScene(
+            id=s.id,
+            location=s.location,
+            visual_prompt=s.visual_prompt,
+            shot_type=s.shot_type,
+            motion_type=s.motion_type,
+            motion_prompt=s.motion_prompt,
+            audio_prompt=s.audio_prompt,
+            transition=s.transition,
+            text=s.text,
+        )
+    if s.scene_type == "establishing":
+        return EstablishingScene(
+            id=s.id,
+            location=s.location,
+            visual_prompt=s.visual_prompt,
+            shot_type=s.shot_type,
+            motion_type=s.motion_type,
+            motion_prompt=s.motion_prompt,
+            audio_prompt=s.audio_prompt,
+            transition=s.transition,
+            text=s.text,
+        )
+    return DialogueScene(
+        id=s.id,
+        location=s.location,
+        visual_prompt=s.visual_prompt,
+        shot_type=s.shot_type,
+        motion_type=s.motion_type,
+        motion_prompt=s.motion_prompt,
+        audio_prompt=s.audio_prompt,
+        transition=s.transition,
+        character=s.character,
+        text=s.text,
+        box_type=s.box_type,
+    )
 
 
 def _spec_to_script(
@@ -33,20 +84,7 @@ def _spec_to_script(
     episode_number: int | None = None,
     previous_events: list[str] | None = None,
 ) -> Script:
-    scenes = [
-        ScriptScene(
-            id=s.id,
-            location=s.location,
-            character=s.character,
-            establishing_shot=s.establishing_shot,
-            text=s.text,
-            visual_prompt=s.visual_prompt,
-            motion_prompt=s.motion_prompt,
-            audio_prompt=s.audio_prompt,
-            transition=s.transition,
-        )
-        for s in spec.scenes
-    ]
+    scenes = [_create_scene_from_spec(s) for s in spec.scenes]
 
     title_card = None
     if spec.title_card:
@@ -98,18 +136,20 @@ def _get_or_create_story_bible(project_id: str, genre_id: str | None) -> StoryBi
     return story_bible
 
 
-def _update_story_bible_after_episode(
+async def _update_story_bible_after_episode(
     story_bible: StoryBible,
     episode_num: int,
-    script_title: str,
+    spec: ScriptSpec,
     project_id: str,
 ) -> None:
-    story_bible.current_episode = episode_num
-    story_bible.episode_events.append(
-        EpisodeEvent(episode=episode_num, summary=script_title)
+    bible_ctx = BibleUpdaterContext(
+        script=spec,
+        story_bible=story_bible,
+        episode_num=episode_num,
     )
+    analysis = await analyze_episode(bible_ctx)
+    update_story_bible(story_bible, episode_num, analysis)
     save_story_bible(story_bible, project_id)
-    logger.info("Story bible updated for episode %d", episode_num)
 
 
 async def generate_serial_episode(
@@ -163,9 +203,7 @@ async def generate_serial_episode(
     )
 
     save_script(script, project_id, episode_num)
-    _update_story_bible_after_episode(
-        story_bible, episode_num, script.title, project_id
-    )
+    await _update_story_bible_after_episode(story_bible, episode_num, spec, project_id)
 
     logger.info("Episode %d script saved", episode_num)
     return script

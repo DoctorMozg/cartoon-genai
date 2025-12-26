@@ -8,12 +8,13 @@ from pathlib import Path
 
 from moviepy import VideoFileClip
 
-from cartoon_genai.audio.timing import SpeechTiming, load_timing
+from cartoon_genai.audio.timing import SpeechTiming, WordTiming, load_timing
 from cartoon_genai.groups.schemas.group import Group, SubtitleStyle
-from cartoon_genai.script.schemas.script import ScriptScene
+from cartoon_genai.script.schemas.script import DialogueScene, EffectScene
 from cartoon_genai.subtitles.box_types import BoxType
 from cartoon_genai.subtitles.generator import generate_subtitle_frames
 from cartoon_genai.subtitles.schemas import (
+    EFFECT_SUBTITLE_STYLE,
     NARRATOR_SUBTITLE_STYLE,
 )
 
@@ -50,7 +51,7 @@ def _get_character_style(
 
 def add_subtitles_to_clip(  # noqa: PLR0913
     clip_path: Path,
-    scene: ScriptScene,
+    scene: DialogueScene,
     group: Group,
     audio_dir: Path,
     output_path: Path,
@@ -141,3 +142,48 @@ def _overlay_frames_with_ffmpeg(
     logger.info("Overlaying subtitles on %s", video_path.name)
     subprocess.run(cmd, check=True, capture_output=True)  # noqa: S603
     logger.info("Created subtitled clip: %s", output_path.name)
+
+
+def add_effect_text_to_clip(
+    clip_path: Path,
+    scene: EffectScene,
+    output_path: Path,
+    fps: float = DEFAULT_FPS,
+) -> Path:
+    if not scene.text:
+        logger.debug("No effect text for scene %d, copying clip", scene.id)
+        shutil.copy(clip_path, output_path)
+        return output_path
+
+    clip = VideoFileClip(str(clip_path))
+    clip_duration = clip.duration
+    clip.close()
+
+    timing = SpeechTiming(
+        text=scene.text,
+        words=[WordTiming(word=scene.text, start=0.0, end=clip_duration)],
+        duration=clip_duration,
+    )
+
+    box_type = BoxType.EFFECT
+
+    with tempfile.TemporaryDirectory() as temp_dir:
+        frames_dir = Path(temp_dir) / "frames"
+        frame_paths = generate_subtitle_frames(
+            timing=timing,
+            box_type=box_type,
+            style=EFFECT_SUBTITLE_STYLE,
+            output_dir=frames_dir,
+            fps=fps,
+            character_name=None,
+            clip_duration=clip_duration,
+        )
+
+        if not frame_paths:
+            shutil.copy(clip_path, output_path)
+            return output_path
+
+        _overlay_frames_with_ffmpeg(clip_path, frames_dir, output_path, fps)
+
+    logger.info("Added effect text '%s' to scene %d", scene.text, scene.id)
+    return output_path

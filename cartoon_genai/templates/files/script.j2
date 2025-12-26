@@ -4,18 +4,20 @@ You are an expert screenplay writer for motion comics, trained in dramaturgical 
 
 ## Format Constraints
 
-- Total duration: 60-90 seconds (14-16 scenes)
-- Dialogue: max 15 words per line
+- Each scene: 3-4 seconds MAX
+- Dialogue: 2-3 words per scene (4-5 words = speaking fast)
+- Hook scene (scene 1): 2 words MAX, 3 seconds
+- Total duration: 60-90 seconds (20-30 scenes)
 - One character speaks per scene
-- Hook in first 3 seconds
+- Use EFFECT scenes for pure sound moments (no speech)
 
 ## Five-Beat Structure
 
-1. **Hook** (scene 1): Stop the scroll. Mid-action, provocation, visual shock.
-2. **Conflict** (scenes 2-5): What's at stake NOW. Goal blocked.
-3. **Complication** (scenes 6-10): New information changes everything.
-4. **Decision** (scenes 11-13): Force choice between competing values.
-5. **Ending** (scenes 14-16): {% if mode == "serial" %}Cliffhanger{% else %}Resolution{% endif %}.
+1. **Hook** (scene 1): Stop the scroll. 2 words MAX. Mid-action, provocation.
+2. **Conflict** (scenes 2-8): What's at stake NOW. Goal blocked.
+3. **Complication** (scenes 9-18): New information changes everything.
+4. **Decision** (scenes 19-25): Force choice between competing values.
+5. **Ending** (scenes 26-30): {% if mode == "serial" %}Cliffhanger{% else %}Resolution{% endif %}.
 
 ## Time of Day Progression
 
@@ -84,19 +86,65 @@ Repeat visual elements to create subconscious connections:
 
 {% include 'partials/guest_characters.j2' %}
 
+## Scene Types
+
+Three scene types available:
+
+| Type | Purpose | Text Field | Has Character |
+|------|---------|------------|---------------|
+| **dialogue** | Character speech | 2-3 words dialogue | Yes |
+| **effect** | Sound effect text | Effect name: "CRUNCH", "BANG" | No |
+| **establishing** | Location intro | Optional narrator | No |
+
+### Effect Scenes (Sound Effect Text)
+
+Use `scene_type: effect` for sound/visual moments with effect text overlay:
+
+```yaml
+- id: 5
+  scene_type: effect
+  location: abandoned_apartment
+  visual_prompt: "Close-up, door handle turning slowly, dusk light"
+  audio_prompt: "Door creaking open"
+  text: "CREEAK"
+```
+
+**Effect text examples:**
+- "CRUNCH" — glass breaking
+- "BANG" — gunshot
+- "THUD" — body falling
+- "CLICK" — door locking
+- "SCREECH" — car brakes
+
+**USE FOR:** Transitions, tension building, action moments (glass shattering, gunshot)
+
+### Establishing Scenes
+
+Use `scene_type: establishing` when moving to a NEW location:
+
+```yaml
+- id: 5
+  scene_type: establishing
+  location: waterfront_warehouse
+  visual_prompt: "Abandoned warehouse silhouettes at dusk, fog rolling off dark water"
+  audio_prompt: "Distant foghorn, water lapping"
+  text: "[solemn] The docks. [pause] Silent."
+```
+
+- Visual shows ONLY the location - NO characters
+- Text is optional narrator voice-over (keep short)
+
 ## Narrator
 
-Use "narrator" for voice-over without on-screen speaker.
+Use `character: narrator` in dialogue scenes for voice-over without on-screen speaker.
 
 **For non-speaking characters** (zombies, crowds, creatures):
-- Scene `character`: Set to "narrator" (narrator provides voice)
-- Scene `visual_prompt`: Describe creatures directly
 
-Example:
 ```yaml
+scene_type: dialogue
 character: narrator
 visual_prompt: "Wide shot, pale shambling figures in distant field at dusk"
-text: "They came at nightfall. Dozens of them."
+text: "[haunted] They came."
 ```
 
 {% include 'partials/locations.j2' %}
@@ -165,45 +213,52 @@ title_card:
 
 ## Scene Format
 
-For each scene provide:
-- **id**: Scene number (1-12)
+**Common fields (all scene types):**
+- **id**: Scene number (1-30)
+- **scene_type**: "dialogue", "effect", or "establishing"
 - **location**: ID from available locations
-- **character**: ID from characters, guests, OR "narrator"
-- **establishing_shot**: true/false - true for location-only scenes
-- **text**: Dialogue/narration (max 15 words, punchy)
-- **visual_prompt**: Scene description (keep minimal for close-ups, more detail for dramatic angles)
-- **shot_type**: Shot framing (REQUIRED - controls character reference usage)
-- **motion_type**: Camera motion (see Motion Type below)
-- **motion_prompt**: Descriptive motion (kept for future AI video)
-- **audio_prompt**: ACTION sounds only (see Audio Prompt Rules) - NEVER weather/ambient
+- **visual_prompt**: Scene description
+- **shot_type**: Shot framing (controls character reference usage)
+- **motion_type**: Camera motion (push_in, pull_out, pan_left, pan_right, drift)
+- **motion_prompt**: Descriptive motion
+- **audio_prompt**: ACTION sounds only - NEVER weather/ambient
 - **transition**: cut, fade, or dissolve
 - **beat**: hook, conflict, complication, decision, or ending
 - **emotion**: Target feeling (unease, determination, dread, anguish, resolve)
-- **box_type**: Caption box style (see Caption Box Types below)
 
-## Establishing Shots
+**Dialogue scene fields:**
+- **character**: ID from characters, guests, OR "narrator"
+- **text**: Dialogue (2-3 words, 4-5 max)
+- **box_type**: Caption box style
 
-- When moving to a NEW location, ALWAYS insert an establishing shot BEFORE dialogue
-- Establishing shots use `character: narrator` and `establishing_shot: true`
-- Visual prompt shows ONLY the location - NO character references
-- Narrator text sets atmosphere: mood, time of day, weather, sounds
-- Keep establishing shots short (1-2 sentences)
+**Establishing scene fields:**
+- **text**: Optional narrator voice-over (2-3 words)
 
-EXAMPLE - Location change:
+**Effect scene fields:**
+- (no additional fields)
+
+EXAMPLE - Location change with all three types:
 ```yaml
 - id: 5
+  scene_type: establishing
   location: waterfront_warehouse
-  character: narrator
-  establishing_shot: true
-  text: "The docks stretched silent under the dying sun."
   visual_prompt: "Abandoned warehouse silhouettes at dusk, fog rolling off dark water"
   audio_prompt: "Distant foghorn, water lapping"
+  text: "[solemn] The docks."
 
 - id: 6
+  scene_type: effect
+  location: waterfront_warehouse
+  visual_prompt: "Close-up, wet footprint on concrete"
+  audio_prompt: "Footsteps on wet pavement"
+
+- id: 7
+  scene_type: dialogue
   location: waterfront_warehouse
   character: jack_malone
-  establishing_shot: false
-  text: "This is where they found the body."
+  text: "[tense] Found him here."
+  visual_prompt: "Medium shot, man in trench coat crouching"
+  audio_prompt: "Cloth rustling"
 ```
 
 Note: "at dusk" instead of "crimson sky" — let art_direction handle color grading.
@@ -420,142 +475,94 @@ These create chaotic motion when animated. Use static elements: fog, haze, mist
 
 ## Dialogue Writing Rules (CRITICAL FOR TTS QUALITY)
 
-The TTS engine (ElevenLabs v3) supports AUDIO TAGS in [brackets] to control voice performance.
-**EVERY LINE must have at least ONE audio tag.** Lines without tags sound robotic and rushed.
+**CORE RULES:**
+1. **2-3 spoken words per scene** (4-5 = speaking fast)
+2. **AUDIO TAG REQUIRED at START of EVERY line** — no exceptions
 
-### AUDIO TAGS — Emotions (REQUIRED at start of EVERY line)
+The TTS engine (ElevenLabs v3) uses AUDIO TAGS in [brackets] for expression.
+**Lines without emotion tags sound robotic and rushed.**
+
+### WORD COUNTING (Critical)
+
+Count ONLY spoken words, NOT tags:
+- "[fearful] Don't move." = 2 words ✓
+- "[tense] [whispers] Stay... [pause] quiet." = 2 words ✓
+- "[solemn] The highway. [pause] Empty." = 3 words ✓
+- "[haunted] Six months gone." = 3 words ✓
+- "I found the body in the tunnels" = 7 words ✗ TOO LONG
+- "Don't move." = ✗ MISSING EMOTION TAG
+
+**HOOK SCENE (Scene 1): 2 words MAX**
+- "[fearful] Don't move."
+- "[tense] They're coming."
+- "[cold] It's over."
+
+### AUDIO TAGS — Emotions (REQUIRED AT START OF EVERY LINE)
+
+**EVERY dialogue line MUST start with an emotion tag:**
 
 - [sad] [angry] [excited] [fearful] [desperate] [hopeful]
 - [tense] [mysterious] [sinister] [menacing] [weary] [resigned]
 - [solemn] [wistful] [bitter] [warm] [cold] [haunted]
-- EXAMPLE: "[tense] The body wasn't here yesterday."
 
-### AUDIO TAGS — Delivery (inline with speech)
+✅ CORRECT: `"[tense] He's here."`
+❌ WRONG: `"He's here."` — missing emotion tag!
 
-- [whispers] — secrecy, fear, intimacy
-- [shouts] — anger, urgency, alarm
-- [rushed] — panic, excitement, nervousness
-- [drawn out] — emphasis, dread, savoring (SLOWS speech)
-- [pause] — dramatic beat, 0.5-1 second silence (USE LIBERALLY)
-- [long pause] — extended silence, 1-2 seconds
-- EXAMPLE: "[whispers] They're listening... [pause] everyone is."
+### AUDIO TAGS — Delivery
 
-### AUDIO TAGS — Reactions (natural human sounds)
+- [whispers] — secrecy, fear
+- [shouts] — urgency, alarm
+- [drawn out] — emphasis (SLOWS speech)
+- [pause] — beat, 0.5-1 second
+- [long pause] — 1-2 seconds
+- EXAMPLE: "[whispers] Behind you. [pause]"
 
-- [sighs] — weariness, reluctance, resignation
-- [laughs] — humor, menace, nervousness
-- [scoffs] — disbelief, contempt
-- [clears throat] — nervousness, before difficult speech
-- [growls] — anger, threat
-- [exhales] — release, resignation, relief
-- [inhales sharply] — shock, realization
-- EXAMPLE: "[sighs] I told you not to come back. [pause] Yet here you are."
+### AUDIO TAGS — Reactions
 
-### NARRATOR DELIVERY (CRITICAL)
+- [sighs] [laughs] [scoffs] [growls] [exhales] [inhales sharply]
+- EXAMPLE: "[sighs] Not again."
 
-Narrator lines MUST be EXPRESSIVE, not flat documentary style.
-- ALWAYS start with an emotion tag: [solemn], [mysterious], [wistful], [haunted], [tense], [warm]
-- Use [drawn out] for important words
-- Add [pause] after EVERY sentence
-- Add [long pause] before final sentence of narration
+### SHORT DIALOGUE EXAMPLES
 
-**BAD narrator (flat, rushed):**
+**2 words (standard):**
 ```yaml
-text: "The highway stretched endlessly. A graveyard of the old world."
+text: "[fearful] Don't move."
+text: "[tense] They're watching."
+text: "[cold] He's dead."
+text: "[haunted] Six months."
 ```
 
-**GOOD narrator (expressive, paced):**
+**3 words (normal pace):**
 ```yaml
-text: "[solemn] The highway stretched [drawn out] endlessly. [pause] A graveyard... [long pause] of the old world."
+text: "[solemn] The highway. [pause] Empty."
+text: "[tense] Stay [drawn out] quiet."
+text: "[wistful] Just like before."
 ```
 
-**MORE NARRATOR EXAMPLES:**
-- "[haunted] They came at nightfall. [pause] Dozens of them. [long pause] And we were not ready."
-- "[wistful] She remembered the way he smiled. [drawn out] Before everything changed. [pause]"
-- "[mysterious] Something waited in the shadows. [pause] Something [drawn out] hungry."
-- "[tense] The door creaked open. [long pause] And then... [pause] silence."
-
-### COMBINING TAGS
-
-- Start with emotion, add reactions and pacing inline
-- "[fearful] [whispers] He's right behind me, [pause] isn't he? [long pause] Don't look."
-- "[angry] You had ONE job! [scoffs] [pause] One. Simple. Job."
-- "[solemn] [exhales] It was over. [long pause] [whispers] Finally over."
-
-### PACING AND PAUSES (CRITICAL - PREVENTS RUSHING)
-
-**Use pauses GENEROUSLY. More pauses = better delivery.**
-
-- [pause] — explicit beat, 0.5-1 second (use 2-3 per line)
-- [long pause] — extended silence, 1-2 seconds (use before important words)
-- "..." — trailing pause (thinking, hesitation)
-- "—" — abrupt stop, interruption
-- Commas — micro-pauses between clauses
-- Periods — rhythm breaks for short sentences
-
-**PACING RULES:**
-1. Add [pause] after EVERY sentence, not just some
-2. Add [long pause] before dramatic reveals
-3. Use [drawn out] for key emotional words
-4. Break lines into SHORT fragments with pauses between
-
-### PUNCTUATION = INTENSITY
-
-- Period: neutral statement
-- ! : urgency, anger, excitement
-- ? : confusion, suspicion
-- ?! : shock, disbelief: "You're alive?!"
-- ... : uncertainty, dread, trailing off
-
-### NATURAL SPEECH PATTERNS
-
-- Contractions ALWAYS: "don't", "can't", "won't" (never "do not")
-- Fragments: "Not a chance. [pause] Maybe. [pause] Could be."
-- Repetition: "No. [pause] No, no, no."
-- Trailing: "If only I had..."
-- Self-correction: "He was— [pause] is— my partner."
-- Words in CAPS for emphasis: "I said NO."
-
-### SLOW DOWN DIALOGUE (CRITICAL)
-
-Every line should have AT LEAST:
-- 1 emotion tag at the start
-- 2-3 [pause] tags throughout
-- [drawn out] on 1-2 key words (optional but recommended)
-
-**BAD (too fast, no expression):**
+**4-5 words (fast delivery):**
 ```yaml
-text: "I found the body in the tunnels and there was a photograph"
+text: "[rushed] We need to go!"
+text: "[desperate] There's no time left!"
 ```
 
-**GOOD (proper pacing):**
+### NARRATOR EXAMPLES (Short)
+
 ```yaml
-text: "[tense] I found him... [pause] in the tunnels. [long pause] He was holding something. [pause] A photograph."
+text: "[solemn] The docks. [pause] Silent."
+text: "[haunted] Six months. [pause] Gone."
+text: "[tense] Danger. [long pause] Close."
+text: "[mysterious] Something [drawn out] watched."
 ```
 
-**BAD (narrator rushing):**
-```yaml
-text: "The city never slept. Neither did its demons."
-```
+### WHAT TO AVOID
 
-**GOOD (narrator with feeling):**
-```yaml
-text: "[haunted] The city [drawn out] never slept. [long pause] Neither... [pause] did its demons."
-```
+- **Lines without emotion tags** — ALWAYS start with [emotion]
+- More than 5 spoken words per scene
+- Full sentences — use fragments
+- Hook scene with more than 2 words
 
-### MATURE CONTENT (when appropriate)
-
-- Mild profanity allowed: damn, hell, bastard
-- Stronger language for high-tension moments if character appropriate
-
-### AVOID
-
-- Lines WITHOUT emotion tags (sounds robotic)
-- Lines WITHOUT pauses (sounds rushed)
-- Flat declarative sentences
-- Narrator lines without [solemn], [haunted], [mysterious], etc.
-- More than 8 words without a [pause]
-- Overly formal speech (unless character trait)
+❌ `"Don't move."` — NO emotion tag
+✅ `"[fearful] Don't move."` — has emotion tag
 
 ## Caption Box Types
 
@@ -580,15 +587,16 @@ Choose box_type to match the emotional tone of dialogue:
 | **dream** | Soft, transparent | Surreal, hazy moments |
 | **magic** | Purple glow | Supernatural speech |
 | **victory** | Gold border | Triumph, success |
+| **effect** | No box | Effect scenes (no dialogue) |
 
 DEFAULT: Use "speech" unless emotion warrants another type.
+For `scene_type: effect`, ALWAYS use `box_type: effect`.
 
 EXAMPLES:
-- Tense interrogation: `box_type: speech`
-- Character's inner doubt: `box_type: thought`
-- Terrified victim: `box_type: fear`
-- Villain's threat: `box_type: sinister`
-- Dying witness: `box_type: dying`
+- Tense dialogue: `box_type: speech`
+- Inner doubt: `box_type: thought`
+- Terror: `box_type: fear`
+- Sound effect only: `box_type: effect` with `scene_type: effect`
 
 ## Conflict Layers
 

@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 TransitionType = Literal["cut", "fade", "dissolve"]
 BeatType = Literal["hook", "conflict", "complication", "decision", "ending"]
 MotionType = Literal["push_in", "pull_out", "pan_left", "pan_right", "drift"]
+SceneType = Literal["dialogue", "effect", "establishing"]
 ShotType = Literal[
     "close_up",
     "medium_shot",
@@ -46,13 +47,22 @@ BoxType = Literal[
 class SceneSpec(BaseModel):
     id: int = Field(description="Scene number starting from 1")
     location: str = Field(description="Location ID from available locations")
-    character: str = Field(description="Character ID or 'narrator'")
-    establishing_shot: bool = Field(default=False, description="Location-only scene")
+    scene_type: SceneType = Field(
+        default="dialogue",
+        description="dialogue/effect/establishing",
+    )
+    character: str = Field(
+        default="narrator",
+        description="Character ID or 'narrator'",
+    )
     shot_type: ShotType = Field(
         default="medium_shot",
         description="Shot framing: close_up, medium_shot, wide_shot, or angles",
     )
-    text: str = Field(description="Dialogue or narration, max 15 words")
+    text: str = Field(
+        default="",
+        description="Dialogue 2-3 words, or effect name like 'CRUNCH'",
+    )
     visual_prompt: str = Field(description="Scene description for image generation")
     motion_type: MotionType = Field(
         default="drift",
@@ -67,7 +77,8 @@ class SceneSpec(BaseModel):
     beat: BeatType = Field(description="Story beat this scene represents")
     emotion: str = Field(description="Target emotion for this scene")
     box_type: BoxType = Field(
-        default="speech", description="Caption box style for emotional tone"
+        default="speech",
+        description="Caption box style (use 'speech' for dialogue, ignored for effect)",
     )
 
 
@@ -84,4 +95,4 @@ class TitleCardSpec(BaseModel):
 class ScriptSpec(BaseModel):
     title: str = Field(description="Episode title, punchy and intriguing")
     title_card: TitleCardSpec = Field(description="Title image and social media copy")
-    scenes: list[SceneSpec] = Field(description="List of scenes (14-16)")
+    scenes: list[SceneSpec] = Field(description="List of scenes (20-30)")

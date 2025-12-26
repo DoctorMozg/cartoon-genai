@@ -10,10 +10,7 @@ from cartoon_genai.audio.constants import (
     AMBIENT_DURATION_BUFFER,
     AMBIENT_FILENAME_PATTERN,
     AUDIO_DIR,
-    DEFAULT_AMBIENT_VOLUME_DB,
-    DEFAULT_MUSIC_VOLUME_DB,
     DEFAULT_SCENE_END_SILENCE_MS,
-    DEFAULT_SFX_VOLUME_DB,
     DIALOGUE_SUFFIX,
     FADE_IN_MS,
     FADE_OUT_MS,
@@ -26,6 +23,7 @@ from cartoon_genai.audio.constants import (
     SFX_FADE_OUT_MS,
     SFX_SUFFIX,
 )
+from cartoon_genai.audio.mixer import AudioMixer, normalize_audio
 from cartoon_genai.audio.timing import save_timing
 from cartoon_genai.commons.elevenlabs import ElevenLabsClient, get_elevenlabs_client
 from cartoon_genai.groups import Group, load_group
@@ -33,6 +31,11 @@ from cartoon_genai.project import load_project, load_series
 from cartoon_genai.project.schemas import GuestCharacter, Project
 from cartoon_genai.project.storage import get_episode_path, get_project_path
 from cartoon_genai.script.schemas import ScriptScene
+from cartoon_genai.script.schemas.script import (
+    DialogueScene,
+    EffectScene,
+    EstablishingScene,
+)
 from cartoon_genai.script.storage import load_script
 
 logger = logging.getLogger(__name__)
@@ -102,7 +105,7 @@ def _get_client_for_character(
 
 
 def generate_scene_audio(
-    scene: ScriptScene,
+    scene: DialogueScene | EstablishingScene,
     group: Group,
     project: Project,
     audio_dir: Path,
@@ -110,14 +113,16 @@ def generate_scene_audio(
 ) -> int:
     logger.info("Generating audio for scene %d", scene.id)
 
-    client = _get_client_for_character(group, scene.character, project)
+    character_id = scene.character if isinstance(scene, DialogueScene) else "narrator"
+    client = _get_client_for_character(group, character_id, project)
     base_name = SCENE_FILE_PATTERN.format(scene.id)
 
-    voice_id = _get_voice_id(group, scene.character, guests)
+    voice_id = _get_voice_id(group, character_id, guests)
     dialogue_bytes, timing = client.generate_speech_with_timing(
         text=scene.text, voice_id=voice_id
     )
     dialogue = _bytes_to_audio(dialogue_bytes)
+    dialogue = normalize_audio(dialogue)
 
     dialogue_path = audio_dir / f"{base_name}{DIALOGUE_SUFFIX}.wav"
     dialogue.export(str(dialogue_path), format="wav")
@@ -134,21 +139,24 @@ def generate_scene_audio(
         duration_seconds=sfx_duration,
     )
     sfx = _bytes_to_audio(sfx_bytes)
+    sfx = normalize_audio(sfx)
 
     sfx_path = audio_dir / f"{base_name}{SFX_SUFFIX}.wav"
     sfx.export(str(sfx_path), format="wav")
     logger.debug("Saved SFX: %s", sfx_path)
 
-    sfx_volume = project.mix.sfx_volume_db or DEFAULT_SFX_VOLUME_DB
-    sfx_adjusted = sfx + sfx_volume
-    sfx_adjusted = sfx_adjusted[:sfx_target_ms]
-    sfx_adjusted = sfx_adjusted.fade_in(FADE_IN_MS).fade_out(SFX_FADE_OUT_MS)
+    mixer = AudioMixer(
+        dialogue_volume_db=project.mix.dialogue_volume_db,
+        sfx_volume_db=project.mix.sfx_volume_db,
+    )
+
+    sfx_for_mix = sfx[:sfx_target_ms]
+    sfx_for_mix = sfx_for_mix.fade_in(FADE_IN_MS).fade_out(SFX_FADE_OUT_MS)
 
     silence = AudioSegment.silent(duration=silence_ms + SFX_BLEED_MS)
     dialogue_with_tail = dialogue + silence
-    mixed = dialogue_with_tail.overlay(sfx_adjusted, position=0)
 
-    mixed = mixed.normalize()
+    mixed = mixer.mix_scene(dialogue=dialogue_with_tail, sfx=sfx_for_mix)
 
     mixed_path = audio_dir / f"{base_name}.wav"
     mixed.export(str(mixed_path), format="wav")
@@ -172,15 +180,26 @@ def generate_location_ambient(
 
     client = get_elevenlabs_client()
     ambient_bytes = client.generate_sfx(
-        prompt=location.ambient_prompt,
-        duration_seconds=duration_seconds + AMBIENT_DURATION_BUFFER,
+        prompt=f"{location.ambient_prompt}, loopable seamless",
+        duration_seconds=MAX_SFX_DURATION_SECONDS,
     )
-    ambient = _bytes_to_audio(ambient_bytes)
+    ambient_chunk = _bytes_to_audio(ambient_bytes)
+    ambient_chunk = normalize_audio(ambient_chunk)
+
+    total_duration_ms = int((duration_seconds + AMBIENT_DURATION_BUFFER) * 1000)
+    loops_needed = (total_duration_ms // len(ambient_chunk)) + 1
+    ambient = ambient_chunk * loops_needed
+    ambient = ambient[:total_duration_ms]
 
     filename = AMBIENT_FILENAME_PATTERN.format(location_id)
     ambient_path = audio_dir / filename
     ambient.export(str(ambient_path), format="wav")
-    logger.info("Saved ambient: %s (%d ms)", ambient_path, len(ambient))
+    logger.info(
+        "Saved ambient: %s (%d ms, looped %dx)",
+        ambient_path,
+        len(ambient),
+        loops_needed,
+    )
 
     return ambient_path
 
@@ -250,12 +269,12 @@ def generate_episode_music(
         duration_seconds=MAX_SFX_DURATION_SECONDS,
     )
     music_chunk = _bytes_to_audio(music_bytes)
+    music_chunk = normalize_audio(music_chunk)
 
     total_duration_ms = int((duration_seconds + MUSIC_DURATION_BUFFER) * 1000)
     loops_needed = (total_duration_ms // len(music_chunk)) + 1
     music = music_chunk * loops_needed
     music = music[:total_duration_ms]
-    music = music.fade_in(FADE_IN_MS).fade_out(FADE_OUT_MS)
 
     music_path = audio_dir / MUSIC_FILENAME
     music.export(str(music_path), format="wav")
@@ -275,30 +294,31 @@ def _mix_scene_with_layers(  # noqa: PLR0913
     project: Project,
 ) -> AudioSegment:
     scene = AudioSegment.from_wav(str(scene_audio_path))
+    target_length = len(scene)
 
+    mixer = AudioMixer(
+        ambient_volume_db=project.mix.ambient_volume_db,
+        music_volume_db=project.mix.music_volume_db,
+    )
+
+    ambient = None
     if ambient_path and ambient_path.exists():
-        ambient = AudioSegment.from_wav(str(ambient_path))
-        ambient_vol = project.mix.ambient_volume_db or DEFAULT_AMBIENT_VOLUME_DB
-        ambient = ambient + ambient_vol
-        ambient_slice = ambient[ambient_offset_ms : ambient_offset_ms + len(scene)]
-        if len(ambient_slice) < len(scene):
-            loops = (len(scene) // len(ambient_slice)) + 1
-            ambient_slice = ambient_slice * loops
-            ambient_slice = ambient_slice[: len(scene)]
-        scene = scene.overlay(ambient_slice)
+        full_ambient = normalize_audio(AudioSegment.from_wav(str(ambient_path)))
+        ambient = full_ambient[ambient_offset_ms : ambient_offset_ms + target_length]
+        ambient = mixer.fit_to_length(ambient, target_length)
+        ambient = ambient.fade_in(FADE_IN_MS).fade_out(FADE_OUT_MS)
+        ambient = ambient + project.mix.ambient_volume_db
+        scene = scene.overlay(ambient)
 
     if music_path and music_path.exists():
-        music = AudioSegment.from_wav(str(music_path))
-        music_vol = project.mix.music_volume_db or DEFAULT_MUSIC_VOLUME_DB
-        music = music + music_vol
-        music_slice = music[music_offset_ms : music_offset_ms + len(scene)]
-        if len(music_slice) < len(scene):
-            loops = (len(scene) // len(music_slice)) + 1
-            music_slice = music_slice * loops
-            music_slice = music_slice[: len(scene)]
-        scene = scene.overlay(music_slice)
+        full_music = normalize_audio(AudioSegment.from_wav(str(music_path)))
+        music = full_music[music_offset_ms : music_offset_ms + target_length]
+        music = mixer.fit_to_length(music, target_length)
+        music = music.fade_in(FADE_IN_MS).fade_out(FADE_OUT_MS)
+        music = music + project.mix.music_volume_db
+        scene = scene.overlay(music)
 
-    return scene
+    return normalize_audio(scene)
 
 
 def _calculate_total_duration(
@@ -374,6 +394,9 @@ def generate_episode_audio(
             raise ValueError(msg)
 
     for scene in scenes:
+        if isinstance(scene, EffectScene):
+            logger.debug("Skipping effect scene %d (no audio)", scene.id)
+            continue
         generate_scene_audio(scene, group, project, audio_dir, guests)
 
     logger.info("Audio generation complete: %d scenes", len(scenes))
@@ -399,6 +422,9 @@ def generate_standalone_audio(
             raise ValueError(msg)
 
     for scene in scenes:
+        if isinstance(scene, EffectScene):
+            logger.debug("Skipping effect scene %d (no audio)", scene.id)
+            continue
         generate_scene_audio(scene, group, project, audio_dir)
 
     logger.info("Audio generation complete: %d scenes", len(scenes))

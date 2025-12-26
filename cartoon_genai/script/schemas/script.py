@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 TransitionType = Literal["cut", "fade", "dissolve"]
 BeatType = Literal["hook", "conflict", "complication", "decision", "ending"]
@@ -41,22 +41,42 @@ BoxType = Literal[
     "dream",
     "magic",
     "victory",
+    "effect",
 ]
 
 
-class ScriptScene(BaseModel):
+class BaseScene(BaseModel):
     id: int
     location: str
-    character: str
-    establishing_shot: bool = False
-    shot_type: ShotType = "medium_shot"
-    text: str
     visual_prompt: str
+    shot_type: ShotType = "medium_shot"
     motion_type: MotionType = "drift"
     motion_prompt: str = ""
     audio_prompt: str
     transition: TransitionType = "cut"
+
+
+class DialogueScene(BaseScene):
+    scene_type: Literal["dialogue"] = "dialogue"
+    character: str
+    text: str
     box_type: BoxType = "speech"
+
+
+class EffectScene(BaseScene):
+    scene_type: Literal["effect"] = "effect"
+    text: str = ""
+
+
+class EstablishingScene(BaseScene):
+    scene_type: Literal["establishing"] = "establishing"
+    text: str = ""
+
+
+ScriptScene = Annotated[
+    DialogueScene | EffectScene | EstablishingScene,
+    Field(discriminator="scene_type"),
+]
 
 
 class TitleCard(BaseModel):

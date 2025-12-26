@@ -10,11 +10,15 @@
 
 {% for scene in script.scenes %}
 ---
-**Scene {{ scene.id }}** [{{ scene.beat }}] ({{ scene.emotion }})
+**Scene {{ scene.id }}** [{{ scene.beat }}] ({{ scene.emotion }}) — {{ scene.scene_type }}
 - Location: {{ scene.location }}
+{% if scene.scene_type == 'dialogue' %}
 - Character: {{ scene.character }}
-- Establishing shot: {{ scene.establishing_shot }}
 - Text: "{{ scene.text }}"
+- Box type: {{ scene.box_type }}
+{% elif scene.scene_type == 'establishing' %}
+- Text: "{{ scene.text }}"
+{% endif %}
 - Visual: {{ scene.visual_prompt }}
 - Motion type: {{ scene.motion_type }}
 - Motion: {{ scene.motion_prompt }}

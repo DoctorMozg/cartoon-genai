@@ -9,6 +9,7 @@ import typer
 from cartoon_genai.project import load_project, load_series
 from cartoon_genai.project.constants import PROMPT_FILE
 from cartoon_genai.project.storage import get_project_path
+from cartoon_genai.script.schemas.script import DialogueScene, EstablishingScene
 from cartoon_genai.script.service import (
     generate_serial_episode,
     generate_standalone_episode,
@@ -89,8 +90,14 @@ def show(
 
     typer.echo("\nScenes:")
     for scene in script.scenes:
-        typer.echo(f"\n  [{scene.id}] {scene.location} - {scene.character}")
-        typer.echo(f'      "{scene.text}"')
+        if isinstance(scene, DialogueScene):
+            typer.echo(f"\n  [{scene.id}] {scene.location} - {scene.character}")
+            typer.echo(f'      "{scene.text}"')
+        elif isinstance(scene, EstablishingScene):
+            typer.echo(f"\n  [{scene.id}] {scene.location} - establishing")
+            typer.echo(f'      "{scene.text}"')
+        else:
+            typer.echo(f"\n  [{scene.id}] {scene.location} - effect")
         typer.echo(f"      Visual: {scene.visual_prompt[:60]}...")
         typer.echo(f"      Motion: {scene.motion_prompt[:40]}...")
         typer.echo(f"      → {scene.transition}")

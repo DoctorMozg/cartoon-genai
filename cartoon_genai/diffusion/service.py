@@ -17,6 +17,8 @@ from sdnq import SDNQConfig  # noqa: F401 - registers SDNQ with diffusers
 from super_image import EdsrModel, ImageLoader
 
 from cartoon_genai.diffusion.constants import (
+    GRAIN_BLEND,
+    GRAIN_INTENSITY,
     GUIDANCE_SCALE,
     HEIGHT,
     MAX_FRAMES,
@@ -31,6 +33,8 @@ from cartoon_genai.diffusion.constants import (
     RIFE_MODEL,
     UPSCALE_FACTOR,
     UPSCALE_MODEL,
+    VIGNETTE_RADIUS,
+    VIGNETTE_STRENGTH,
     WIDTH,
 )
 
@@ -114,6 +118,31 @@ def _upscale_frame(frame: Image.Image) -> Image.Image:
     return _tensor_to_pil(preds)
 
 
+def _add_grain(frame: Image.Image, seed: int) -> Image.Image:
+    rng = np.random.default_rng(seed)
+    arr = np.array(frame, dtype=np.float32)
+    noise = rng.normal(0, GRAIN_INTENSITY, arr.shape).astype(np.float32)
+    grained = arr + noise * GRAIN_BLEND
+    grained = np.clip(grained, 0, 255).astype(np.uint8)
+    return Image.fromarray(grained)
+
+
+def _add_vignette(frame: Image.Image) -> Image.Image:
+    arr = np.array(frame, dtype=np.float32)
+    h, w = arr.shape[:2]
+
+    y, x = np.ogrid[:h, :w]
+    cy, cx = h / 2, w / 2
+    dist = np.sqrt(((x - cx) / cx) ** 2 + ((y - cy) / cy) ** 2)
+
+    vignette = 1 - VIGNETTE_STRENGTH * np.clip(dist / VIGNETTE_RADIUS, 0, 1) ** 2
+    vignette = vignette[:, :, np.newaxis]
+
+    result = arr * vignette
+    result = np.clip(result, 0, 255).astype(np.uint8)
+    return Image.fromarray(result)
+
+
 def _upscale_frames(frames: list[Image.Image]) -> list[Image.Image]:
     logger.info(
         "Upscaling %d frames to %dx%d", len(frames), OUTPUT_WIDTH, OUTPUT_HEIGHT
@@ -122,10 +151,12 @@ def _upscale_frames(frames: list[Image.Image]) -> list[Image.Image]:
     for i, frame in enumerate(frames):
         up_frame = _upscale_frame(frame)
         up_frame = up_frame.resize((OUTPUT_WIDTH, OUTPUT_HEIGHT), Image.LANCZOS)
+        up_frame = _add_grain(up_frame, seed=i)
+        up_frame = _add_vignette(up_frame)
         upscaled.append(up_frame)
         if (i + 1) % 20 == 0:
             logger.debug("Upscaled %d/%d frames", i + 1, len(frames))
-    logger.debug("Upscaling complete")
+    logger.debug("Upscaling complete with grain and vignette")
     return upscaled
 
 

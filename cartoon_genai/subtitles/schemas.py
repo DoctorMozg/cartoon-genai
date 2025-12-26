@@ -13,3 +13,9 @@ NARRATOR_SUBTITLE_STYLE = SubtitleStyle(
     text_color="#FFD700",
     name_color="#888888",
 )
+
+EFFECT_SUBTITLE_STYLE = SubtitleStyle(
+    background="#1A1A1ACC",
+    text_color="#FF6B6B",
+    name_color="#888888",
+)

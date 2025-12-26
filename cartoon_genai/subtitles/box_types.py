@@ -29,6 +29,7 @@ class BoxType(str, Enum):
     DREAM = "dream"
     MAGIC = "magic"
     VICTORY = "victory"
+    EFFECT = "effect"
 
 
 def _generate_jagged_points(
@@ -170,5 +171,8 @@ def draw_box(  # noqa: C901, PLR0912, PLR0915
     elif box_type == BoxType.MAGIC:
         draw.rounded_rectangle(rect, radius=8, fill=fill, outline="#AA88FF", width=2)
 
-    else:  # BoxType.VICTORY
+    elif box_type == BoxType.VICTORY:
         draw.rectangle(rect, fill=fill, outline="#FFD700", width=3)
+
+    else:  # BoxType.EFFECT - no box drawn for effect-only scenes
+        pass

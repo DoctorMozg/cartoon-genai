@@ -29,8 +29,9 @@ class VoiceSettings(BaseModel):
 
 class MixSettings(BaseModel):
     scene_end_silence_ms: int = Field(default=800, description="Silence after scene")
-    music_volume_db: int = Field(default=-18, description="Background music volume")
-    ambient_volume_db: int = Field(default=-12, description="Location ambient volume")
+    dialogue_volume_db: int = Field(default=0, description="Dialogue volume")
+    music_volume_db: int = Field(default=-12, description="Background music volume")
+    ambient_volume_db: int = Field(default=-8, description="Location ambient volume")
     sfx_volume_db: int = Field(default=-6, description="Action SFX volume")
     transition_duration: float = Field(default=0.5, description="Transition seconds")
 
