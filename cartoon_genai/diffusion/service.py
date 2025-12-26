@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import gc
 import logging
+import os
 import subprocess
 import tempfile
 from pathlib import Path
@@ -9,6 +11,8 @@ from typing import Any
 import numpy as np
 import torch
 from diffusers import WanImageToVideoPipeline
+
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 from diffusers.utils import export_to_video, load_image
 from huggingface_hub import try_to_load_from_cache
 from PIL import Image
@@ -43,6 +47,13 @@ logger = logging.getLogger(__name__)
 _pipeline: WanImageToVideoPipeline | None = None
 _rife: Rife | None = None
 _upscaler: Any | None = None
+
+
+def _clear_cuda_cache() -> None:
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+        torch.cuda.synchronize()
 
 
 def _is_model_cached() -> bool:
@@ -284,6 +295,8 @@ def generate_video(  # noqa: PLR0913
         generator=generator,
     ).frames[0]
 
+    _clear_cuda_cache()
+
     raw_duration = len(raw_frames) / OUTPUT_FPS
     logger.debug("Raw video: %d frames (%.1fs)", len(raw_frames), raw_duration)
 
@@ -299,6 +312,8 @@ def generate_video(  # noqa: PLR0913
 
     upscaled_frames = _upscale_frames(interp_frames)
     logger.debug("Upscaled to %dx%d", OUTPUT_WIDTH, OUTPUT_HEIGHT)
+
+    _clear_cuda_cache()
 
     with tempfile.TemporaryDirectory() as tmpdir:
         interpolated_path = Path(tmpdir) / "interpolated.mp4"

@@ -68,6 +68,8 @@ def generate_full_episode(
       --from subtitles Skip to subtitle overlay only
       --from music     Skip to background music only
       --from export    Skip all, only export final video
+
+    Each step automatically skips items that already exist (resume-friendly).
     """
     start_idx = STEPS.index(start_from) if start_from in STEPS else STEP_SCRIPT
 

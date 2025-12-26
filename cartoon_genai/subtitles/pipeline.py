@@ -36,6 +36,10 @@ def _process_dialogue_subtitles(
     clip_path = clips_dir / clip_name
     output_path = subtitled_dir / clip_name
 
+    if output_path.exists():
+        logger.info("Subtitled clip exists, skipping scene %d", scene.id)
+        return
+
     if not clip_path.exists():
         logger.warning("Clip not found for scene %d: %s", scene.id, clip_path)
         return
@@ -62,6 +66,10 @@ def _process_effect_subtitles(
     clip_name = CLIP_FILE_PATTERN.format(scene.id)
     clip_path = clips_dir / clip_name
     output_path = subtitled_dir / clip_name
+
+    if output_path.exists():
+        logger.info("Subtitled clip exists, skipping scene %d", scene.id)
+        return
 
     if not clip_path.exists():
         logger.warning("Clip not found for scene %d: %s", scene.id, clip_path)

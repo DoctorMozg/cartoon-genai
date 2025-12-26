@@ -57,6 +57,13 @@ def generate_scene_clip(
     inference_steps: int | None = None,
     draft_mode: bool = False,
 ) -> Path:
+    clip_filename = CLIP_FILE_PATTERN.format(scene.id)
+    clip_path = clips_dir / clip_filename
+
+    if clip_path.exists():
+        logger.info("Clip already exists, skipping scene %d: %s", scene.id, clip_path)
+        return clip_path
+
     logger.info("Generating video clip for scene %d", scene.id)
 
     image_path = _get_scene_image_path(base_path, scene.id)
@@ -68,9 +75,6 @@ def generate_scene_clip(
     motion_prompt = f"{MOTION_PREFIX}{base_motion}{MOTION_SUFFIX}"
 
     target_duration = _get_audio_duration(base_path, scene.id)
-
-    clip_filename = CLIP_FILE_PATTERN.format(scene.id)
-    clip_path = clips_dir / clip_filename
 
     params: dict[str, object] = {
         "image_path": image_path,

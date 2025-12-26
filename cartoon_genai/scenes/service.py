@@ -95,6 +95,15 @@ async def generate_scene_image(
     guests: list[GuestCharacter] | None = None,
     guests_dir: Path | None = None,
 ) -> Path:
+    filename = SCENE_FILE_PATTERN.format(scene.id)
+    output_path = scenes_dir / filename
+
+    if output_path.exists():
+        logger.info(
+            "Image already exists, skipping scene %d: %s", scene.id, output_path
+        )
+        return output_path
+
     logger.info("Generating image for scene %d", scene.id)
 
     expanded_prompt = expand_prompt(scene.visual_prompt, group)
@@ -110,9 +119,6 @@ async def generate_scene_image(
     if use_char_ref:
         char_path = _get_character_image_path(group, scene, guests, guests_dir)
         char_image_id = await _ensure_uploaded(char_path) if char_path else None
-
-    filename = SCENE_FILE_PATTERN.format(scene.id)
-    output_path = scenes_dir / filename
 
     style_uuid = group.style.phoenix_style_uuid
 

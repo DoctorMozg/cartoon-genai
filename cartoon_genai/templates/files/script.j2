@@ -314,6 +314,27 @@ The positive motion prompt should ONLY describe CAMERA action - nothing else.
 **The negative prompt (handled by system) blocks unwanted motion.**
 Your job: describe ONLY the camera. Keep it minimal.
 
+### VEHICLE/CAR SCENES (MAXIMUM STRICT)
+
+**Car interiors, dashboards, roads, highways = HIGHEST RISK for unwanted animation.**
+The I2V model ALWAYS tries to animate road moving or car driving.
+
+**FOR ANY SCENE WITH:**
+- Car interior / dashboard / steering wheel
+- Road / highway visible
+- Vehicle in frame
+- POV from inside vehicle
+
+**USE ONLY:**
+```yaml
+motion_type: drift
+motion_prompt: "Subtle parallax shift"
+```
+
+**NEVER USE** push_in/pull_out for vehicle scenes - triggers forward/backward road motion.
+
+**PREFER:** Shots that don't show the road receding (side window view, close-up on dashboard object, character face inside car).
+
 ## Audio Prompt Rules
 
 Audio prompts are for ACTION SOUNDS that happen IN THIS SCENE - triggered by events, not ambient background.
