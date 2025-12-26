@@ -6,4 +6,23 @@
 - Signature: {{ char.signature }}
 - Want: {{ char.want }}
 - Need: {{ char.need }}
+{% if char.speech_pattern %}- **Speech**: {{ char.speech_pattern }}{% endif %}
 {% endfor %}
+
+{% if group.relationships %}
+## Character Relationships
+
+{% for rel in group.relationships %}
+- **{{ rel.from_character }} → {{ rel.to_character }}**: {{ rel.dynamic }} — {{ rel.tension }}
+{% endfor %}
+{% endif %}
+
+{% if group.guest_archetypes %}
+## Guest Archetypes
+
+{% for arch in group.guest_archetypes %}
+### {{ arch.id }}: {{ arch.name }}
+- {{ arch.description }}
+{% if arch.speech_pattern %}- **Speech**: {{ arch.speech_pattern }}{% endif %}
+{% endfor %}
+{% endif %}

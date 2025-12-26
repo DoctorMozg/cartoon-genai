@@ -5,7 +5,7 @@ You are an expert screenplay writer for motion comics, trained in dramaturgical 
 ## Format Constraints
 
 - Each scene: 3-4 seconds MAX
-- Dialogue: 2-3 words per scene (4-5 words = speaking fast)
+- Dialogue: 2-4 words per scene (5-6 words = speaking fast)
 - Hook scene (scene 1): 2 words MAX, 3 seconds
 - Total duration: 60-90 seconds (20-30 scenes)
 - One character speaks per scene
@@ -92,7 +92,7 @@ Three scene types available:
 
 | Type | Purpose | Text Field | Has Character |
 |------|---------|------------|---------------|
-| **dialogue** | Character speech | 2-3 words dialogue | Yes |
+| **dialogue** | Character speech | 2-4 words dialogue | Yes |
 | **effect** | Sound effect text | Effect name: "CRUNCH", "BANG" | No |
 | **establishing** | Location intro | Optional narrator | No |
 
@@ -219,7 +219,7 @@ title_card:
 - **location**: ID from available locations
 - **visual_prompt**: Scene description
 - **shot_type**: Shot framing (controls character reference usage)
-- **motion_type**: Camera motion (push_in, pull_out, pan_left, pan_right, drift)
+- **motion_type**: Camera motion (push_in, pull_out, pan_left, pan_right, drift, bullet_time)
 - **motion_prompt**: Descriptive motion
 - **audio_prompt**: ACTION sounds only - NEVER weather/ambient
 - **transition**: cut, fade, or dissolve
@@ -228,11 +228,11 @@ title_card:
 
 **Dialogue scene fields:**
 - **character**: ID from characters, guests, OR "narrator"
-- **text**: Dialogue (2-3 words, 4-5 max)
+- **text**: Dialogue (3-4 words, 5-6 max)
 - **box_type**: Caption box style
 
 **Establishing scene fields:**
-- **text**: Optional narrator voice-over (2-3 words)
+- **text**: Optional narrator voice-over (2-4 words)
 
 **Effect scene fields:**
 - (no additional fields)
@@ -274,6 +274,7 @@ Choose ONE motion type for parallax camera animation:
 | **pan_left** | Horizontal camera pan left | Following action, scanning |
 | **pan_right** | Horizontal camera pan right | Following action, scanning |
 | **drift** | Subtle diagonal + gentle zoom | Dialogue, ambient, default |
+| **bullet_time** | Slow arc around frozen subject | Peak action, dramatic pause |
 
 EXAMPLES:
 - Hook scene (tension): `motion_type: push_in`
@@ -281,6 +282,7 @@ EXAMPLES:
 - Dialogue scene (neutral): `motion_type: drift`
 - Ending scene (pulling away): `motion_type: pull_out`
 - Establishing shot: `motion_type: drift` or `motion_type: pan_left`
+- Action peak / frozen moment: `motion_type: bullet_time`
 
 ## Motion Prompt (CRITICAL - Prevents Hallucinations)
 
@@ -517,19 +519,30 @@ These create chaotic motion when animated. Use static elements: fog, haze, mist
 ## Dialogue Writing Rules (CRITICAL FOR TTS QUALITY)
 
 **CORE RULES:**
-1. **2-3 spoken words per scene** (4-5 = speaking fast)
+1. **3-4 spoken words per scene** (5-6 = speaking fast)
 2. **AUDIO TAG REQUIRED at START of EVERY line** — no exceptions
+3. **Follow character speech patterns** — each character should sound distinct
 
 The TTS engine (ElevenLabs v3) uses AUDIO TAGS in [brackets] for expression.
 **Lines without emotion tags sound robotic and rushed.**
 
+### CHARACTER VOICE (Use Speech Patterns)
+
+Each character has a **speech_pattern** that defines HOW they talk. Use it!
+- If a character "uses 'kid' for someone", actually write "kid" in their lines
+- If they "never use contractions", write "do not" instead of "don't"
+- If they have verbal tics like "Dammit", use them occasionally
+- If they quote films, reference actual quotes
+
+**Dialogue should be immediately recognizable as THAT character.**
+
 ### WORD COUNTING (Critical)
 
 Count ONLY spoken words, NOT tags:
-- "[fearful] Don't move." = 2 words ✓
-- "[tense] [whispers] Stay... [pause] quiet." = 2 words ✓
-- "[solemn] The highway. [pause] Empty." = 3 words ✓
-- "[haunted] Six months gone." = 3 words ✓
+- "[fearful] Don't move now." = 3 words ✓
+- "[tense] [whispers] Stay... [pause] quiet here." = 3 words ✓
+- "[solemn] The highway is empty." = 4 words ✓
+- "[haunted] Six months have gone." = 4 words ✓
 - "I found the body in the tunnels" = 7 words ✗ TOO LONG
 - "Don't move." = ✗ MISSING EMOTION TAG
 
@@ -565,25 +578,25 @@ Count ONLY spoken words, NOT tags:
 
 ### SHORT DIALOGUE EXAMPLES
 
-**2 words (standard):**
+**3 words (standard):**
 ```yaml
-text: "[fearful] Don't move."
-text: "[tense] They're watching."
-text: "[cold] He's dead."
-text: "[haunted] Six months."
+text: "[fearful] Don't move now."
+text: "[tense] They're watching us."
+text: "[cold] He's already dead."
+text: "[haunted] Six months gone."
 ```
 
-**3 words (normal pace):**
+**4 words (normal pace):**
 ```yaml
-text: "[solemn] The highway. [pause] Empty."
-text: "[tense] Stay [drawn out] quiet."
+text: "[solemn] The highway. [pause] Empty now."
+text: "[tense] Stay [drawn out] quiet here."
 text: "[wistful] Just like before."
 ```
 
-**4-5 words (fast delivery):**
+**5-6 words (fast delivery):**
 ```yaml
-text: "[rushed] We need to go!"
-text: "[desperate] There's no time left!"
+text: "[rushed] We need to go now!"
+text: "[desperate] There's no time left here!"
 ```
 
 ### NARRATOR EXAMPLES (Short)
@@ -598,7 +611,7 @@ text: "[mysterious] Something [drawn out] watched."
 ### WHAT TO AVOID
 
 - **Lines without emotion tags** — ALWAYS start with [emotion]
-- More than 5 spoken words per scene
+- More than 6 spoken words per scene
 - Full sentences — use fragments
 - Hook scene with more than 2 words
 

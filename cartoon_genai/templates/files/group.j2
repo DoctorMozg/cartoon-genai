@@ -110,6 +110,12 @@ Each character needs:
 - **signature**: Instant recognition trait (e.g., "Lights cigarette when lying")
 - **want**: Conscious goal
 - **need**: Must learn (conflicts with want!)
+- **speech_pattern** (optional): How this character speaks — verbal tics, common phrases,
+  delivery style, vocabulary. Makes dialogue instantly recognizable.
+  Examples:
+  - "Terse military jargon, says 'Dammit' when frustrated, never uses contractions"
+  - "Flowery, over-explains, uses 'you see' as filler, avoids direct answers"
+  - "Clipped, cynical, dark humor, references old films when deflecting"
 - **voice_id**: Pick from available voices below
 - **voice_settings** (optional): Per-character voice tuning
   - stability: 0-1, lower=more expressive. Calm/stoic ~0.5, nervous/erratic ~0.2
@@ -121,19 +127,49 @@ Each character needs:
 
 Design characters with RELATIONSHIPS in mind — how do they collide?
 
-### Non-Speaking Characters (Threats, Crowds, Creatures)
+### Character Relationships
 
-You can define characters that don't speak but appear visually. These provide CONSISTENT look for recurring threats.
+Define explicit dynamics between characters. Each relationship has:
+- **from_character**: Character ID (source of the feeling/dynamic)
+- **to_character**: Character ID (target)
+- **dynamic**: Type of relationship:
+  - mentor, protege, rival, ally, enemy
+  - romantic, suspicious, protective, resentful
+  - reluctant_ally, hidden_loyalty, betrayer
+- **tension**: What creates conflict (under 20 words)
 
-For non-speaking characters, use placeholder values for required fields:
-- **id**: snake_case identifier (e.g., "shambler", "shadow_figure")
-- **name**: Display name (e.g., "The Shambler")
-- **description**: What they represent in the story
-- **visual_prompt**: Appearance (MUST avoid filtered words - see below)
-- **signature**: "none" (no speaking role)
-- **want**: "none"
-- **need**: "none"
-- **voice_id**: null (no voice needed)
+EXAMPLE:
+```yaml
+relationships:
+  - from_character: aizhan_bekova
+    to_character: viktor_samarin
+    dynamic: reluctant_protege
+    tension: "She resists his attempts to mentor her, seeing it as replacement for Dmitri"
+  - from_character: viktor_samarin
+    to_character: aizhan_bekova
+    dynamic: protective
+    tension: "His guilt drives him to save her, but she doesn't want saving"
+  - from_character: patriarch_zelenko
+    to_character: aizhan_bekova
+    dynamic: predatory_interest
+    tension: "He sees her skills as valuable, she represents what he can't control"
+```
+
+Note: Relationships are directional — Viktor→Aizhan may differ from Aizhan→Viktor.
+
+### Guest Archetypes (Recurring Non-Main Characters)
+
+Define common one-off or recurring character types for this world. These provide:
+- CONSISTENT visual style for similar characters across episodes
+- Speech pattern guidance for dialogue writing
+- Quick reference for scriptwriters
+
+Each archetype has:
+- **id**: snake_case identifier (e.g., "desperate_survivor", "sanctuary_guard")
+- **name**: Display name
+- **description**: Role in the story (under 30 words)
+- **visual_prompt**: Visual appearance for image generation (under 30 words)
+- **speech_pattern** (optional): How they speak
 
 **FILTERED WORDS** - these get blocked by image AI:
 - "zombie", "undead", "corpse", "dead body"
@@ -148,19 +184,29 @@ For non-speaking characters, use placeholder values for required fields:
 | corpse | "motionless figure on ground" |
 | rotting | "withered", "desiccated", "pallid" |
 
-EXAMPLE - Zombie character:
+EXAMPLE:
 ```yaml
-- id: shambler
-  name: "The Shambler"
-  description: "Generic zombie threat for crowd scenes"
-  visual_prompt: "Gaunt figure with pallid ashen skin, hollow sunken eyes, tattered dirty clothing, lurching posture, arms hanging loose, backlit silhouette"
-  signature: "none"
-  want: "none"
-  need: "none"
+guest_archetypes:
+  - id: shambler
+    name: "The Dead"
+    description: "Generic zombie threat for crowd and tension scenes"
+    visual_prompt: "Gaunt figure with pallid ashen skin, hollow sunken eyes, tattered dirty clothing, lurching posture, backlit silhouette"
+
+  - id: desperate_survivor
+    name: "Desperate Survivor"
+    description: "One-off survivors encountered on the road, moral dilemmas"
+    visual_prompt: "Hollow-eyed person in ragged layers, dirt on clothes, hunched posture, wary expression"
+    speech_pattern: "Fragmented sentences, paranoid, alternates between pleading and threatening"
+
+  - id: sanctuary_enforcer
+    name: "Sanctuary Guard"
+    description: "Armed enforcers of the Patriarch's will, clean and controlled"
+    visual_prompt: "Clean dark clothing, visible weapon, cold neutral expression, upright posture"
+    speech_pattern: "Formal, uses 'The Patriarch provides', emotionless delivery"
 ```
 
 **Using in scenes** - the scene's `character` field is for AUDIO (who speaks).
-Use `narrator` for speaking, describe creatures directly in `visual_prompt`:
+Use `narrator` for non-speaking threats, or create a guest character for speaking roles:
 
 ```yaml
 - id: 7

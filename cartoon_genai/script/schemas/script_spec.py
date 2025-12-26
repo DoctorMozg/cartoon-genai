@@ -6,7 +6,9 @@ from pydantic import BaseModel, Field
 
 TransitionType = Literal["cut", "fade", "dissolve"]
 BeatType = Literal["hook", "conflict", "complication", "decision", "ending"]
-MotionType = Literal["push_in", "pull_out", "pan_left", "pan_right", "drift"]
+MotionType = Literal[
+    "push_in", "pull_out", "pan_left", "pan_right", "drift", "bullet_time"
+]
 SceneType = Literal["dialogue", "effect", "establishing"]
 ShotType = Literal[
     "close_up",
@@ -66,7 +68,7 @@ class SceneSpec(BaseModel):
     visual_prompt: str = Field(description="Scene description for image generation")
     motion_type: MotionType = Field(
         default="drift",
-        description="Camera motion: push_in, pull_out, pan_left, pan_right, drift",
+        description="Camera motion: push_in, pull_out, pan_left, pan_right, drift, bullet_time",
     )
     motion_prompt: str = Field(
         default="Subtle camera drift, still subject",

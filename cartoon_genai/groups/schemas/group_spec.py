@@ -31,6 +31,12 @@ class CharacterSpec(BaseModel):
     need: str = Field(
         description="Must learn - conflicts with want, drives transformation"
     )
+    speech_pattern: str | None = Field(
+        default=None,
+        description="How this character speaks: verbal tics, common phrases, "
+        "delivery style, vocabulary level. E.g. 'Terse, military jargon, says Dammit "
+        "when frustrated, never uses contractions'",
+    )
     voice_id: str | None = Field(
         default=None, description="ElevenLabs voice ID from available voices list"
     )
@@ -106,6 +112,33 @@ class MotifSpec(BaseModel):
     )
 
 
+class RelationshipSpec(BaseModel):
+    from_character: str = Field(description="Character ID of the relationship source")
+    to_character: str = Field(description="Character ID of the relationship target")
+    dynamic: str = Field(
+        description="Relationship type: mentor, rival, ally, enemy, romantic, "
+        "suspicious, protective, resentful"
+    )
+    tension: str = Field(
+        description="What creates conflict in this relationship, under 20 words"
+    )
+
+
+class GuestArchetypeSpec(BaseModel):
+    id: str = Field(description="Unique snake_case identifier")
+    name: str = Field(description="Display name for this archetype")
+    description: str = Field(
+        description="What role this archetype plays in the story, under 30 words"
+    )
+    visual_prompt: str = Field(
+        description="Visual appearance for image generation, under 30 words"
+    )
+    speech_pattern: str | None = Field(
+        default=None,
+        description="How this archetype speaks: verbal tics, vocabulary, delivery",
+    )
+
+
 class GroupSpec(BaseModel):
     id: str = Field(description="Unique snake_case identifier for the group")
     name: str = Field(description="Display name for the group")
@@ -116,7 +149,15 @@ class GroupSpec(BaseModel):
     backstory: BackstorySpec
     style: StyleSpec
     characters: list[CharacterSpec]
+    relationships: list[RelationshipSpec] = Field(
+        default_factory=list,
+        description="Character relationship dynamics - how characters interact",
+    )
     locations: list[LocationSpec]
+    guest_archetypes: list[GuestArchetypeSpec] = Field(
+        default_factory=list,
+        description="Common guest character types for this world",
+    )
     motifs: MotifSpec | None = None
     narrator: NarratorSpec | None = None
     music_prompt: str = Field(

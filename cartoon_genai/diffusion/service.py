@@ -12,7 +12,7 @@ import numpy as np
 import torch
 from diffusers import WanImageToVideoPipeline
 
-os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+os.environ.setdefault("PYTORCH_ALLOC_CONF", "expandable_segments:True")
 from diffusers.utils import export_to_video, load_image
 from huggingface_hub import try_to_load_from_cache
 from PIL import Image

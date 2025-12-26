@@ -7,7 +7,9 @@ from pydantic import BaseModel, Field
 TransitionType = Literal["cut", "fade", "dissolve"]
 BeatType = Literal["hook", "conflict", "complication", "decision", "ending"]
 ModeType = Literal["serial", "standalone"]
-MotionType = Literal["push_in", "pull_out", "pan_left", "pan_right", "drift"]
+MotionType = Literal[
+    "push_in", "pull_out", "pan_left", "pan_right", "drift", "bullet_time"
+]
 ShotType = Literal[
     "close_up",
     "medium_shot",

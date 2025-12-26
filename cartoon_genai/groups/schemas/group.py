@@ -46,6 +46,7 @@ class Character(BaseModel):
     signature: str
     want: str
     need: str
+    speech_pattern: str | None = None
     voice_id: str | None = None
     voice_settings: CharacterVoiceSettings | None = None
     image: str | None = None
@@ -81,6 +82,21 @@ class Motif(BaseModel):
     visual: list[str] = []
 
 
+class Relationship(BaseModel):
+    from_character: str
+    to_character: str
+    dynamic: str
+    tension: str
+
+
+class GuestArchetype(BaseModel):
+    id: str
+    name: str
+    description: str
+    visual_prompt: str
+    speech_pattern: str | None = None
+
+
 class Group(BaseModel):
     id: str
     name: str
@@ -91,7 +107,9 @@ class Group(BaseModel):
     backstory: Backstory
     style: Style
     characters: list[Character]
+    relationships: list[Relationship] = []
     locations: list[Location]
+    guest_archetypes: list[GuestArchetype] = []
     motifs: Motif | None = None
     narrator: Narrator | None = None
     music_prompt: str | None = None
