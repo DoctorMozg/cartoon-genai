@@ -29,11 +29,17 @@ class VoiceSettings(BaseModel):
 
 class MixSettings(BaseModel):
     scene_end_silence_ms: int = Field(default=800, description="Silence after scene")
-    dialogue_volume_db: int = Field(default=0, description="Dialogue volume")
+    dialogue_volume_db: int = Field(default=0, description="Dialogue volume adjustment")
     music_volume_db: int = Field(default=-12, description="Background music volume")
     ambient_volume_db: int = Field(default=-8, description="Location ambient volume")
     sfx_volume_db: int = Field(default=-6, description="Action SFX volume")
     transition_duration: float = Field(default=0.5, description="Transition seconds")
+    dialogue_target_db: float = Field(
+        default=-18.0, description="Dialogue normalization"
+    )
+    sfx_target_db: float = Field(default=-20.0, description="SFX/ambient normalization")
+    mix_target_db: float = Field(default=-14.0, description="Final mix normalization")
+    max_peak_db: float = Field(default=-3.0, description="Peak limiter threshold")
 
 
 class DiffusionSettings(BaseModel):

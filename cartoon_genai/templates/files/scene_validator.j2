@@ -262,11 +262,12 @@ If prompt contains: zombie, undead, creature, monster, shambler, infected, corps
 - **Impossible object placement/physics (CRITICAL - score ≤4)**:
   - Objects positioned where they can't exist (mirror where wheel should be)
   - Car parts in wrong locations (door as wheel, window as floor)
-  - Objects floating without support
+  - Objects floating/hovering without support (very common AI failure)
   - Scale mismatches (tiny car next to giant boot)
   - Merged/fused objects that shouldn't connect
   - Vehicle anatomy errors (missing wheels, doors in wrong place)
   - ASK: "Could this physically exist in reality?" If NO = reject
+  - **Floating objects fix**: Prompt must specify position (lying, standing, hanging, resting on)
 - **Face marks/splatter (BE CONSERVATIVE - most marks are NATURAL)**:
   - **DEFAULT TO ACCEPTING** - real faces have texture, spots, and variations
   - **ONLY REJECT if you see EXTREME obvious artifacts:**
@@ -390,6 +391,7 @@ After 3+ attempts with same pose/action failing, use alternatives:
 | "pointing toward camera" | Avoid - causes giant hands, or crop hand out |
 | "silhouette" without backlit | Add "backlit by [light source]" |
 | "full body" | Accept medium shot after 2 failures |
+| "X in foreground" (floating) | Add position: "X lying on table", "X resting on ground" |
 
 ### Fixing Ambiguous Words
 

@@ -198,6 +198,20 @@ AI cannot render correct bone anatomy.
 
 AI confuses reflections with reality. Keep simple or avoid.
 
+### Foreground Objects (Floating/Hovering Fix)
+
+**AI makes objects hover unless you specify their position.**
+
+| Wrong (causes hovering) | Correct |
+|-------------------------|---------|
+| "knife in foreground" | "knife lying on table" |
+| "bottle in foreground" | "bottle standing on counter" |
+| "keys in foreground" | "keys lying on floor" |
+| "lantern in foreground" | "lantern hanging from hook" |
+| "gun in foreground" | "gun resting on crate" |
+
+**Always specify:** lying, standing, resting, hanging, mounted, leaning against, placed on [surface].
+
 ---
 
 ## 10. LIGHTING OPTIONS

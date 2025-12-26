@@ -24,7 +24,7 @@ from cartoon_genai.scenes.prompt import expand_prompt
 from cartoon_genai.scenes.title_card import generate_title_card_image
 from cartoon_genai.scenes.validator import generate_with_validation
 from cartoon_genai.script.schemas import ScriptScene
-from cartoon_genai.script.schemas.script import DialogueScene, EstablishingScene
+from cartoon_genai.script.schemas.script import DialogueScene
 from cartoon_genai.script.storage import load_script
 
 logger = logging.getLogger(__name__)
@@ -56,16 +56,9 @@ async def _ensure_uploaded(image_path: Path) -> str:
     return image_id
 
 
-def _get_style_image_path(group: Group, scene: ScriptScene) -> Path:
+def _get_style_image_path(group: Group) -> Path:
     group_path = get_group_path(group.id)
-
-    if isinstance(scene, EstablishingScene):
-        style_img = group.style.location_style_image or "location_style.png"
-    elif isinstance(scene, DialogueScene) and scene.character != "narrator":
-        style_img = group.style.character_style_image or "character_style.png"
-    else:
-        style_img = group.style.mood_style_image or "mood_style.png"
-
+    style_img = group.style.location_style_image or "location_style.png"
     return group_path / style_img
 
 
@@ -107,7 +100,7 @@ async def generate_scene_image(
     expanded_prompt = expand_prompt(scene.visual_prompt, group)
     logger.debug("Expanded prompt: %s", expanded_prompt[:100])
 
-    style_path = _get_style_image_path(group, scene)
+    style_path = _get_style_image_path(group)
     style_image_id = await _ensure_uploaded(style_path)
 
     # Only use character reference for close-up/medium shots where face matters

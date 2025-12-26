@@ -4,8 +4,8 @@ CLIPS_DIR = "clips"
 CLIP_FILE_PATTERN = "scene_{:03d}.mp4"
 
 MOTION_PREFIX = ""
-MOTION_SUFFIX = ", static image, still photo"
-DEFAULT_MOTION = "Slow gentle camera drift"
+MOTION_SUFFIX = ""
+DEFAULT_MOTION = "Smooth camera drift"
 
 MOTION_NEGATIVE = (
     "walking, running, moving, driving, animation, motion, "

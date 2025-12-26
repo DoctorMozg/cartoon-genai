@@ -66,7 +66,7 @@ def generate_episode_music(
     generate_music_file(group.music_prompt, duration, music_path)
 
     logger.info("Generating ambient sounds for locations")
-    ambient_paths = generate_all_ambient(script.scenes, group, audio_dir)
+    ambient_paths = generate_all_ambient(script.scenes, group, audio_dir, project)
 
     logger.info("Applying ambient and music to scenes")
     _apply_ambient_and_music_to_scenes(
@@ -95,7 +95,7 @@ def generate_standalone_music(
     generate_music_file(group.music_prompt, duration, music_path)
 
     logger.info("Generating ambient sounds for locations")
-    ambient_paths = generate_all_ambient(script.scenes, group, audio_dir)
+    ambient_paths = generate_all_ambient(script.scenes, group, audio_dir, project)
 
     logger.info("Applying ambient and music to scenes")
     _apply_ambient_and_music_to_scenes(

@@ -291,11 +291,11 @@ The positive motion prompt should ONLY describe CAMERA action - nothing else.
 
 | motion_type | motion_prompt (USE EXACTLY) |
 |-------------|----------------------------|
-| push_in | "Slow camera zoom in" |
-| pull_out | "Slow camera zoom out" |
-| pan_left | "Gentle camera pan left" |
-| pan_right | "Gentle camera pan right" |
-| drift | "Subtle camera drift" |
+| push_in | "Camera pushes forward toward subject" |
+| pull_out | "Camera pulls backward revealing scene" |
+| pan_left | "Camera pans smoothly to the left" |
+| pan_right | "Camera pans smoothly to the right" |
+| drift | "Camera drifts with parallax motion" |
 
 **RULES:**
 1. ONLY describe camera movement
@@ -359,9 +359,14 @@ The CHARACTER REFERENCE IMAGE maintains visual consistency. Your prompt should b
 
 **GOOD prompts:**
 ```yaml
-visual_prompt: "Low angle, blonde woman mid-stride on highway, hopeful expression"
-visual_prompt: "Medium shot, bearded man by window, concerned expression"
-visual_prompt: "Close-up, young woman gripping knife, candlelight on face"
+# Close-up/medium (has character ref) - minimal description:
+visual_prompt: "Medium shot, man by window, concerned expression"
+visual_prompt: "Close-up, woman gripping knife, candlelight on face"
+
+# Wide/dramatic angles (NO character ref) - MUST include physical traits:
+visual_prompt: "Low angle, blonde woman in worn jacket mid-stride on highway"
+visual_prompt: "Wide shot, dark-haired bearded man walking through ruins"
+visual_prompt: "Silhouette, tall figure with grey hair against sunset"
 ```
 
 **BAD prompts (too detailed):**
@@ -395,11 +400,15 @@ The `shot_type` field controls whether character reference images are used:
 **WHY THIS MATTERS:**
 - Character reference = consistent faces BUT overrides camera angles
 - For dramatic angles, we SKIP character reference so prompt controls framing
+- **When no character ref: AI doesn't know what character looks like!**
+- **MUST include hair color, ethnicity, clothing in visual_prompt for wide/dramatic shots**
 
-**FOR SHOTS WITHOUT CHARACTER REFERENCE (dramatic angles):**
-- PREFER back views, silhouettes, or obscured faces
+**FOR SHOTS WITHOUT CHARACTER REFERENCE (dramatic angles, wide shots):**
+- INCLUDE PHYSICAL DESCRIPTION: hair color, ethnicity, clothing - AI won't know otherwise
+- Example: "dark-haired woman in worn jacket" NOT just "woman"
+- Example: "bearded man with grey hair" NOT just "man"
+- PREFER back views, silhouettes, or obscured faces when possible
 - Use "figure from behind", "back of head visible", "silhouette against light"
-- Avoids face inconsistency when no character reference is applied
 - If face must be visible, use partial: "profile", "half-shadowed face"
 
 **CAMERA ANGLE PHRASING (what works vs what fails):**

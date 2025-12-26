@@ -23,7 +23,7 @@ from cartoon_genai.audio.constants import (
     SFX_FADE_OUT_MS,
     SFX_SUFFIX,
 )
-from cartoon_genai.audio.mixer import AudioMixer, normalize_audio
+from cartoon_genai.audio.mixer import AudioMixer, limit_peaks, normalize_to_target
 from cartoon_genai.audio.timing import save_timing
 from cartoon_genai.commons.elevenlabs import ElevenLabsClient, get_elevenlabs_client
 from cartoon_genai.groups import Group, load_group
@@ -122,7 +122,7 @@ def generate_scene_audio(
         text=scene.text, voice_id=voice_id
     )
     dialogue = _bytes_to_audio(dialogue_bytes)
-    dialogue = normalize_audio(dialogue)
+    dialogue = normalize_to_target(dialogue, project.mix.dialogue_target_db)
 
     dialogue_path = audio_dir / f"{base_name}{DIALOGUE_SUFFIX}.wav"
     dialogue.export(str(dialogue_path), format="wav")
@@ -139,7 +139,7 @@ def generate_scene_audio(
         duration_seconds=sfx_duration,
     )
     sfx = _bytes_to_audio(sfx_bytes)
-    sfx = normalize_audio(sfx)
+    sfx = normalize_to_target(sfx, project.mix.sfx_target_db)
 
     sfx_path = audio_dir / f"{base_name}{SFX_SUFFIX}.wav"
     sfx.export(str(sfx_path), format="wav")
@@ -148,6 +148,10 @@ def generate_scene_audio(
     mixer = AudioMixer(
         dialogue_volume_db=project.mix.dialogue_volume_db,
         sfx_volume_db=project.mix.sfx_volume_db,
+        dialogue_target_db=project.mix.dialogue_target_db,
+        sfx_target_db=project.mix.sfx_target_db,
+        mix_target_db=project.mix.mix_target_db,
+        max_peak_db=project.mix.max_peak_db,
     )
 
     sfx_for_mix = sfx[:sfx_target_ms]
@@ -185,7 +189,7 @@ def generate_effect_audio(
         duration_seconds=scene.duration + 0.5,
     )
     sfx = _bytes_to_audio(sfx_bytes)
-    sfx = normalize_audio(sfx)
+    sfx = normalize_to_target(sfx, project.mix.sfx_target_db)
 
     sfx_path = audio_dir / f"{base_name}{SFX_SUFFIX}.wav"
     sfx.export(str(sfx_path), format="wav")
@@ -209,6 +213,7 @@ def generate_location_ambient(
     location_id: str,
     duration_seconds: float,
     audio_dir: Path,
+    project: Project,
 ) -> Path:
     logger.info("Generating ambient for location: %s", location_id)
 
@@ -223,7 +228,7 @@ def generate_location_ambient(
         duration_seconds=MAX_SFX_DURATION_SECONDS,
     )
     ambient_chunk = _bytes_to_audio(ambient_bytes)
-    ambient_chunk = normalize_audio(ambient_chunk)
+    ambient_chunk = normalize_to_target(ambient_chunk, project.mix.sfx_target_db)
 
     total_duration_ms = int((duration_seconds + AMBIENT_DURATION_BUFFER) * 1000)
     loops_needed = (total_duration_ms // len(ambient_chunk)) + 1
@@ -247,6 +252,7 @@ def generate_all_ambient(
     script_scenes: list[ScriptScene],
     group: Group,
     audio_dir: Path,
+    project: Project,
 ) -> dict[str, Path]:
     unique_locations = {scene.location for scene in script_scenes}
     ambient_paths: dict[str, Path] = {}
@@ -268,7 +274,7 @@ def generate_all_ambient(
         )
         try:
             path = generate_location_ambient(
-                group, location_id, total_duration, audio_dir
+                group, location_id, total_duration, audio_dir, project
             )
             ambient_paths[location_id] = path
         except ValueError as e:
@@ -295,6 +301,7 @@ def generate_episode_music(
     group: Group,
     duration_seconds: float,
     audio_dir: Path,
+    project: Project,
 ) -> Path:
     logger.info("Generating background music (%.1f seconds needed)", duration_seconds)
 
@@ -308,7 +315,7 @@ def generate_episode_music(
         duration_seconds=MAX_SFX_DURATION_SECONDS,
     )
     music_chunk = _bytes_to_audio(music_bytes)
-    music_chunk = normalize_audio(music_chunk)
+    music_chunk = normalize_to_target(music_chunk, project.mix.sfx_target_db)
 
     total_duration_ms = int((duration_seconds + MUSIC_DURATION_BUFFER) * 1000)
     loops_needed = (total_duration_ms // len(music_chunk)) + 1
@@ -338,11 +345,13 @@ def _mix_scene_with_layers(  # noqa: PLR0913
     mixer = AudioMixer(
         ambient_volume_db=project.mix.ambient_volume_db,
         music_volume_db=project.mix.music_volume_db,
+        sfx_target_db=project.mix.sfx_target_db,
     )
 
-    ambient = None
     if ambient_path and ambient_path.exists():
-        full_ambient = normalize_audio(AudioSegment.from_wav(str(ambient_path)))
+        full_ambient = normalize_to_target(
+            AudioSegment.from_wav(str(ambient_path)), project.mix.sfx_target_db
+        )
         ambient = full_ambient[ambient_offset_ms : ambient_offset_ms + target_length]
         ambient = mixer.fit_to_length(ambient, target_length)
         ambient = ambient.fade_in(FADE_IN_MS).fade_out(FADE_OUT_MS)
@@ -350,14 +359,17 @@ def _mix_scene_with_layers(  # noqa: PLR0913
         scene = scene.overlay(ambient)
 
     if music_path and music_path.exists():
-        full_music = normalize_audio(AudioSegment.from_wav(str(music_path)))
+        full_music = normalize_to_target(
+            AudioSegment.from_wav(str(music_path)), project.mix.sfx_target_db
+        )
         music = full_music[music_offset_ms : music_offset_ms + target_length]
         music = mixer.fit_to_length(music, target_length)
         music = music.fade_in(FADE_IN_MS).fade_out(FADE_OUT_MS)
         music = music + project.mix.music_volume_db
         scene = scene.overlay(music)
 
-    return normalize_audio(scene)
+    mixed = normalize_to_target(scene, project.mix.mix_target_db)
+    return limit_peaks(mixed, project.mix.max_peak_db)
 
 
 def _calculate_total_duration(
