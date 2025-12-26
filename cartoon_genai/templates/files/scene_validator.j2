@@ -106,6 +106,26 @@ These prompts have already been tried and failed. You MUST try something DIFFERE
 
 ### 1e. Camera Angle/Shot Match (CRITICAL - score 5 or lower if wrong)
 
+**WHY CAMERA ANGLES FAIL:**
+- Close-up and medium shots use **portrait photography** as reference
+- Portrait photography is almost always eye-level
+- AI ignores angle instructions for face-focused shots
+- Angles ONLY work reliably with wide/environmental shots
+
+**Angle + Shot Type Compatibility:**
+
+| Angle | Wide Shot | Medium/Close-up |
+|-------|-----------|-----------------|
+| High angle | ✓ Works | ✗ Usually ignored |
+| Low angle | ✓ Works | ✗ Usually ignored |
+| Dutch angle | ✓ Works | ✗ Usually ignored |
+| Over-shoulder | ✗ Unreliable | ✗ Becomes side profile |
+
+**If prompt combines angle + close-up (e.g., "low angle close-up"):**
+- Expect angle to be ignored
+- Score based on close-up quality, not angle
+- Don't keep retrying angle - it won't work
+
 **Shot type mismatch = major issue.** If prompt requests specific angle, it MUST be visible:
 
 | Prompt Says | Image Must Show | If Wrong, Score ≤ |
@@ -120,6 +140,16 @@ These prompts have already been tried and failed. You MUST try something DIFFERE
 | "Over shoulder" | Back of head/shoulder visible in foreground | 5 |
 | "Through doorway/window" | Frame edges visible, looking through opening | 5 |
 | "Silhouette" | Subject dark against bright background | 5 |
+| "Full body" | Head to toe visible, not cropped | 5 |
+
+**Silhouette validation (100% failure rate without "backlit"):**
+- If prompt says "silhouette" but subject is fully lit with visible details = FAIL
+- Silhouette = dark shape against bright background, NOT detailed lit subject
+- If silhouette failed, suggest adding "backlit by [light source]"
+
+**Full body validation (rarely works):**
+- "Full body" almost always produces mid-thigh crop
+- After 2 failed attempts, accept medium shot as best available
 
 **Common failures to catch:**
 - "Low angle" but camera is at eye level = score ≤5
@@ -148,6 +178,19 @@ If prompt specifies WHERE an object is, it must be there:
 ### 1b. Style/Aesthetic Match (CRITICAL - score 4 or lower if wrong)
 
 Check if the OVERALL AESTHETIC matches the prompt. Wrong aesthetic = wrong image, even if content is correct.
+
+**FASHION PHOTOGRAPHY OVERRIDE (most common failure):**
+
+AI defaults to polished fashion/editorial style. Detect by checking:
+- Clean, styled hair instead of disheveled/unkempt
+- Professional rim lighting instead of harsh shadows
+- Saturated warm tones instead of desaturated/muted
+- Modern clean clothing instead of worn/weathered
+- Soft bokeh background instead of gritty texture
+- Model-like posing instead of natural stance
+
+**If image looks like fashion photography but prompt says "post-apocalyptic":**
+→ Score ≤6, suggest shorter prompt with explicit "worn clothing, harsh shadows"
 
 **AUTOMATIC FAIL (score ≤4) if:**
 - Prompt says "gritty/post-apocalyptic" but image looks like fashion photography
@@ -208,6 +251,22 @@ If prompt contains: zombie, undead, creature, monster, shambler, infected, corps
   - Figures evenly spaced in repetitive pattern
   - Buildings/cars/objects mirrored left-to-right
   - Real scenes have natural asymmetry and organic placement
+- **Bones/skeletons (AI struggles with anatomy)**:
+  - Bones with wrong proportions (skulls too round, femurs too short/long)
+  - Plastic/smooth appearance instead of natural bone texture
+  - Bones arranged in unnatural patterns or positions
+  - Missing or extra bones in skeleton
+  - Bones floating or positioned impossibly
+  - Skulls with wrong eye socket shape, missing features
+  - If bones are prominent and obviously wrong = score ≤5
+- **Impossible object placement/physics (CRITICAL - score ≤4)**:
+  - Objects positioned where they can't exist (mirror where wheel should be)
+  - Car parts in wrong locations (door as wheel, window as floor)
+  - Objects floating without support
+  - Scale mismatches (tiny car next to giant boot)
+  - Merged/fused objects that shouldn't connect
+  - Vehicle anatomy errors (missing wheels, doors in wrong place)
+  - ASK: "Could this physically exist in reality?" If NO = reject
 - **Face marks/splatter (BE CONSERVATIVE - most marks are NATURAL)**:
   - **DEFAULT TO ACCEPTING** - real faces have texture, spots, and variations
   - **ONLY REJECT if you see EXTREME obvious artifacts:**
@@ -325,6 +384,20 @@ After 3+ attempts with same pose/action failing, use alternatives:
 | "turning to face X" | Show final position directly |
 | "hand tucking/touching hair" | "hand near face" or remove hand from scene |
 | "fingers in hair" | Remove hand OR show palm/fist only, not spread fingers |
+| "rising from crouch" | Show final pose only ("sitting" or "standing") |
+| "crouching" | Use "sitting" - works more reliably |
+| "ring on necklace" | IMPOSSIBLE - show ring alone on surface |
+| "pointing toward camera" | Avoid - causes giant hands, or crop hand out |
+| "silhouette" without backlit | Add "backlit by [light source]" |
+| "full body" | Accept medium shot after 2 failures |
+
+### Fixing Ambiguous Words
+
+| Word in Prompt | AI Misinterprets As | Fix |
+|----------------|---------------------|-----|
+| "glasses" | Drinking glasses | Use "eyeglasses" or "spectacles" |
+| "ring on necklace" | Ring worn on finger | AVOID - impossible |
+| "no people", "empty" | Ignored completely | Remove all human words instead |
 
 ### When to Give Up on an Element
 
@@ -381,6 +454,8 @@ text, words, letters, watermark, signature, [YOUR ADDITIONS HERE]
 | Blood appearing | blood, gore, wounds, injuries |
 | Symmetrical composition | symmetrical, mirrored, centered path |
 | Wrong gender | male, man, masculine (if female needed) or female, woman, feminine (if male needed) |
+| Unnatural bones | detailed bones, skeleton, anatomical bones, visible bones, scattered bones |
+| Wrong reflections | reflection, mirror, reflective surface, puddle reflection |
 
 ### Example
 

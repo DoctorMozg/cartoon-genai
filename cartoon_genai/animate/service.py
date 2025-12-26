@@ -9,6 +9,7 @@ from cartoon_genai.animate.constants import (
     CLIP_FILE_PATTERN,
     CLIPS_DIR,
     DEFAULT_MOTION,
+    MOTION_NEGATIVE,
     MOTION_PREFIX,
     MOTION_SUFFIX,
 )
@@ -74,6 +75,7 @@ def generate_scene_clip(
     params: dict[str, object] = {
         "image_path": image_path,
         "prompt": motion_prompt,
+        "negative_prompt": MOTION_NEGATIVE,
         "output_path": clip_path,
         "target_duration": target_duration,
         "seed": scene.id,

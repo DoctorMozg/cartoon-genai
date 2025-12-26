@@ -20,7 +20,9 @@ TARGET_LUFS = -16.0
 HEADROOM_DB = -1.0
 
 
-def normalize_audio(audio: AudioSegment, target_db: float = HEADROOM_DB) -> AudioSegment:
+def normalize_audio(
+    audio: AudioSegment, target_db: float = HEADROOM_DB
+) -> AudioSegment:
     change = target_db - audio.dBFS
     return audio.apply_gain(change)
 
@@ -92,7 +94,7 @@ class AudioMixer:
         return extended[:target_ms]
 
 
-def mix_layers_for_scene(
+def mix_layers_for_scene(  # noqa: PLR0913
     dialogue_path: Path,
     sfx_path: Path | None = None,
     ambient_path: Path | None = None,
@@ -134,4 +136,3 @@ def mix_layers_for_scene(
         ambient=ambient,
         music=music,
     )
-

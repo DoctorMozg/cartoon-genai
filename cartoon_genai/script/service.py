@@ -49,6 +49,7 @@ def _create_scene_from_spec(
             audio_prompt=s.audio_prompt,
             transition=s.transition,
             text=s.text,
+            duration=s.duration,
         )
     if s.scene_type == "establishing":
         return EstablishingScene(

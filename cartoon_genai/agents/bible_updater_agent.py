@@ -99,7 +99,9 @@ def update_story_bible(
         logger.debug("Opened loop: %s", loop.id)
 
     for loop_id in analysis.loops_closed:
-        for existing_loop in story_bible.open_loops.major + story_bible.open_loops.minor:
+        for existing_loop in (
+            story_bible.open_loops.major + story_bible.open_loops.minor
+        ):
             if existing_loop.id == loop_id:
                 existing_loop.status = "closed"
                 logger.debug("Closed loop: %s", loop_id)
@@ -121,11 +123,10 @@ def update_story_bible(
         EpisodeEvent(
             episode=episode_num,
             summary=analysis.summary,
-            loops_opened=[l.id for l in analysis.loops_opened],
+            loops_opened=[loop.id for loop in analysis.loops_opened],
             loops_closed=analysis.loops_closed,
             secrets_revealed=analysis.secrets_revealed,
         )
     )
 
     logger.info("Story bible updated for episode %d", episode_num)
-

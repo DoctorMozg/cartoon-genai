@@ -6,8 +6,8 @@ MIN_FRAMES = 25
 MAX_FRAMES = 81
 OUTPUT_FPS = 24
 OUTPUT_QUALITY = 10
-NUM_INFERENCE_STEPS = 25
-GUIDANCE_SCALE = 3.5
+NUM_INFERENCE_STEPS = 40
+GUIDANCE_SCALE = 5.5  # Higher = follows prompt more strictly (less unwanted motion)
 
 # Wan2.2 I2V-A14B at 480P (fits 24GB VRAM)
 WIDTH = 480

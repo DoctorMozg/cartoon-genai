@@ -165,6 +165,45 @@ def generate_scene_audio(
     return len(mixed)
 
 
+def generate_effect_audio(
+    scene: EffectScene,
+    project: Project,
+    audio_dir: Path,
+) -> int:
+    logger.info(
+        "Generating effect audio for scene %d (%.1fs)", scene.id, scene.duration
+    )
+
+    client = get_elevenlabs_client()
+    base_name = SCENE_FILE_PATTERN.format(scene.id)
+
+    duration_ms = int(scene.duration * 1000)
+    silence_ms = project.mix.scene_end_silence_ms or DEFAULT_SCENE_END_SILENCE_MS
+
+    sfx_bytes = client.generate_sfx(
+        prompt=scene.audio_prompt,
+        duration_seconds=scene.duration + 0.5,
+    )
+    sfx = _bytes_to_audio(sfx_bytes)
+    sfx = normalize_audio(sfx)
+
+    sfx_path = audio_dir / f"{base_name}{SFX_SUFFIX}.wav"
+    sfx.export(str(sfx_path), format="wav")
+    logger.debug("Saved SFX: %s", sfx_path)
+
+    sfx_trimmed = sfx[:duration_ms]
+    sfx_trimmed = sfx_trimmed.fade_in(FADE_IN_MS).fade_out(FADE_OUT_MS)
+
+    silence = AudioSegment.silent(duration=silence_ms)
+    final = sfx_trimmed + silence
+
+    final_path = audio_dir / f"{base_name}.wav"
+    final.export(str(final_path), format="wav")
+    logger.info("Saved effect audio: %s (%d ms)", final_path, len(final))
+
+    return len(final)
+
+
 def generate_location_ambient(
     group: Group,
     location_id: str,
@@ -395,9 +434,9 @@ def generate_episode_audio(
 
     for scene in scenes:
         if isinstance(scene, EffectScene):
-            logger.debug("Skipping effect scene %d (no audio)", scene.id)
-            continue
-        generate_scene_audio(scene, group, project, audio_dir, guests)
+            generate_effect_audio(scene, project, audio_dir)
+        else:
+            generate_scene_audio(scene, group, project, audio_dir, guests)
 
     logger.info("Audio generation complete: %d scenes", len(scenes))
 
@@ -423,9 +462,9 @@ def generate_standalone_audio(
 
     for scene in scenes:
         if isinstance(scene, EffectScene):
-            logger.debug("Skipping effect scene %d (no audio)", scene.id)
-            continue
-        generate_scene_audio(scene, group, project, audio_dir)
+            generate_effect_audio(scene, project, audio_dir)
+        else:
+            generate_scene_audio(scene, group, project, audio_dir)
 
     logger.info("Audio generation complete: %d scenes", len(scenes))
 

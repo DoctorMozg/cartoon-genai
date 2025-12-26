@@ -246,12 +246,15 @@ def generate_video(  # noqa: PLR0913
     seed: int = 42,
     inference_steps: int = NUM_INFERENCE_STEPS,
     draft_mode: bool = False,
+    negative_prompt: str | None = None,
 ) -> Path:
     if draft_mode:
         return _create_static_video(image_path, output_path, target_duration)
 
     logger.info("Generating video for: %s", image_path.name)
     logger.debug("Motion prompt: %s", prompt)
+    if negative_prompt:
+        logger.debug("Negative prompt: %s", negative_prompt)
 
     pipe = _get_pipeline()
     image = load_image(str(image_path))
@@ -272,6 +275,7 @@ def generate_video(  # noqa: PLR0913
     raw_frames = pipe(
         image=image,
         prompt=prompt,
+        negative_prompt=negative_prompt,
         height=HEIGHT,
         width=WIDTH,
         num_frames=num_frames,

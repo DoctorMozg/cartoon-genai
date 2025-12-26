@@ -64,7 +64,7 @@ async def generate_script(ctx: ScriptContext) -> ScriptSpec:
     logger.debug("System prompt length: %d chars", len(system_prompt))
 
     agent = _create_script_agent()
-    result = await agent.run(system_prompt)
+    result = await agent.run(system_prompt, model_settings={"max_tokens": 16384})
     script: ScriptSpec = result.output
 
     logger.info("Script generated: %s (%d scenes)", script.title, len(script.scenes))

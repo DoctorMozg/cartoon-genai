@@ -66,6 +66,7 @@ class DialogueScene(BaseScene):
 class EffectScene(BaseScene):
     scene_type: Literal["effect"] = "effect"
     text: str = ""
+    duration: float = 1.5
 
 
 class EstablishingScene(BaseScene):

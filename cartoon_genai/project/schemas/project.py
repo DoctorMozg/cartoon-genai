@@ -38,7 +38,7 @@ class MixSettings(BaseModel):
 
 class DiffusionSettings(BaseModel):
     draft_mode: bool = Field(default=False, description="Static image preview mode")
-    quality_steps: int = Field(default=25, description="Inference steps")
+    quality_steps: int = Field(default=40, description="Inference steps")
 
 
 class Project(BaseModel):

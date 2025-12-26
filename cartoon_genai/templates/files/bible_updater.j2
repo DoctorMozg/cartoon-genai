@@ -7,8 +7,8 @@ You are a Story Analyst. Analyze this episode script and extract what changed na
 ## Currently Open Loops
 
 {% if open_loops %}
-{% for loop in open_loops %}
-- **{{ loop.id }}**: {{ loop.description }} (opened ep {{ loop.opened_in }})
+{% for open_loop in open_loops %}
+- **{{ open_loop.id }}**: {{ open_loop.description }} (opened ep {{ open_loop.opened_in }})
 {% endfor %}
 {% else %}
 No open loops yet.
@@ -54,4 +54,3 @@ Analyze the script and identify:
 - Not plot summary, but MEANING: "Aizhan meets someone from Dmitri's past"
 
 Be thorough but don't over-interpret. Only extract what's clearly in the script.
-

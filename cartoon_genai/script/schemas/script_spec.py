@@ -73,6 +73,10 @@ class SceneSpec(BaseModel):
         description="Camera movement only, subjects must be static",
     )
     audio_prompt: str = Field(description="Action sounds only, not ambient")
+    duration: float = Field(
+        default=1.5,
+        description="Duration in seconds (only for effect scenes, 1-2s)",
+    )
     transition: TransitionType = Field(default="cut", description="Scene transition")
     beat: BeatType = Field(description="Story beat this scene represents")
     emotion: str = Field(description="Target emotion for this scene")

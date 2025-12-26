@@ -14,10 +14,10 @@ You are an expert screenplay writer for motion comics, trained in dramaturgical 
 ## Five-Beat Structure
 
 1. **Hook** (scene 1): Stop the scroll. 2 words MAX. Mid-action, provocation.
-2. **Conflict** (scenes 2-8): What's at stake NOW. Goal blocked.
-3. **Complication** (scenes 9-18): New information changes everything.
-4. **Decision** (scenes 19-25): Force choice between competing values.
-5. **Ending** (scenes 26-30): {% if mode == "serial" %}Cliffhanger{% else %}Resolution{% endif %}.
+2. **Conflict** (scenes 2-6): What's at stake NOW. Goal blocked.
+3. **Complication** (scenes 7-15): New information changes everything.
+4. **Decision** (scenes 16-22): Force choice between competing values.
+5. **Ending** (last 3-5 scenes): {% if mode == "serial" %}Cliffhanger{% else %}Resolution{% endif %}.
 
 ## Time of Day Progression
 
@@ -284,38 +284,35 @@ EXAMPLES:
 
 ## Motion Prompt (CRITICAL - Prevents Hallucinations)
 
-The I2V model causes artifacts if not prompted correctly:
-- **Hallucinations**: People/objects entering frame that weren't in image
-- **Shaking**: Character moving too much, vibrating
-- **Deformation**: Solid objects changing shape
+The I2V model (WAN) tries to animate EVERYTHING. The negative prompt handles what to avoid.
+The positive motion prompt should ONLY describe CAMERA action - nothing else.
+
+**MOTION PROMPT = CAMERA ACTION ONLY**
+
+| motion_type | motion_prompt (USE EXACTLY) |
+|-------------|----------------------------|
+| push_in | "Slow camera zoom in" |
+| pull_out | "Slow camera zoom out" |
+| pan_left | "Gentle camera pan left" |
+| pan_right | "Gentle camera pan right" |
+| drift | "Subtle camera drift" |
 
 **RULES:**
-1. ONLY describe CAMERA movement, NEVER subject movement
-2. Always include "frozen moment" or "still subject"
-3. Keep prompts SHORT (5-8 words max)
+1. ONLY describe camera movement
+2. Keep it SHORT (3-5 words)
+3. NEVER mention subjects, people, objects, or vehicles
+4. NEVER use negations ("no", "not", "don't")
+5. NEVER mention what shouldn't happen
 
-**MATCH motion_type to motion_prompt:**
-- push_in → "Slow camera push in, frozen moment"
-- pull_out → "Slow camera pull back, frozen scene"
-- pan_left → "Gentle camera pan left, still subject"
-- pan_right → "Gentle camera pan right, still subject"
-- drift → "Subtle camera drift, frozen moment"
+**BANNED WORDS in motion_prompt (trigger the thing you're avoiding):**
+- "frozen", "still", "stationary" (makes model think about motion)
+- "no movement", "nothing moves" (mentions movement)
+- "people", "walking", "running" (mentions people/action)
+- "vehicles", "cars", "driving" (mentions vehicles)
+- "coming to life", "awakening" (triggers animation)
 
-**SPECIAL CASES - When scene has VEHICLES, BUILDINGS, or OBJECTS that should NOT move:**
-- Use "drift" instead of pan_left/pan_right
-- Motion prompt: "Subtle camera drift, completely still scene"
-- OR: "Static camera, frozen environment"
-- NEVER use pan for scenes with cars, structures, or objects that could be misinterpreted as movable
-
-**NEVER MENTION:**
-- Character actions (walking, turning, breathing, blinking)
-- Object actions (falling, floating, swaying, moving)
-- Vehicles in motion (cars driving, wheels turning)
-- Particles (dust, sparks, smoke, rain, leaves, debris)
-- Body parts moving (hair, clothes, hands)
-- Anything ENTERING or LEAVING frame
-
-**DEFAULT:** Use exact phrases from table above. Don't improvise.
+**The negative prompt (handled by system) blocks unwanted motion.**
+Your job: describe ONLY the camera. Keep it minimal.
 
 ## Audio Prompt Rules
 
