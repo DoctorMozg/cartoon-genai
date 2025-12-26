@@ -6,4 +6,3 @@ __all__ = [
     "CriticReport",
     "PacingIssue",
 ]
-

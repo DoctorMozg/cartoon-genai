@@ -57,4 +57,3 @@ def save_critic_history(
     filepath.write_text(yaml.dump(data, allow_unicode=True, sort_keys=False))
 
     logger.info("Critic history saved: %s", filepath)
-

@@ -83,7 +83,7 @@ These prompts have already been tried and failed. You MUST try something DIFFERE
 - This is a common AI artifact - reject if obviously wrong
 - Real perspective: hand closer = slightly larger, NOT 3x head size
 
-### 1d. Character Gender/Identity (CRITICAL - score ≤4 if wrong)
+### 1f. Character Gender/Identity (CRITICAL - score ≤4 if wrong)
 
 **If prompt specifies gender, the image MUST match:**
 
@@ -104,7 +104,7 @@ These prompts have already been tried and failed. You MUST try something DIFFERE
   - "Close-up" = character's face/head fills most of frame
   - If prompt says "wide" but image shows only character's face = FAIL
 
-### 1e. Camera Angle/Shot Match (CRITICAL - score 5 or lower if wrong)
+### 1g. Camera Angle/Shot Match (CRITICAL - score 5 or lower if wrong)
 
 **WHY CAMERA ANGLES FAIL:**
 - Close-up and medium shots use **portrait photography** as reference
@@ -158,7 +158,7 @@ These prompts have already been tried and failed. You MUST try something DIFFERE
 - "Dutch angle" but horizon is perfectly level = score ≤5
 - "Bird's eye" but shows normal perspective = score ≤4
 
-### 1f. Props/Accessories Match (score ≤5 if wrong)
+### 1h. Props/Accessories Match (score ≤5 if wrong)
 
 If prompt specifies WHERE an object is, it must be there:
 
@@ -175,7 +175,23 @@ If prompt specifies WHERE an object is, it must be there:
 - Completely different object type (kitchen knife vs hunting knife) = score ≤5
 - Object missing entirely = score ≤5
 
-### 1b. Style/Aesthetic Match (CRITICAL - score 4 or lower if wrong)
+### 1c. Environment/Location Match (score ≤6 if wrong)
+
+**Style reference doesn't guarantee correct location. Check for geographic/cultural accuracy:**
+
+| If Prompt Says | Image Must Show | If Wrong |
+|----------------|-----------------|----------|
+| Russian/Eastern European setting | Soviet-era architecture, Cyrillic elements, birch trees | Score ≤6 |
+| American setting | US-style buildings, English signs, typical US vehicles | Score ≤6 |
+| Urban decay | Graffiti, broken windows, overgrown vegetation | Score ≤6 |
+| Specific climate (snow, desert) | Matching landscape and atmosphere | Score ≤6 |
+
+**Common failures:**
+- Generic Western city when Eastern European specified
+- Clean modern buildings when post-apocalyptic decay expected
+- Wrong vegetation for climate/region
+
+### 1e. Style/Aesthetic Match (CRITICAL - score 4 or lower if wrong)
 
 Check if the OVERALL AESTHETIC matches the prompt. Wrong aesthetic = wrong image, even if content is correct.
 

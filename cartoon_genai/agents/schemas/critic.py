@@ -20,4 +20,3 @@ class CriticReport(BaseModel):
     issues: list[PacingIssue] = Field(default_factory=list)
     strengths: list[str] = Field(default_factory=list)
     density_suggestions: list[str] = Field(default_factory=list)
-
