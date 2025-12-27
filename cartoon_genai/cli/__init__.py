@@ -14,6 +14,7 @@ from cartoon_genai.cli.music import music_app
 from cartoon_genai.cli.project import app as project_app
 from cartoon_genai.cli.scenes import scenes_app
 from cartoon_genai.cli.script import app as script_app
+from cartoon_genai.cli.sfx import app as sfx_app
 from cartoon_genai.cli.voice import voice_app
 from cartoon_genai.settings import settings
 
@@ -42,4 +43,5 @@ app.add_typer(music_app, name="music")
 app.add_typer(project_app, name="project")
 app.add_typer(scenes_app, name="scenes")
 app.add_typer(script_app, name="script")
+app.add_typer(sfx_app, name="sfx")
 app.add_typer(voice_app, name="voice")

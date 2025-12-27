@@ -37,6 +37,9 @@ from cartoon_genai.script.schemas.script import (
     EstablishingScene,
 )
 from cartoon_genai.script.storage import load_script
+from cartoon_genai.sfx.schemas import SfxLibrary
+from cartoon_genai.sfx.service import load_effect_audio
+from cartoon_genai.sfx.storage import load_sfx_library
 
 logger = logging.getLogger(__name__)
 
@@ -84,6 +87,22 @@ def _bytes_to_audio(audio_bytes: bytes) -> AudioSegment:
     return AudioSegment.from_mp3(io.BytesIO(audio_bytes))
 
 
+def _load_or_generate_sfx(
+    prompt: str,
+    duration_seconds: float,
+    sfx_library: SfxLibrary | None,
+    client: ElevenLabsClient,
+) -> AudioSegment:
+    if sfx_library:
+        audio = load_effect_audio(sfx_library, prompt)
+        if audio:
+            return audio
+        logger.debug("Effect '%s' not in library, generating", prompt)
+
+    sfx_bytes = client.generate_sfx(prompt=prompt, duration_seconds=duration_seconds)
+    return _bytes_to_audio(sfx_bytes)
+
+
 def _get_client_for_character(
     group: Group,
     character_id: str,
@@ -104,12 +123,13 @@ def _get_client_for_character(
     return get_elevenlabs_client(stability=stability, style=style)
 
 
-def generate_scene_audio(
+def generate_scene_audio(  # noqa: PLR0913
     scene: DialogueScene | EstablishingScene,
     group: Group,
     project: Project,
     audio_dir: Path,
     guests: list[GuestCharacter] | None = None,
+    sfx_library: SfxLibrary | None = None,
 ) -> int:
     logger.info("Generating audio for scene %d", scene.id)
 
@@ -134,11 +154,7 @@ def generate_scene_audio(
     sfx_target_ms = dialogue_duration_ms + SFX_BUFFER_MS + SFX_BLEED_MS
     sfx_duration = sfx_target_ms / 1000.0
 
-    sfx_bytes = client.generate_sfx(
-        prompt=scene.audio_prompt,
-        duration_seconds=sfx_duration,
-    )
-    sfx = _bytes_to_audio(sfx_bytes)
+    sfx = _load_or_generate_sfx(scene.audio_prompt, sfx_duration, sfx_library, client)
     sfx = normalize_to_target(sfx, project.mix.sfx_target_db)
 
     sfx_path = audio_dir / f"{base_name}{SFX_SUFFIX}.wav"
@@ -173,6 +189,7 @@ def generate_effect_audio(
     scene: EffectScene,
     project: Project,
     audio_dir: Path,
+    sfx_library: SfxLibrary | None = None,
 ) -> int:
     logger.info(
         "Generating effect audio for scene %d (%.1fs)", scene.id, scene.duration
@@ -184,11 +201,9 @@ def generate_effect_audio(
     duration_ms = int(scene.duration * 1000)
     silence_ms = project.mix.scene_end_silence_ms or DEFAULT_SCENE_END_SILENCE_MS
 
-    sfx_bytes = client.generate_sfx(
-        prompt=scene.audio_prompt,
-        duration_seconds=scene.duration + 0.5,
+    sfx = _load_or_generate_sfx(
+        scene.audio_prompt, scene.duration + 0.5, sfx_library, client
     )
-    sfx = _bytes_to_audio(sfx_bytes)
     sfx = normalize_to_target(sfx, project.mix.sfx_target_db)
 
     sfx_path = audio_dir / f"{base_name}{SFX_SUFFIX}.wav"
@@ -422,6 +437,16 @@ def _apply_ambient_and_music_to_scenes(
         logger.debug("Applied layers to scene %d", scene.id)
 
 
+def _load_group_sfx_library(group: Group) -> SfxLibrary | None:
+    if not group.sfx_library:
+        return None
+    try:
+        return load_sfx_library(group.sfx_library)
+    except FileNotFoundError:
+        logger.warning("SFX library not found: %s", group.sfx_library)
+        return None
+
+
 def generate_episode_audio(
     project_id: str,
     episode_num: int,
@@ -436,6 +461,7 @@ def generate_episode_audio(
 
     guests = series.guest_characters if series else []
     audio_dir = _get_audio_dir(project_id, episode_num)
+    sfx_library = _load_group_sfx_library(group)
 
     scenes = script.scenes
     if scene_id is not None:
@@ -446,9 +472,9 @@ def generate_episode_audio(
 
     for scene in scenes:
         if isinstance(scene, EffectScene):
-            generate_effect_audio(scene, project, audio_dir)
+            generate_effect_audio(scene, project, audio_dir, sfx_library)
         else:
-            generate_scene_audio(scene, group, project, audio_dir, guests)
+            generate_scene_audio(scene, group, project, audio_dir, guests, sfx_library)
 
     logger.info("Audio generation complete: %d scenes", len(scenes))
 
@@ -464,6 +490,7 @@ def generate_standalone_audio(
     script = load_script(project_id)
 
     audio_dir = _get_audio_dir(project_id, None)
+    sfx_library = _load_group_sfx_library(group)
 
     scenes = script.scenes
     if scene_id is not None:
@@ -474,9 +501,11 @@ def generate_standalone_audio(
 
     for scene in scenes:
         if isinstance(scene, EffectScene):
-            generate_effect_audio(scene, project, audio_dir)
+            generate_effect_audio(scene, project, audio_dir, sfx_library)
         else:
-            generate_scene_audio(scene, group, project, audio_dir)
+            generate_scene_audio(
+                scene, group, project, audio_dir, sfx_library=sfx_library
+            )
 
     logger.info("Audio generation complete: %d scenes", len(scenes))
 

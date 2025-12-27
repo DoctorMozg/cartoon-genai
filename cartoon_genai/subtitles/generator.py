@@ -13,7 +13,7 @@ from cartoon_genai.subtitles.constants import (
     HOLD_AFTER_SPEECH,
     WORD_FADE_DURATION,
 )
-from cartoon_genai.subtitles.renderer import render_caption_frame
+from cartoon_genai.subtitles.renderer import render_caption_frame, render_effect_frame
 
 BRACKET_TAG_PATTERN = re.compile(r"^\[.*\]$")
 
@@ -82,6 +82,34 @@ def generate_subtitle_frames(  # noqa: PLR0913
             style=style,
             character_name=character_name,
             box_opacity=max(0.0, box_opacity),
+        )
+
+        frame_path = output_dir / f"subtitle_{frame_idx:05d}.png"
+        frame.save(frame_path, "PNG")
+        frame_paths.append(frame_path)
+
+    return frame_paths
+
+
+def generate_effect_frames(
+    text: str,
+    style: SubtitleStyle,
+    output_dir: Path,
+    duration: float,
+    fps: float = 30.0,
+) -> list[Path]:
+    total_frames = math.ceil(duration * fps)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    frame_paths: list[Path] = []
+
+    for frame_idx in range(total_frames):
+        t = frame_idx / fps
+        opacity = _get_box_opacity(t, duration * 0.8, duration)
+
+        frame = render_effect_frame(
+            text=text,
+            style=style,
+            opacity=max(0.0, opacity),
         )
 
         frame_path = output_dir / f"subtitle_{frame_idx:05d}.png"

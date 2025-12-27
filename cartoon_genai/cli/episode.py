@@ -12,12 +12,12 @@ from cartoon_genai.animate.service import (
     generate_episode_clips,
     generate_standalone_clips,
 )
-from cartoon_genai.audio.constants import AUDIO_DIR, DIALOGUE_SUFFIX, SCENE_FILE_PATTERN
+from cartoon_genai.audio.constants import AUDIO_DIR, AUDIO_EXT, SCENE_FILE_PATTERN
 from cartoon_genai.audio.service import (
     generate_episode_audio,
     generate_standalone_audio,
+    get_duration_ms,
 )
-from cartoon_genai.audio.timing import load_timing
 from cartoon_genai.export.constants import TRANSITION_DURATION
 from cartoon_genai.export.service import export_episode, export_standalone
 from cartoon_genai.music.service import (
@@ -170,11 +170,10 @@ def _get_scene_duration(
     scene: ScriptScene,
     audio_dir: Path,
 ) -> tuple[float, str]:
-    dialogue_name = f"{SCENE_FILE_PATTERN.format(scene.id)}{DIALOGUE_SUFFIX}.wav"
-    timing = load_timing(audio_dir / dialogue_name)
+    scene_audio = audio_dir / f"{SCENE_FILE_PATTERN.format(scene.id)}{AUDIO_EXT}"
 
-    if timing:
-        return timing.duration, "audio"
+    if scene_audio.exists():
+        return get_duration_ms(scene_audio) / 1000.0, "audio"
     if isinstance(scene, EffectScene):
         return scene.duration, "script"
 

@@ -12,9 +12,65 @@ RECRAFT_API_KEY=your_key
 ELEVENLABS_API_KEY=your_key
 ```
 
-## 1. Create a Group
+## 1. Create an SFX Library
 
-Groups define your universe: characters, locations, and visual style.
+SFX libraries contain reusable sound effects that can be shared across groups.
+
+```bash
+# Create library with 45+ default effects
+uv run cartoon sfx create -i zombie_sfx -n "Zombie Apocalypse SFX" -s "dark horror atmospheric"
+
+# Create library without defaults
+uv run cartoon sfx create -i noir_sfx -n "Noir Detective SFX" -s "1940s film noir" --no-defaults
+
+# List available libraries
+uv run cartoon sfx list
+
+# Show library details
+uv run cartoon sfx show -i zombie_sfx
+
+# Add custom effect
+uv run cartoon sfx add -i zombie_sfx -e bone_crack -p "bone cracking, gruesome" -s impact
+
+# Generate all audio SFX (calls ElevenLabs API)
+uv run cartoon sfx generate -i zombie_sfx
+
+# Generate visual bubble images (calls Leonardo.AI Phoenix)
+uv run cartoon sfx bubbles -i zombie_sfx
+
+# Force regenerate (overwrite existing)
+uv run cartoon sfx generate -i zombie_sfx --force
+uv run cartoon sfx bubbles -i zombie_sfx --force
+```
+
+**Output structure:**
+```
+library/zombie_sfx/
+├── sfx_library.yaml    # Library manifest with effects list
+├── boom.wav            # Generated audio files
+├── boom_bubble.png     # Generated bubble images
+├── crash.wav
+├── crash_bubble.png
+├── thud.wav
+├── thud_bubble.png
+└── ...
+```
+
+**Default effects include:**
+- **Explosion**: boom, kaboom, crash, bang, blam
+- **Impact**: thud, wham, pow, smash, crunch, clink, scrape
+- **Whoosh**: swoosh, whoosh, zoom
+- **Scream**: aaah, nooo, growl
+- **Electric**: bzzt, zap, crackle
+- **Splash**: splash, splat, drip
+- **Crack**: crack, snap
+- **Thud**: thump, clunk, stomp
+- **Creak**: creak, squeak, groan
+- **Ambient**: wind, rain, thunder, rustle, whisper
+
+## 2. Create a Group
+
+Groups define your universe: characters, locations, visual style, and link to an SFX library.
 
 ```bash
 # Create prompt file
@@ -65,10 +121,11 @@ library/shadows_of_los_angeles/
 
 **New in group.yaml:**
 - `music_prompt`: Background music style for the series
+- `sfx_library`: Reference to an SFX library (e.g., `zombie_sfx`)
 - `locations[].ambient_prompt`: Ambient sound per location
 - `characters[].voice_settings`: Per-character voice tuning (stability, style)
 
-## 2. Create a Serial Project
+## 3. Create a Serial Project
 
 Projects contain the series plan and episode scripts.
 
@@ -125,7 +182,7 @@ mix:
   music_volume_db: -18       # Background music volume
 ```
 
-## 3. Generate Episode Scripts
+## 4. Generate Episode Scripts
 
 Scripts contain scene-by-scene breakdown for each episode.
 
@@ -159,7 +216,7 @@ output/shadows_of_angels/
 - **Dialogue rules**: Natural pauses (`...`), dramatic stops (`—`), vocalizations (`*sigh*`)
 - **Visual prompt rules**: Single character focus, scene-focused when object matters
 
-## 4. Create a Standalone Project
+## 5. Create a Standalone Project
 
 For one-off episodes with complete story arcs.
 
@@ -203,7 +260,7 @@ output/the_midnight_caller/
 └── script.yaml
 ```
 
-## 5. Regenerate Individual Assets
+## 6. Regenerate Individual Assets
 
 Fix or improve specific images without regenerating everything.
 
@@ -221,7 +278,7 @@ uv run cartoon group regenerate --group shadows_of_angels --entity location_styl
 uv run cartoon group regenerate --group shadows_of_angels --entity jack_malone --no-style
 ```
 
-## 6. Generate Audio
+## 7. Generate Audio
 
 Generate TTS dialogue and SFX for each scene.
 
@@ -248,7 +305,7 @@ output/shadows_of_angels/01_the_singers_lie/
     └── ...
 ```
 
-## 7. Generate Scene Images
+## 8. Generate Scene Images
 
 Generate visual frames for each scene using Recraft.
 
@@ -276,7 +333,7 @@ output/shadows_of_angels/01_the_singers_lie/
     └── ...
 ```
 
-## 8. Generate Video Clips
+## 9. Generate Video Clips
 
 Animate scene images into video clips using SVD-XT with RIFE interpolation.
 
@@ -305,7 +362,7 @@ output/shadows_of_angels/01_the_singers_lie/
     └── ...
 ```
 
-## 9. Export Final Video
+## 10. Export Final Video
 
 Combine clips with audio and transitions into final video.
 
@@ -332,6 +389,9 @@ output/shadows_of_angels/01_the_singers_lie/
 | Stage | Command | Output |
 |-------|---------|--------|
 | Voices | `cartoon voice refresh` | `library/voices.yaml` |
+| **SFX Library** | `cartoon sfx create -i X -n Y` | `library/{id}/sfx_library.yaml` |
+| SFX Audio | `cartoon sfx generate -i X` | `library/{id}/*.wav` |
+| SFX Bubbles | `cartoon sfx bubbles -i X` | `library/{id}/*_bubble.png` |
 | Group | `cartoon group create --prompt X` | `library/{group}/` |
 | Serial Project | `cartoon project create --group X --prompt Y` | `output/{project}/series.yaml` |
 | Standalone | `cartoon project create --group X --prompt Y --standalone --name Z` | `output/{project}/` |
@@ -348,21 +408,28 @@ output/shadows_of_angels/01_the_singers_lie/
 # 1. Refresh voices library (fetches available ElevenLabs voices)
 uv run cartoon voice refresh
 
-# 2. Create universe (group name comes from prompt content)
+# 2. Create SFX library (with 45+ default effects)
+uv run cartoon sfx create -i noir_sfx -n "Noir SFX" -s "1940s film noir"
+uv run cartoon sfx generate -i noir_sfx   # Audio files
+uv run cartoon sfx bubbles -i noir_sfx    # Visual bubble images
+# Creates: library/noir_sfx/
+
+# 3. Create universe (group name comes from prompt content)
 uv run cartoon group create --prompt prompts/noir_detective.txt
 # Creates: library/shadows_of_manhattan/
+# Edit group.yaml to add: sfx_library: noir_sfx
 
-# 3. Plan series (project name comes from series title)
-uv run cartoon project create --group bellweather_fire --prompt prompts/noir_series.txt
+# 4. Plan series (project name comes from series title)
+uv run cartoon project create --group shadows_of_manhattan --prompt prompts/noir_series.txt
 # Creates: output/shadows_of_manhattan/
 
-# 4. Generate episode 1 (full pipeline: script → audio → scenes → animate → export)
-uv run cartoon episode generate -p the_last_light -e 1
+# 5. Generate episode 1 (full pipeline: script → audio → scenes → animate → export)
+uv run cartoon episode generate -p shadows_of_manhattan -e 1
 
-# 5. Generate all remaining episodes
+# 6. Generate all remaining episodes
 for i in {2..6}; do
   echo "=== Episode $i ==="
-  uv run cartoon episode generate -p shadows_of_the_big_city -e $i
+  uv run cartoon episode generate -p shadows_of_manhattan -e $i
 done
 ```
 

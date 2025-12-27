@@ -68,7 +68,7 @@ class SceneSpec(BaseModel):
     visual_prompt: str = Field(description="Scene description for image generation")
     motion_type: MotionType = Field(
         default="drift",
-        description="Camera motion: push_in, pull_out, pan_left, pan_right, drift, bullet_time",
+        description="Camera motion: push_in, pull_out, pan, drift, bullet_time",
     )
     motion_prompt: str = Field(
         default="Subtle camera drift, still subject",

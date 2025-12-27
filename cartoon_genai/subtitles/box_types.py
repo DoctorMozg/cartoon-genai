@@ -112,12 +112,11 @@ def draw_box(  # noqa: C901, PLR0912, PLR0915
             )
 
     elif box_type == BoxType.FLASHBACK:
-        sepia_fill = "#3D352880"
         points = _generate_wavy_points(x1, y1, x2, y2, wave_size=4)
         if len(points) >= MIN_POLYGON_POINTS:
-            draw.polygon(points, fill=sepia_fill)
+            draw.polygon(points, fill=fill)
         else:
-            draw.rounded_rectangle(rect, radius=8, fill=sepia_fill)
+            draw.rounded_rectangle(rect, radius=8, fill=fill)
 
     elif box_type == BoxType.FEAR:
         random.seed(42)
@@ -142,24 +141,16 @@ def draw_box(  # noqa: C901, PLR0912, PLR0915
         draw.rounded_rectangle(rect, radius=4, fill=faded_fill)
 
     elif box_type == BoxType.SINISTER:
-        dark_fill = "#1A0A0ACC"
-        draw.rectangle(rect, fill=dark_fill, outline="#880000", width=2)
+        draw.rectangle(rect, fill=fill, outline="#880000", width=2)
 
     elif box_type == BoxType.HAPPY:
-        warm_fill = "#2A2A1ACC"
-        draw.rounded_rectangle(rect, radius=16, fill=warm_fill)
+        draw.rounded_rectangle(rect, radius=16, fill=fill)
 
     elif box_type == BoxType.LOVE:
-        pink_fill = "#2A1A1ACC"
-        draw.rounded_rectangle(
-            rect, radius=16, fill=pink_fill, outline="#FF88AA", width=1
-        )
+        draw.rounded_rectangle(rect, radius=16, fill=fill, outline="#FF88AA", width=1)
 
     elif box_type == BoxType.EXCITED:
-        bright_fill = "#1A2A1ACC"
-        draw.rounded_rectangle(
-            rect, radius=12, fill=bright_fill, outline="#88FF88", width=2
-        )
+        draw.rounded_rectangle(rect, radius=12, fill=fill, outline="#88FF88", width=2)
 
     elif box_type == BoxType.SILLY:
         draw.rounded_rectangle(rect, radius=20, fill=fill)

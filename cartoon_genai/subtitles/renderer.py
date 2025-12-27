@@ -10,6 +10,7 @@ from cartoon_genai.subtitles.constants import (
     BOX_MARGIN_H_PERCENT,
     BOX_PADDING,
     DEFAULT_FONT,
+    EFFECT_FONT_SIZE,
     FONT_DIR,
     FONT_SIZE,
     FRAME_HEIGHT,
@@ -191,3 +192,50 @@ def _wrap_text(text: str, font: ImageFont.FreeTypeFont, max_width: int) -> list[
         lines.append(" ".join(current_line))
 
     return lines
+
+
+def render_effect_frame(
+    text: str,
+    style: SubtitleStyle,
+    opacity: float = 1.0,
+) -> Image.Image:
+    frame = Image.new("RGBA", (FRAME_WIDTH, FRAME_HEIGHT), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(frame, mode="RGBA")
+
+    font = _load_font(BOLD_FONT, EFFECT_FONT_SIZE)
+    bbox = font.getbbox(text)
+    text_width = bbox[2] - bbox[0]
+    text_height = bbox[3] - bbox[1]
+
+    padding = BOX_PADDING
+    box_width = text_width + padding * 2
+    box_height = text_height + padding * 2
+
+    box_x1 = (FRAME_WIDTH - box_width) // 2
+    box_y1 = (FRAME_HEIGHT - box_height) // 2
+    box_x2 = box_x1 + box_width
+    box_y2 = box_y1 + box_height
+
+    bg_color = _hex_to_rgba(style.background)
+    bg_with_opacity = _apply_opacity(bg_color, opacity)
+    draw.rounded_rectangle(
+        (box_x1, box_y1, box_x2, box_y2),
+        radius=16,
+        fill=bg_with_opacity,
+    )
+
+    text_x = (FRAME_WIDTH - text_width) // 2
+    text_y = (FRAME_HEIGHT - text_height) // 2 - bbox[1]
+
+    text_color = _hex_to_rgba(style.text_color)
+    color_with_opacity = _apply_opacity(text_color, opacity)
+    draw.text(
+        (text_x, text_y),
+        text,
+        font=font,
+        fill=color_with_opacity,
+        stroke_width=3,
+        stroke_fill=(0, 0, 0, int(200 * opacity)),
+    )
+
+    return frame

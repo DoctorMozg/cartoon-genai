@@ -8,11 +8,14 @@ from pathlib import Path
 
 from moviepy import VideoFileClip
 
-from cartoon_genai.audio.timing import SpeechTiming, WordTiming, load_timing
+from cartoon_genai.audio.timing import SpeechTiming, load_timing
 from cartoon_genai.groups.schemas.group import Group, SubtitleStyle
 from cartoon_genai.script.schemas.script import DialogueScene, EffectScene
 from cartoon_genai.subtitles.box_types import BoxType
-from cartoon_genai.subtitles.generator import generate_subtitle_frames
+from cartoon_genai.subtitles.generator import (
+    generate_effect_frames,
+    generate_subtitle_frames,
+)
 from cartoon_genai.subtitles.schemas import (
     EFFECT_SUBTITLE_STYLE,
     NARRATOR_SUBTITLE_STYLE,
@@ -159,24 +162,14 @@ def add_effect_text_to_clip(
     clip_duration = clip.duration
     clip.close()
 
-    timing = SpeechTiming(
-        text=scene.text,
-        words=[WordTiming(word=scene.text, start=0.0, end=clip_duration)],
-        duration=clip_duration,
-    )
-
-    box_type = BoxType.EFFECT
-
     with tempfile.TemporaryDirectory() as temp_dir:
         frames_dir = Path(temp_dir) / "frames"
-        frame_paths = generate_subtitle_frames(
-            timing=timing,
-            box_type=box_type,
+        frame_paths = generate_effect_frames(
+            text=scene.text,
             style=EFFECT_SUBTITLE_STYLE,
             output_dir=frames_dir,
+            duration=clip_duration,
             fps=fps,
-            character_name=None,
-            clip_duration=clip_duration,
         )
 
         if not frame_paths:
