@@ -6,33 +6,41 @@ Style: {{ style }}
 Analyze this image and determine:
 
 1. TEXT READABLE: Is the SFX text clearly readable and prominent?
-2. TEXT MATCHES: Does the visible text match or closely match "{{ expected_text }}"?
-   - Exact match or close variations are OK (e.g., "BOOM" vs "BOOM!")
-   - Report what text you can actually read in detected_text
+
+2. TEXT MATCHES: Does the visible text match "{{ expected_text }}"?
+   - Report exactly what text you see in detected_text
+   - CRITICAL: The word must appear ONLY ONCE
+   - If you see "{{ expected_text }} {{ expected_text }}" or similar duplication, FAIL immediately
+   - If there are multiple words, FAIL (should be single word only)
+
 3. STYLE CONSISTENT: Does it look like a comic book sound effect?
-   - Bold, dynamic lettering
-   - Appropriate colors for the style (explosions = red/orange, impacts = sharp angles)
+   - Bold, dynamic lettering with black outline
    - Professional comic art aesthetic
-4. BACKGROUND REMOVABLE: Does the image have a solid green background?
-   - Should be bright green (chroma key green) for easy removal
-   - Background should be uniform, not mixed with the design
-5. NO BORDER INTERSECTION: Is the graphic fully contained within the image?
-   - The SFX bubble should NOT touch any edge of the image
-   - There should be clear padding/margins around the element
-   - All parts of the design should be fully visible
-6. SUITABLE FOR OVERLAY: Can this be composited onto video?
-   - Clear subject, not cluttered
-   - Would work as a semi-transparent overlay after background removal
 
-Set overall_pass to true only if ALL conditions are met:
-- text_matches is true
-- text_readable is true
-- style_consistent is true
-- suitable_for_overlay is true
-- Background is solid green (removable)
-- No edges are touching the border
+4. BACKGROUND: Is the background solid green?
+   - Must be uniform lime/chroma green (#00FF00 or similar bright green)
+   - NO gradients, patterns, or mixed colors in background areas
+   - Green background should be clearly separable from the design
 
-If overall_pass is false, provide a prompt_suggestion with an improved generation prompt.
-Focus on fixing the specific issues found. The prompt should be for an image generation model.
-Always include: "solid bright green background, chroma key green screen, centered with margins, not touching edges"
-Example: 'The word "BOOM" as a comic book sound effect, large bold 3D letters, red and orange explosion burst, solid bright green background, chroma key green screen, centered with margins, not touching edges'
+5. MARGINS: Is the graphic properly contained with padding?
+   - Check all 4 edges: top, bottom, left, right
+   - There must be visible green margin on ALL sides
+   - NO part of the design (letters, effects, lines) can touch ANY edge
+   - Even small touches or near-touches = FAIL
+
+6. SUITABLE FOR OVERLAY: Can this be cleanly extracted?
+   - Compact, contained design
+   - Clear separation from background
+
+SCORING - set overall_pass to true ONLY if ALL are true:
+- Text appears exactly once (no duplication)
+- Text is readable and matches expected
+- Background is solid green (no gradients)
+- Clear green margins on ALL 4 sides (nothing touching edges)
+- Professional comic style
+
+If overall_pass is false, provide prompt_suggestion. IMPORTANT prompt rules:
+- Use "60% of canvas size" or "small compact design" to prevent edge touching
+- Say "solid flat lime green background" not "chroma key" (causes confusion)
+- Avoid "starburst", "radiating lines", "burst extending" (causes edge issues)
+- Include: "generous green margins on all sides, nothing touches edges"
