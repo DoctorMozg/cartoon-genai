@@ -10,6 +10,7 @@ from cartoon_genai.subtitles.constants import (
     BOX_MARGIN_H_PERCENT,
     BOX_PADDING,
     DEFAULT_FONT,
+    EFFECT_FONT,
     EFFECT_FONT_SIZE,
     FONT_DIR,
     FONT_SIZE,
@@ -22,6 +23,7 @@ from cartoon_genai.subtitles.constants import (
 
 HEX_RGB_LEN = 6
 HEX_RGBA_LEN = 8
+SUPERSAMPLE_SCALE = 2
 
 
 def _hex_to_rgba(hex_color: str) -> tuple[int, int, int, int]:
@@ -68,6 +70,19 @@ def _calculate_box_height(
     return name_height + text_height + (BOX_PADDING * 2)
 
 
+def _calculate_box_height_scaled(
+    full_text: str,
+    text_font: ImageFont.FreeTypeFont,
+    max_width: int,
+    has_name: bool,
+    scale: int,
+) -> int:
+    lines = _wrap_text(full_text, text_font, max_width)
+    text_height = len(lines) * (FONT_SIZE + LINE_SPACING) * scale
+    name_height = (NAME_FONT_SIZE + NAME_LINE_SPACING) * scale if has_name else 0
+    return name_height + text_height + (BOX_PADDING * 2 * scale)
+
+
 def _wrap_words_with_indices(
     words: list[str], font: ImageFont.FreeTypeFont, max_width: int
 ) -> list[list[int]]:
@@ -102,23 +117,25 @@ def render_caption_frame(  # noqa: PLR0913
     character_name: str | None = None,
     box_opacity: float = 1.0,
 ) -> Image.Image:
-    frame = Image.new("RGBA", (FRAME_WIDTH, FRAME_HEIGHT), (0, 0, 0, 0))
+    s = SUPERSAMPLE_SCALE
+    frame = Image.new("RGBA", (FRAME_WIDTH * s, FRAME_HEIGHT * s), (0, 0, 0, 0))
     draw = ImageDraw.Draw(frame, mode="RGBA")
 
-    margin_h = int(FRAME_WIDTH * BOX_MARGIN_H_PERCENT)
-    margin_bottom = int(FRAME_HEIGHT * BOX_MARGIN_BOTTOM_PERCENT)
+    margin_h = int(FRAME_WIDTH * s * BOX_MARGIN_H_PERCENT)
+    margin_bottom = int(FRAME_HEIGHT * s * BOX_MARGIN_BOTTOM_PERCENT)
+    padding = BOX_PADDING * s
 
     box_x1 = margin_h
-    box_x2 = FRAME_WIDTH - margin_h
-    max_width = box_x2 - box_x1 - (BOX_PADDING * 2)
+    box_x2 = FRAME_WIDTH * s - margin_h
+    max_width = box_x2 - box_x1 - (padding * 2)
 
-    text_font = _load_font(DEFAULT_FONT, FONT_SIZE)
+    text_font = _load_font(DEFAULT_FONT, FONT_SIZE * s)
     full_text = " ".join(words)
-    box_height = _calculate_box_height(
-        full_text, text_font, max_width, bool(character_name)
+    box_height = _calculate_box_height_scaled(
+        full_text, text_font, max_width, bool(character_name), s
     )
 
-    box_y2 = FRAME_HEIGHT - margin_bottom
+    box_y2 = FRAME_HEIGHT * s - margin_bottom
     box_y1 = box_y2 - box_height
 
     bg_color = _hex_to_rgba(style.background)
@@ -130,11 +147,11 @@ def render_caption_frame(  # noqa: PLR0913
         f"#{bg_with_opacity[0]:02x}{bg_with_opacity[1]:02x}{bg_with_opacity[2]:02x}{bg_with_opacity[3]:02x}",
     )
 
-    text_x = box_x1 + BOX_PADDING
-    text_y = box_y1 + BOX_PADDING
+    text_x = box_x1 + padding
+    text_y = box_y1 + padding
 
     if character_name:
-        name_font = _load_font(BOLD_FONT, NAME_FONT_SIZE)
+        name_font = _load_font(BOLD_FONT, NAME_FONT_SIZE * s)
         name_color = _hex_to_rgba(style.name_color)
         name_with_opacity = _apply_opacity(name_color, box_opacity)
         draw.text(
@@ -142,10 +159,10 @@ def render_caption_frame(  # noqa: PLR0913
             character_name.upper(),
             font=name_font,
             fill=name_with_opacity,
-            stroke_width=1,
+            stroke_width=s,
             stroke_fill=(0, 0, 0, int(128 * box_opacity)),
         )
-        text_y += NAME_FONT_SIZE + NAME_LINE_SPACING
+        text_y += (NAME_FONT_SIZE + NAME_LINE_SPACING) * s
 
     text_color = _hex_to_rgba(style.text_color)
     line_indices = _wrap_words_with_indices(words, text_font, max_width)
@@ -162,14 +179,14 @@ def render_caption_frame(  # noqa: PLR0913
                     word,
                     font=text_font,
                     fill=color,
-                    stroke_width=1,
+                    stroke_width=s,
                     stroke_fill=(0, 0, 0, int(128 * opacity)),
                 )
             bbox = text_font.getbbox(word + " ")
             x += bbox[2] - bbox[0]
-        text_y += FONT_SIZE + LINE_SPACING
+        text_y += (FONT_SIZE + LINE_SPACING) * s
 
-    return frame
+    return frame.resize((FRAME_WIDTH, FRAME_HEIGHT), Image.Resampling.LANCZOS)
 
 
 def _wrap_text(text: str, font: ImageFont.FreeTypeFont, max_width: int) -> list[str]:
@@ -199,43 +216,41 @@ def render_effect_frame(
     style: SubtitleStyle,
     opacity: float = 1.0,
 ) -> Image.Image:
-    frame = Image.new("RGBA", (FRAME_WIDTH, FRAME_HEIGHT), (0, 0, 0, 0))
+    s = SUPERSAMPLE_SCALE
+    frame = Image.new("RGBA", (FRAME_WIDTH * s, FRAME_HEIGHT * s), (0, 0, 0, 0))
     draw = ImageDraw.Draw(frame, mode="RGBA")
 
-    font = _load_font(BOLD_FONT, EFFECT_FONT_SIZE)
+    font = _load_font(EFFECT_FONT, EFFECT_FONT_SIZE * s)
     bbox = font.getbbox(text)
     text_width = bbox[2] - bbox[0]
     text_height = bbox[3] - bbox[1]
 
-    padding = BOX_PADDING
+    padding = BOX_PADDING * s
     box_width = text_width + padding * 2
     box_height = text_height + padding * 2
 
-    box_x1 = (FRAME_WIDTH - box_width) // 2
-    box_y1 = (FRAME_HEIGHT - box_height) // 2
+    box_x1 = (FRAME_WIDTH * s - box_width) // 2
+    box_y1 = (FRAME_HEIGHT * s - box_height) // 2
     box_x2 = box_x1 + box_width
     box_y2 = box_y1 + box_height
 
     bg_color = _hex_to_rgba(style.background)
     bg_with_opacity = _apply_opacity(bg_color, opacity)
-    draw.rounded_rectangle(
-        (box_x1, box_y1, box_x2, box_y2),
-        radius=16,
-        fill=bg_with_opacity,
-    )
+    draw.rectangle((box_x1, box_y1, box_x2, box_y2), fill=bg_with_opacity)
 
-    text_x = (FRAME_WIDTH - text_width) // 2
-    text_y = (FRAME_HEIGHT - text_height) // 2 - bbox[1]
+    center_x = FRAME_WIDTH * s // 2
+    center_y = FRAME_HEIGHT * s // 2
 
     text_color = _hex_to_rgba(style.text_color)
     color_with_opacity = _apply_opacity(text_color, opacity)
     draw.text(
-        (text_x, text_y),
+        (center_x, center_y),
         text,
         font=font,
         fill=color_with_opacity,
-        stroke_width=3,
+        anchor="mm",
+        stroke_width=3 * s,
         stroke_fill=(0, 0, 0, int(200 * opacity)),
     )
 
-    return frame
+    return frame.resize((FRAME_WIDTH, FRAME_HEIGHT), Image.Resampling.LANCZOS)

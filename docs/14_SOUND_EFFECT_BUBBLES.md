@@ -157,17 +157,17 @@ async def generate_sfx_style_reference(
 ) -> Path:
     """Generate SFX style reference for the group."""
     client = LeonardoClient()
-    
+
     # Use group's mood_style as base reference
     style_image_id = await client.upload_image(group.mood_style_path)
-    
+
     image_bytes = await client.generate_image(
         prompt=SFX_STYLE_PROMPT + ", " + group.style.art_direction,
         width=1024,
         height=1024,
         style_image_id=style_image_id,
     )
-    
+
     output_path.write_bytes(image_bytes)
     return output_path
 ```
@@ -306,24 +306,24 @@ SFX bubbles are generated once per group, using the group's style reference for 
 async def generate_sfx_style_image(group_path: Path) -> Path:
     """Generate SFX style reference based on group's mood style."""
     client = LeonardoClient()
-    
+
     mood_style_path = group_path / "mood_style.png"
     style_image_id = await client.upload_image(mood_style_path)
-    
+
     prompt = (
         "Comic book sound effect style examples, "
         "explosive starburst, impact lines, motion swooshes, "
         "bold outlined letters, dynamic composition, "
         "white background, isolated elements"
     )
-    
+
     image_bytes = await client.generate_image(
         prompt=prompt,
         width=1024,
         height=1024,
         style_image_id=style_image_id,
     )
-    
+
     output_path = group_path / "sfx_style.png"
     output_path.write_bytes(image_bytes)
     return output_path
@@ -359,15 +359,15 @@ async def generate_sfx_bubble(
 ) -> bytes:
     """Generate a single SFX bubble with style reference."""
     client = LeonardoClient()
-    
+
     style_prompt = STYLE_PROMPTS.get(style, STYLE_PROMPTS["impact"])
-    
+
     prompt = (
         f'Comic book sound effect with the text "{text}" '
         f'in bold stylized letters, {style_prompt}, '
         f'white background, isolated, no other elements, {art_direction}'
     )
-    
+
     return await client.generate_image(
         prompt=prompt,
         width=SFX_SIZE[0],
@@ -379,37 +379,37 @@ async def generate_sfx_bubble(
 async def generate_all_sfx_for_group(group: Group, group_path: Path) -> None:
     """Generate all SFX bubbles defined in group config."""
     client = LeonardoClient()
-    
+
     # Upload SFX style reference
     sfx_style_path = group_path / "sfx_style.png"
     if not sfx_style_path.exists():
         await generate_sfx_style_image(group_path)
     sfx_style_id = await client.upload_image(sfx_style_path)
-    
+
     sfx_dir = group_path / "sfx"
-    
+
     for style, texts in group.sfx.texts.items():
         style_dir = sfx_dir / style
         style_dir.mkdir(parents=True, exist_ok=True)
-        
+
         for text in texts:
             # Normalize filename: "BOOM!" -> "boom.png"
             filename = text.lower().rstrip("!?.").replace(" ", "_") + ".png"
             output_path = style_dir / filename
-            
+
             if output_path.exists():
                 logger.info("SFX exists, skipping: %s/%s", style, filename)
                 continue
-            
+
             logger.info("Generating SFX: %s / %s", style, text)
-            
+
             image_bytes = await generate_sfx_bubble(
                 text=text,
                 style=style,
                 sfx_style_image_id=sfx_style_id,
                 art_direction=group.style.art_direction,
             )
-            
+
             output_path.write_bytes(image_bytes)
 ```
 
@@ -454,16 +454,16 @@ async def validate_sfx(
         expected_text=expected_text,
         expected_style=expected_style,
     )
-    
+
     image_bytes, media_type = _compress_for_validation(image_path)
     image_content = BinaryContent(data=image_bytes, media_type=media_type)
-    
+
     agent = Agent(
         model=_get_validation_model(),
         output_type=SfxValidationResult,
         retries=2,
     )
-    
+
     result = await agent.run([image_content, prompt])
     return result.output
 ```
@@ -482,12 +482,12 @@ You are validating a comic-style sound effect bubble image.
 
 1. **Text Accuracy**: Does the image show exactly "{{ expected_text }}"?
    - Watch for: missing punctuation, wrong letters, extra characters
-   
+
 2. **Style Match**: Does it look like a {{ expected_style }} effect?
    - explosion: jagged edges, warm colors (red/orange/yellow)
    - impact: sharp angles, cool colors (white/gray)
    - whoosh: curved lines, motion blur effect
-   
+
 3. **Readability**: Can you easily read the text at a glance?
 
 4. **Background**: Is the background clean (white or transparent)?
@@ -512,46 +512,46 @@ async def generate_sfx_with_validation(
 ) -> Path:
     """Generate and validate a single SFX bubble."""
     candidates: list[tuple[Path, SfxValidationResult]] = []
-    
+
     for attempt in range(1, MAX_SFX_RETRIES + 1):
         logger.info("SFX generation attempt %d/%d: %s", attempt, MAX_SFX_RETRIES, text)
-        
+
         image_bytes = await generate_sfx_bubble(
             text=text,
             style=style,
             sfx_style_image_id=sfx_style_image_id,
             art_direction=art_direction,
         )
-        
+
         candidate_path = output_path.with_stem(f"{output_path.stem}_candidate{attempt}")
         candidate_path.write_bytes(image_bytes)
-        
+
         result = await validate_sfx(
             candidate_path,
             expected_text=text,
             expected_style=style,
         )
-        
+
         candidates.append((candidate_path, result))
-        
-        if (result.text_correct 
+
+        if (result.text_correct
             and result.style_score >= MIN_ACCEPTABLE_STYLE_SCORE
             and result.is_readable):
             # Success - copy to final path
             candidate_path.rename(output_path)
             _cleanup_candidates(candidates, output_path)
             return output_path
-        
+
         logger.warning(
             "Validation failed: text_correct=%s, style=%d, issues=%s",
             result.text_correct, result.style_score, result.issues
         )
-    
+
     # Select best candidate
     best = _select_best_sfx_candidate(candidates)
     best[0].rename(output_path)
     _cleanup_candidates(candidates, output_path)
-    
+
     logger.warning("Max retries reached for %s, using best candidate", text)
     return output_path
 
@@ -569,7 +569,7 @@ def _select_best_sfx_candidate(
         if result.has_clean_background:
             s += 2
         return s
-    
+
     return max(candidates, key=lambda c: score(c[1]))
 ```
 
@@ -586,7 +586,7 @@ async def remove_background(image_path: Path) -> bytes:
     """Remove background using Leonardo.AI API."""
     client = LeonardoClient()
     image_id = await client.upload_image(image_path)
-    
+
     async with httpx.AsyncClient(timeout=120.0) as http:
         resp = await http.post(
             f"{BASE_URL}/variations/nobg",
@@ -594,9 +594,9 @@ async def remove_background(image_path: Path) -> bytes:
             json={"id": image_id},
         )
         resp.raise_for_status()
-        
+
         variation_id = resp.json()["sdNobgJob"]["id"]
-    
+
     # Poll for completion
     result_url = await _poll_nobg(variation_id)
     return await client._download_image(result_url)
@@ -628,14 +628,14 @@ def remove_background_local(image_path: Path) -> bytes:
 async def ensure_transparent_background(image_path: Path) -> Path:
     """Ensure image has transparent background."""
     output_path = image_path.with_stem(f"{image_path.stem}_nobg")
-    
+
     try:
         # Try Leonardo.AI first (better quality)
         image_bytes = await remove_background(image_path)
     except Exception as e:
         logger.warning("Leonardo nobg failed, using local: %s", e)
         image_bytes = remove_background_local(image_path)
-    
+
     output_path.write_bytes(image_bytes)
     return output_path
 ```
@@ -654,10 +654,10 @@ def get_sfx_path(group_path: Path, text: str, style: str) -> Path | None:
     # Normalize text to filename: "BOOM!" -> "boom"
     filename = text.lower().rstrip("!?.").replace(" ", "_") + ".png"
     sfx_path = group_path / "sfx" / style / filename
-    
+
     if sfx_path.exists():
         return sfx_path
-    
+
     logger.warning("SFX not found in library: %s/%s", style, text)
     return None
 
@@ -666,10 +666,10 @@ def get_available_sfx(group_path: Path) -> dict[str, list[str]]:
     """List all available SFX in group library."""
     sfx_dir = group_path / "sfx"
     result: dict[str, list[str]] = {}
-    
+
     if not sfx_dir.exists():
         return result
-    
+
     for style_dir in sfx_dir.iterdir():
         if style_dir.is_dir():
             texts = [
@@ -677,7 +677,7 @@ def get_available_sfx(group_path: Path) -> dict[str, list[str]]:
                 for f in style_dir.glob("*.png")
             ]
             result[style_dir.name] = texts
-    
+
     return result
 ```
 
@@ -724,26 +724,26 @@ def overlay_sfx_on_frame(
 ) -> Image.Image:
     """Overlay SFX bubble on a single frame."""
     sfx = Image.open(sfx_image_path).convert("RGBA")
-    
+
     # Scale SFX to target size
     target_width = int(FRAME_WIDTH * SIZE_SCALE[size])
     scale = target_width / sfx.width
     new_size = (target_width, int(sfx.height * scale))
     sfx = sfx.resize(new_size, Image.Resampling.LANCZOS)
-    
+
     # Rotate if needed
     if rotation != 0:
         sfx = sfx.rotate(rotation, expand=True, resample=Image.BICUBIC)
-    
+
     # Calculate position
     pos_x, pos_y = POSITION_COORDS[position]
     x = int(FRAME_WIDTH * pos_x - sfx.width / 2)
     y = int(FRAME_HEIGHT * pos_y - sfx.height / 2)
-    
+
     # Composite
     result = frame.copy()
     result.paste(sfx, (x, y), sfx)  # Use alpha channel as mask
-    
+
     return result
 ```
 
@@ -763,7 +763,7 @@ def _process_scene_with_sfx(
     group_path: Path,
 ) -> None:
     # ... existing subtitle logic ...
-    
+
     # Handle SFX bubbles from group library
     if hasattr(scene, 'sfx_bubble') and scene.sfx_bubble:
         sfx_path = get_sfx_path(
@@ -771,7 +771,7 @@ def _process_scene_with_sfx(
             text=scene.sfx_bubble.text,
             style=scene.sfx_bubble.style,
         )
-        
+
         if sfx_path:
             overlay_sfx_on_clip(
                 clip_path=clip_path,
@@ -801,18 +801,18 @@ def get_sfx_scale_at_time(
 ) -> float:
     """Get scale factor for pop-in animation."""
     elapsed = t - start_time
-    
+
     if elapsed < 0:
         return 0.0
-    
+
     if elapsed < pop_duration:
         # Elastic pop-in: overshoot then settle
         progress = elapsed / pop_duration
         return 1.0 + 0.2 * (1 - progress) * math.sin(progress * math.pi)
-    
+
     if elapsed < pop_duration + hold_duration:
         return 1.0
-    
+
     # Quick fade out
     fade_progress = (elapsed - pop_duration - hold_duration) / 0.1
     return max(0.0, 1.0 - fade_progress)
@@ -984,4 +984,3 @@ rembg = "^2.0"  # Local background removal fallback
 | 7 | Storage/lookup service |
 | 8 | Subtitle pipeline integration |
 | 9 | Animations + polish |
-

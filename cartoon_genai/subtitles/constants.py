@@ -2,12 +2,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-FONT_DIR = Path(__file__).parent / "fonts"
-DEFAULT_FONT = "DejaVuSansMono.ttf"
-BOLD_FONT = "DejaVuSansMono-Bold.ttf"
+FONT_DIR = Path(__file__).parent.parent / "fonts"
+DEFAULT_FONT = "komika/KOMIKAH_.ttf"
+BOLD_FONT = "komika/KOMIKAHB.ttf"
+EFFECT_FONT = "bangers/Bangers.ttf"
 
 FONT_SIZE = 128
-NAME_FONT_SIZE = 96
+NAME_FONT_SIZE = 68
 EFFECT_FONT_SIZE = 160
 LINE_SPACING = 16
 NAME_LINE_SPACING = 24

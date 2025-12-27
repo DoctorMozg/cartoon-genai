@@ -113,5 +113,4 @@ class Group(BaseModel):
     motifs: Motif | None = None
     narrator: Narrator | None = None
     music_prompt: str | None = None
-    sfx_library: str | None = None
     guest_subtitle_style: SubtitleStyle = Field(default_factory=SubtitleStyle)
