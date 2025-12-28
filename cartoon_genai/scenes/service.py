@@ -22,7 +22,7 @@ from cartoon_genai.scenes.constants import (
 )
 from cartoon_genai.scenes.prompt import expand_prompt
 from cartoon_genai.scenes.title_card import generate_title_card_image
-from cartoon_genai.scenes.validator import generate_with_validation
+from cartoon_genai.scenes.validator import GenerationContext, generate_with_validation
 from cartoon_genai.script.schemas import ScriptScene
 from cartoon_genai.script.schemas.script import DialogueScene
 from cartoon_genai.script.storage import load_script
@@ -164,14 +164,17 @@ async def generate_scene_image(
         )
 
     char_desc = _get_character_description(group, scene, guests)
+    scene_desc = scene.description if scene.description else None
 
-    result = await generate_with_validation(
+    gen_ctx = GenerationContext(
         output_path=output_path,
         expanded_prompt=expanded_prompt,
         generate_fn=generate_fn,
         negative_prompt=SCENE_NEGATIVE_PROMPT,
+        scene_description=scene_desc,
         character_description=char_desc,
     )
+    result = await generate_with_validation(gen_ctx)
     logger.info(
         "Scene %d complete: score=%s, attempt=%d",
         scene.id,
@@ -219,12 +222,13 @@ async def _generate_guest_image(
             style_uuid=style_uuid,
         )
 
-    result = await generate_with_validation(
+    gen_ctx = GenerationContext(
         output_path=output_path,
         expanded_prompt=prompt,
         generate_fn=generate_fn,
         negative_prompt=GUEST_NEGATIVE_PROMPT,
     )
+    result = await generate_with_validation(gen_ctx)
     logger.info(
         "Guest %s complete: score=%s, attempt=%d",
         guest.id,

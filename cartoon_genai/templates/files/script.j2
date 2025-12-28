@@ -104,6 +104,7 @@ Use `scene_type: effect` for sound/visual moments with effect text overlay:
 - id: 5
   scene_type: effect
   location: abandoned_apartment
+  description: "The door handle turns on its own - or someone is on the other side. She freezes, watching the metal rotate with agonizing slowness. Every creak of the hinges feels deafening in the silence."
   visual_prompt: "Close-up, door handle turning slowly, dusk light"
   audio_prompt: "Door creaking open"
   text: "CREEAK"
@@ -126,17 +127,50 @@ Use `scene_type: establishing` when moving to a NEW location:
 - id: 5
   scene_type: establishing
   location: waterfront_warehouse
+  description: "The docks where Johnny died three months ago. She hasn't been back since the night they dumped his body in the harbor. The fog feels thicker here, carrying memories she'd rather forget."
   visual_prompt: "Abandoned warehouse silhouettes at dusk, fog rolling off dark water"
   audio_prompt: "Distant foghorn, water lapping"
   text: "[solemn] The docks. [pause] Silent."
 ```
 
 - Visual shows ONLY the location - NO characters
-- Text is optional narrator voice-over (keep short)
+- Text is narrator voice-over (REQUIRED for establishing scenes)
 
-## Narrator
+## Narrator (CRITICAL FOR CLARITY)
 
 Use `character: narrator` in dialogue scenes for voice-over without on-screen speaker.
+
+**NARRATIVE BALANCE RULES:**
+1. **Maximum 2 consecutive wordless scenes** (effect scenes without text)
+2. **Every 3-4 scenes need context** via narrator or dialogue
+3. **Establishing scenes SHOULD have narrator** (not optional) - ground the viewer
+4. **Silent effect scenes are powerful but rare** - use max 3-4 per episode
+
+**WHY NARRATOR MATTERS:**
+- Viewers scroll fast - they need context to care
+- Pure visual storytelling requires PERFECT images (we can't guarantee this)
+- Brief narrator grounds confusing visuals
+- "Show don't tell" ≠ "never tell" - it means don't OVER-explain
+
+**GOOD narrator usage:**
+```yaml
+# Establishing - ALWAYS add context
+scene_type: establishing
+text: "[solemn] The pharmacy. [pause] Last one standing."
+
+# Effect with meaning
+scene_type: effect
+text: ""  # OK if previous scene had dialogue
+
+# Narrator for atmosphere
+character: narrator
+text: "[haunted] Forty days alone."
+```
+
+**BAD patterns:**
+- 4+ consecutive scenes without any text
+- Establishing scene with empty text
+- Effect scenes that don't follow dialogue
 
 **For non-speaking characters** (zombies, crowds, creatures):
 
@@ -217,7 +251,8 @@ title_card:
 - **id**: Scene number (1-30)
 - **scene_type**: "dialogue", "effect", or "establishing"
 - **location**: ID from available locations
-- **visual_prompt**: Scene description
+- **description**: Literary description (1-2 sentences) - see below
+- **visual_prompt**: Scene description for image generation
 - **shot_type**: Shot framing (controls character reference usage)
 - **motion_type**: Camera motion (push_in, pull_out, pan_left, pan_right, drift, bullet_time)
 - **motion_prompt**: Descriptive motion
@@ -237,11 +272,65 @@ title_card:
 **Effect scene fields:**
 - (no additional fields)
 
+## Scene Description (REQUIRED)
+
+Every scene needs a `description` field - 2-3 sentences like a novel/screenplay.
+
+**CRITICAL: Descriptions must form a complete story when read together.**
+
+If you extract just the `description` fields from all scenes and read them in order, they should read like a short story chapter. No gaps, no confusion, complete narrative flow.
+
+**WHAT TO INCLUDE:**
+- What is happening and WHY
+- Character intent or emotion (internal state)
+- Context that visual prompt alone can't convey
+- Connection to previous and next scenes (cause and effect)
+
+**EXAMPLES:**
+```yaml
+- id: 1
+  description: "Daria wakes from another nightmare about Stan - the same one that's haunted her for forty days. Sweat beads on her forehead as morning light cuts through the boarded windows. The fear hasn't faded."
+  visual_prompt: "Close-up, dark-haired woman's eyes snapping open in darkness"
+
+- id: 5
+  description: "She finds a torn note in the rat trap she set last night. Someone else is in this building - someone who knows where she sleeps. Her sanctuary is compromised, and she has no idea who left the message or why."
+  visual_prompt: "Medium shot, woman holding paper scrap, eyes scanning shadows"
+
+- id: 12
+  description: "A fresh muddy footprint on the pharmacy floor stops her cold. Someone else reached here first - and recently, the mud still wet. She's not alone in this dead city, and whoever it is might still be nearby."
+  visual_prompt: "Medium shot, ransacked pharmacy shelves, fresh muddy footprint on floor"
+```
+
+**WHY THIS MATTERS:**
+- Image validator uses this to check if image matches intent
+- Helps catch mismatches between what you meant and what AI generated
+- Provides context that short visual prompts can't convey
+- Creates a readable story when all descriptions are combined
+
+**TEST YOUR DESCRIPTIONS:**
+Read all descriptions in order. Do they tell a complete story? Example:
+
+> "Daria wakes from another nightmare about Stan..."
+> "She marks another tally on the wall - day forty-one alone..."
+> "The rat trap she set last night is empty again..."
+> "She finds a torn note inside - someone else is here..."
+> "The pharmacy is her last hope for antibiotics..."
+> (etc.)
+
+This should read like prose, not scene notes.
+
+**BAD descriptions (break story flow):**
+- "She looks around." — no context, reader is lost
+- "The scene is tense." — tells nothing about what happens
+- "Things are getting worse." — vague, doesn't advance story
+- "Interior shot of pharmacy." — technical note, not narrative
+
 EXAMPLE - Location change with all three types:
 ```yaml
 - id: 5
   scene_type: establishing
   location: waterfront_warehouse
+  description: "The abandoned docks at the edge of the city. This is where the trail went cold last time - and where it picks up again tonight. The fog obscures everything past fifty feet."
   visual_prompt: "Abandoned warehouse silhouettes at dusk, fog rolling off dark water"
   audio_prompt: "Distant foghorn, water lapping"
   text: "[solemn] The docks."
@@ -249,12 +338,14 @@ EXAMPLE - Location change with all three types:
 - id: 6
   scene_type: effect
   location: waterfront_warehouse
+  description: "A fresh footprint in the puddle. Someone was here recently - within the hour, judging by how little the rain has disturbed it. Jack crouches to examine it closer."
   visual_prompt: "Close-up, wet footprint on concrete"
   audio_prompt: "Footsteps on wet pavement"
 
 - id: 7
   scene_type: dialogue
   location: waterfront_warehouse
+  description: "Jack recognizes the boot pattern - military issue, same as the killer wore. After three months of dead ends, he finally has a lead. But something feels wrong about how easy this was."
   character: jack_malone
   text: "[tense] Found him here."
   visual_prompt: "Medium shot, man in trench coat crouching"
@@ -622,9 +713,30 @@ text: "[mysterious] Something [drawn out] watched."
 - More than 6 spoken words per scene
 - Full sentences — use fragments
 - Hook scene with more than 2 words
+- **Empty phrases that add nothing** — every line must reveal or advance
 
 ❌ `"Don't move."` — NO emotion tag
 ✅ `"[fearful] Don't move."` — has emotion tag
+
+### MEANINGFUL DIALOGUE (CRITICAL)
+
+Every spoken line must do ONE of these:
+1. **Reveal character** — show personality, not just react
+2. **Advance plot** — new information or decision
+3. **Create tension** — threat, mystery, urgency
+4. **Establish relationship** — to person, place, or object
+
+**BAD (empty phrases):**
+- "[tense] Still here." — says nothing new
+- "[cold] I remember." — vague, no specifics
+- "[fearful] Not again." — what happened? unclear
+
+**GOOD (meaningful):**
+- "[tense] They're closer today." — specific threat
+- "[cold] Stan would know." — reveals relationship + loss
+- "[fearful] The door. Moved." — concrete observation
+
+**RULE: If removing the line changes nothing, cut it or rewrite it.**
 
 ## Caption Box Types
 

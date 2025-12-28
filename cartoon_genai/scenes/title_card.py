@@ -12,7 +12,7 @@ from cartoon_genai.scenes.constants import (
     TITLE_CARD_FILENAME,
     TITLE_CARD_NEGATIVE_PROMPT,
 )
-from cartoon_genai.scenes.validator import generate_with_validation
+from cartoon_genai.scenes.validator import GenerationContext, generate_with_validation
 from cartoon_genai.script.schemas import TitleCard
 
 logger = logging.getLogger(__name__)
@@ -45,12 +45,13 @@ async def generate_title_card_image(
             style_uuid=style_uuid,
         )
 
-    result = await generate_with_validation(
+    gen_ctx = GenerationContext(
         output_path=output_path,
         expanded_prompt=prompt,
         generate_fn=generate_fn,
         negative_prompt=TITLE_CARD_NEGATIVE_PROMPT,
     )
+    result = await generate_with_validation(gen_ctx)
 
     logger.info("Title card: score=%s, attempt=%d", result.score.value, result.attempt)
 

@@ -140,12 +140,9 @@ def render_caption_frame(  # noqa: PLR0913
 
     bg_color = _hex_to_rgba(style.background)
     bg_with_opacity = _apply_opacity(bg_color, box_opacity)
-    draw_box(
-        draw,
-        (box_x1, box_y1, box_x2, box_y2),
-        box_type,
-        f"#{bg_with_opacity[0]:02x}{bg_with_opacity[1]:02x}{bg_with_opacity[2]:02x}{bg_with_opacity[3]:02x}",
-    )
+    r, g, b, a = bg_with_opacity
+    fill_hex = f"#{r:02x}{g:02x}{b:02x}{a:02x}"
+    draw_box(draw, (box_x1, box_y1, box_x2, box_y2), box_type, fill_hex, box_opacity)
 
     text_x = box_x1 + padding
     text_y = box_y1 + padding

@@ -65,6 +65,9 @@ class SceneSpec(BaseModel):
         default="",
         description="Dialogue 2-3 words, or effect name like 'CRUNCH'",
     )
+    description: str = Field(
+        description="Literary description: what happens, character intent, context"
+    )
     visual_prompt: str = Field(description="Scene description for image generation")
     motion_type: MotionType = Field(
         default="drift",

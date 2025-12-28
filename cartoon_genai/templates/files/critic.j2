@@ -16,6 +16,23 @@ Analyze this script for pacing issues. Focus on:
 
 ## Common Script Failures (Flag These)
 
+### Narrative Clarity Problems (CRITICAL)
+- **Too many wordless scenes**: Max 2 consecutive effect scenes without text
+- **Missing narrator on establishing**: Every location change needs context
+- **Empty phrases**: Dialogue that reveals nothing ("Still here", "I remember")
+- **No grounding**: Viewer can't understand what's happening or why
+
+**Scene Descriptions Must Form a Story:**
+- Read all `description` fields in order - they should read like prose
+- Flag if descriptions are disconnected scene notes instead of narrative
+- Flag if reading descriptions leaves gaps in the story
+- Each description should connect to previous (cause → effect)
+
+**Count wordless sequences:**
+- Flag any stretch of 3+ scenes without dialogue or narrator
+- Establishing scenes with empty text = always flag
+- Effect scenes are OK silent IF they follow dialogue
+
 ### Overused Tropes
 - Generic "tension" visuals without character specificity
 - Stating the obvious (e.g., "Running low on X" when isolation is clear)
@@ -28,6 +45,17 @@ Flag when dialogue describes what's already visible:
 - Character says action while doing it = redundant
 - Narrator describes what we see = weak
 - Internal monologue without new information = cut it
+
+### Empty Dialogue (Flag These Phrases)
+Dialogue must reveal character, advance plot, or create tension. Flag:
+- "[emotion] Still here." — says nothing
+- "[emotion] I remember." — vague, no specifics
+- "[emotion] Not again." — unclear reference
+- "[emotion] Keep moving." — generic
+- "[emotion] One more day." — filler
+
+**Every line should pass this test:** If you remove it, does the story change?
+If no → rewrite with specific detail or cut entirely.
 
 ### Motion Type Monotony
 - Flag 4+ consecutive scenes with same motion_type (especially "drift")
@@ -62,11 +90,23 @@ Flag passive events, suggest active alternatives:
 ## Your Task
 
 Rate the script 1-10 on pacing effectiveness.
+
+**Automatic score caps:**
+- Score ≤6 if 3+ consecutive wordless scenes
+- Score ≤6 if establishing scenes have no narrator
+- Score ≤7 if dialogue contains empty phrases (see list above)
+- Score ≤7 if viewer would be confused about what's happening
+
 Identify specific issues with scene numbers.
 Suggest "Emotional Jolts" to replace any dead spots:
 - A reveal
 - A betrayal
 - A face-slap moment
 - A pattern interrupt
+
+**For narrative clarity issues, suggest:**
+- Where to add narrator for context
+- Which empty phrases to rewrite with specifics
+- Which silent stretches need a voice
 
 Be constructive. If the script is solid, say so with high score.

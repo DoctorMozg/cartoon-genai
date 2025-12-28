@@ -9,6 +9,7 @@ from pathlib import Path
 from cartoon_genai.agents.scene_validator_agent import (
     MatchScore,
     PreviousAttempt,
+    ValidationContext,
     ValidationResult,
     compare_scores,
     get_safe_prompt,
@@ -50,45 +51,68 @@ def _select_best_candidate(
 
     best = candidates[0]
     for candidate in candidates[1:]:
-        comparison = compare_scores(
-            candidate.result.match_score, best.result.match_score
-        )
-        if comparison >= 0:
+        if compare_scores(candidate.result.match_score, best.result.match_score) >= 0:
             best = candidate
-
     return best
 
 
-async def generate_with_validation(  # noqa: PLR0913
-    output_path: Path,
-    expanded_prompt: str,
-    generate_fn: Callable[[str, str | None], Awaitable[bytes]],
-    negative_prompt: str | None = None,
-    max_retries: int = MAX_VALIDATION_RETRIES,
-    character_description: str | None = None,
+def _finalize_with_best(
+    candidates: list[ValidationCandidate],
+    ctx: GenerationContext,
+    history: ValidationHistoryCollector,
+    current_negative: str | None,
 ) -> GenerationResult:
-    logger.info("Generating with validation: %s", output_path.name)
+    best = _select_best_candidate(candidates)
+    best_idx = candidates.index(best) + 1
+    logger.info(
+        "Selected candidate %d with score %s", best_idx, best.result.match_score.value
+    )
+    shutil.copy(best.path, ctx.output_path)
+    _cleanup_candidates(candidates, ctx.output_path)
+    history.finalize(best.result.match_score, best_idx, accepted=False)
+    return GenerationResult(
+        path=ctx.output_path,
+        score=best.result.match_score,
+        attempt=best_idx,
+        prompt_used=best.prompt_used,
+        negative_prompt_used=current_negative,
+    )
 
-    candidates_dir = output_path.parent
-    filename = output_path.name
-    current_prompt = expanded_prompt
-    current_negative = negative_prompt
+
+@dataclass
+class GenerationContext:
+    output_path: Path
+    expanded_prompt: str
+    generate_fn: Callable[[str, str | None], Awaitable[bytes]]
+    negative_prompt: str | None = None
+    max_retries: int = MAX_VALIDATION_RETRIES
+    scene_description: str | None = None
+    character_description: str | None = None
+
+
+async def generate_with_validation(ctx: GenerationContext) -> GenerationResult:
+    logger.info("Generating with validation: %s", ctx.output_path.name)
+
+    candidates_dir = ctx.output_path.parent
+    filename = ctx.output_path.name
+    current_prompt = ctx.expanded_prompt
+    current_negative = ctx.negative_prompt
     candidates: list[ValidationCandidate] = []
 
     history = ValidationHistoryCollector(
-        target_file=str(output_path),
-        original_prompt=expanded_prompt,
+        target_file=str(ctx.output_path),
+        original_prompt=ctx.expanded_prompt,
     )
 
     previous_attempts: list[PreviousAttempt] = []
 
     moderation_retries = 0
 
-    for attempt_num in range(1, max_retries + 1):
-        logger.info("Generation attempt %d/%d", attempt_num, max_retries)
+    for attempt_num in range(1, ctx.max_retries + 1):
+        logger.info("Generation attempt %d/%d", attempt_num, ctx.max_retries)
 
         try:
-            image_bytes = await generate_fn(current_prompt, current_negative)
+            image_bytes = await ctx.generate_fn(current_prompt, current_negative)
         except ContentModerationError as e:
             moderation_retries += 1
             logger.warning(
@@ -118,7 +142,7 @@ async def generate_with_validation(  # noqa: PLR0913
             )
 
             current_prompt = await get_safe_prompt(
-                original_prompt=expanded_prompt,
+                original_prompt=ctx.expanded_prompt,
                 moderation_error=e.reason,
                 previous_attempts=previous_attempts,
             )
@@ -130,13 +154,15 @@ async def generate_with_validation(  # noqa: PLR0913
         candidate_path.write_bytes(image_bytes)
         logger.debug("Saved candidate: %s", candidate_name)
 
-        result = await validate_scene(
-            candidate_path,
-            current_prompt,
+        val_ctx = ValidationContext(
+            image_path=candidate_path,
+            expanded_prompt=current_prompt,
+            scene_description=ctx.scene_description,
+            character_description=ctx.character_description,
             previous_attempts=previous_attempts if previous_attempts else None,
             current_negative_prompt=current_negative,
-            character_description=character_description,
         )
+        result = await validate_scene(val_ctx)
 
         history.add_attempt(
             attempt=attempt_num,
@@ -170,18 +196,18 @@ async def generate_with_validation(  # noqa: PLR0913
                 attempt_num,
                 result.match_score.value,
             )
-            shutil.copy(candidate_path, output_path)
-            _cleanup_candidates(candidates, output_path)
+            shutil.copy(candidate_path, ctx.output_path)
+            _cleanup_candidates(candidates, ctx.output_path)
             history.finalize(result.match_score, attempt_num, accepted=True)
             return GenerationResult(
-                path=output_path,
+                path=ctx.output_path,
                 score=result.match_score,
                 attempt=attempt_num,
                 prompt_used=current_prompt,
                 negative_prompt_used=current_negative,
             )
 
-        if attempt_num < max_retries:
+        if attempt_num < ctx.max_retries:
             if result.prompt_suggestion:
                 current_prompt = result.prompt_suggestion
                 logger.info("Using suggested prompt: %s...", current_prompt[:80])
@@ -195,27 +221,8 @@ async def generate_with_validation(  # noqa: PLR0913
             result.match_score.value,
         )
 
-    logger.warning("Max retries (%d) exhausted, selecting best candidate", max_retries)
-    best = _select_best_candidate(candidates)
-    best_idx = candidates.index(best) + 1
-
-    logger.info(
-        "Selected candidate %d with score %s",
-        best_idx,
-        best.result.match_score.value,
-    )
-
-    shutil.copy(best.path, output_path)
-    _cleanup_candidates(candidates, output_path)
-    history.finalize(best.result.match_score, best_idx, accepted=False)
-
-    return GenerationResult(
-        path=output_path,
-        score=best.result.match_score,
-        attempt=best_idx,
-        prompt_used=best.prompt_used,
-        negative_prompt_used=current_negative,
-    )
+    logger.warning("Max retries (%d) exhausted, selecting best", ctx.max_retries)
+    return _finalize_with_best(candidates, ctx, history, current_negative)
 
 
 def _cleanup_candidates(candidates: list[ValidationCandidate], keep: Path) -> None:

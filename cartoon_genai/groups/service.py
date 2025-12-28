@@ -33,7 +33,7 @@ from cartoon_genai.groups.storage import (
     save_group,
 )
 from cartoon_genai.scenes.constants import SCENE_HEIGHT, SCENE_WIDTH
-from cartoon_genai.scenes.validator import generate_with_validation
+from cartoon_genai.scenes.validator import GenerationContext, generate_with_validation
 
 logger = logging.getLogger(__name__)
 
@@ -114,12 +114,13 @@ async def _generate_entity_image(
             style_uuid=style_uuid,
         )
 
-    result = await generate_with_validation(
+    gen_ctx = GenerationContext(
         output_path=output_path,
         expanded_prompt=full_prompt,
         generate_fn=generate_fn,
         negative_prompt=negative_prompt,
     )
+    result = await generate_with_validation(gen_ctx)
 
     logger.info(
         "Entity %s complete: score=%s, attempt=%d",
@@ -153,11 +154,12 @@ async def _generate_style_image(
             style_uuid=style_uuid,
         )
 
-    result = await generate_with_validation(
+    gen_ctx = GenerationContext(
         output_path=output_path,
         expanded_prompt=prompt,
         generate_fn=generate_fn,
     )
+    result = await generate_with_validation(gen_ctx)
 
     logger.info(
         "Style %s complete: score=%s, attempt=%d",

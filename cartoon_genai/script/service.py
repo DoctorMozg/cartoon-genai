@@ -42,6 +42,7 @@ def _create_scene_from_spec(
         return EffectScene(
             id=s.id,
             location=s.location,
+            description=s.description,
             visual_prompt=s.visual_prompt,
             shot_type=s.shot_type,
             motion_type=s.motion_type,
@@ -55,6 +56,7 @@ def _create_scene_from_spec(
         return EstablishingScene(
             id=s.id,
             location=s.location,
+            description=s.description,
             visual_prompt=s.visual_prompt,
             shot_type=s.shot_type,
             motion_type=s.motion_type,
@@ -66,6 +68,7 @@ def _create_scene_from_spec(
     return DialogueScene(
         id=s.id,
         location=s.location,
+        description=s.description,
         visual_prompt=s.visual_prompt,
         shot_type=s.shot_type,
         motion_type=s.motion_type,

@@ -50,6 +50,7 @@ BoxType = Literal[
 class BaseScene(BaseModel):
     id: int
     location: str
+    description: str = ""
     visual_prompt: str
     shot_type: ShotType = "medium_shot"
     motion_type: MotionType = "drift"

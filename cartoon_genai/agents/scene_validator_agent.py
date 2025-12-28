@@ -147,18 +147,22 @@ async def get_safe_prompt(
     return original_prompt
 
 
-async def validate_scene(  # noqa: PLR0913
-    image_path: Path,
-    expanded_prompt: str,
-    previous_attempts: list[PreviousAttempt] | None = None,
-    moderation_error: str | None = None,
-    current_negative_prompt: str | None = None,
-    character_description: str | None = None,
-) -> ValidationResult:
-    logger.info("Validating scene image: %s", image_path.name)
+@dataclass
+class ValidationContext:
+    image_path: Path
+    expanded_prompt: str
+    scene_description: str | None = None
+    character_description: str | None = None
+    previous_attempts: list[PreviousAttempt] | None = None
+    moderation_error: str | None = None
+    current_negative_prompt: str | None = None
+
+
+async def validate_scene(ctx: ValidationContext) -> ValidationResult:
+    logger.info("Validating scene image: %s", ctx.image_path.name)
 
     attempts_data = None
-    if previous_attempts:
+    if ctx.previous_attempts:
         attempts_data = [
             {
                 "num": a.num,
@@ -166,19 +170,20 @@ async def validate_scene(  # noqa: PLR0913
                 "score": a.score,
                 "issues": a.issues,
             }
-            for a in previous_attempts
+            for a in ctx.previous_attempts
         ]
 
     prompt = render_template(
         "scene_validator.j2",
-        visual_prompt=expanded_prompt,
+        visual_prompt=ctx.expanded_prompt,
+        scene_description=ctx.scene_description,
         previous_attempts=attempts_data,
-        moderation_error=moderation_error,
-        current_negative_prompt=current_negative_prompt,
-        character_description=character_description,
+        moderation_error=ctx.moderation_error,
+        current_negative_prompt=ctx.current_negative_prompt,
+        character_description=ctx.character_description,
     )
 
-    image_bytes, media_type = _compress_for_validation(image_path)
+    image_bytes, media_type = _compress_for_validation(ctx.image_path)
     image_content = BinaryContent(data=image_bytes, media_type=media_type)
 
     agent = _create_validator_agent()
