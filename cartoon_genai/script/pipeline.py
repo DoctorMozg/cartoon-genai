@@ -18,7 +18,7 @@ from cartoon_genai.script.schemas.script_spec import ScriptSpec
 logger = logging.getLogger(__name__)
 
 MAX_ITERATIONS = 3
-MIN_CRITIC_SCORE = 7
+MIN_CRITIC_SCORE = 8
 
 
 async def run_script_pipeline(

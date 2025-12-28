@@ -10,6 +10,7 @@ from cartoon_genai.audio.constants import (
     AMBIENT_DURATION_BUFFER,
     AMBIENT_FILENAME_PATTERN,
     AUDIO_DIR,
+    DEFAULT_ESTABLISHING_DURATION_S,
     DEFAULT_SCENE_END_SILENCE_MS,
     DIALOGUE_SUFFIX,
     FADE_IN_MS,
@@ -126,23 +127,33 @@ def generate_scene_audio(
     client = _get_client_for_character(group, character_id, project)
     base_name = SCENE_FILE_PATTERN.format(scene.id)
 
-    voice_id = _get_voice_id(group, character_id, guests)
-    dialogue_bytes, timing = client.generate_speech_with_timing(
-        text=scene.text, voice_id=voice_id
-    )
-    dialogue = _bytes_to_audio(dialogue_bytes)
-    dialogue = normalize_to_target(dialogue, project.mix.dialogue_target_db)
+    has_dialogue = bool(scene.text and scene.text.strip())
 
-    dialogue_path = audio_dir / f"{base_name}{DIALOGUE_SUFFIX}.wav"
-    dialogue.export(str(dialogue_path), format="wav")
-    save_timing(timing, dialogue_path)
-    logger.debug("Saved dialogue: %s", dialogue_path)
+    if has_dialogue:
+        voice_id = _get_voice_id(group, character_id, guests)
+        dialogue_bytes, timing = client.generate_speech_with_timing(
+            text=scene.text, voice_id=voice_id
+        )
+        dialogue = _bytes_to_audio(dialogue_bytes)
+        dialogue = normalize_to_target(dialogue, project.mix.dialogue_target_db)
+    else:
+        dialogue = None
+        timing = None
 
-    dialogue_duration_ms = len(dialogue)
     silence_ms = project.mix.scene_end_silence_ms or DEFAULT_SCENE_END_SILENCE_MS
-    sfx_target_ms = dialogue_duration_ms + SFX_BUFFER_MS + SFX_BLEED_MS
-    sfx_duration = sfx_target_ms / 1000.0
 
+    if has_dialogue and dialogue is not None and timing is not None:
+        dialogue_path = audio_dir / f"{base_name}{DIALOGUE_SUFFIX}.wav"
+        dialogue.export(str(dialogue_path), format="wav")
+        save_timing(timing, dialogue_path)
+        logger.debug("Saved dialogue: %s", dialogue_path)
+
+        dialogue_duration_ms = len(dialogue)
+        sfx_target_ms = dialogue_duration_ms + SFX_BUFFER_MS + SFX_BLEED_MS
+    else:
+        sfx_target_ms = int(DEFAULT_ESTABLISHING_DURATION_S * 1000)
+
+    sfx_duration = sfx_target_ms / 1000.0
     sfx = _generate_sfx(scene.audio_prompt, sfx_duration, client)
     sfx = normalize_to_target(sfx, project.mix.sfx_target_db)
 
@@ -150,22 +161,24 @@ def generate_scene_audio(
     sfx.export(str(sfx_path), format="wav")
     logger.debug("Saved SFX: %s", sfx_path)
 
-    mixer = AudioMixer(
-        dialogue_volume_db=project.mix.dialogue_volume_db,
-        sfx_volume_db=project.mix.sfx_volume_db,
-        dialogue_target_db=project.mix.dialogue_target_db,
-        sfx_target_db=project.mix.sfx_target_db,
-        mix_target_db=project.mix.mix_target_db,
-        max_peak_db=project.mix.max_peak_db,
-    )
-
     sfx_for_mix = sfx[:sfx_target_ms]
     sfx_for_mix = sfx_for_mix.fade_in(FADE_IN_MS).fade_out(SFX_FADE_OUT_MS)
 
-    silence = AudioSegment.silent(duration=silence_ms + SFX_BLEED_MS)
-    dialogue_with_tail = dialogue + silence
-
-    mixed = mixer.mix_scene(dialogue=dialogue_with_tail, sfx=sfx_for_mix)
+    if has_dialogue and dialogue is not None:
+        mixer = AudioMixer(
+            dialogue_volume_db=project.mix.dialogue_volume_db,
+            sfx_volume_db=project.mix.sfx_volume_db,
+            dialogue_target_db=project.mix.dialogue_target_db,
+            sfx_target_db=project.mix.sfx_target_db,
+            mix_target_db=project.mix.mix_target_db,
+            max_peak_db=project.mix.max_peak_db,
+        )
+        silence = AudioSegment.silent(duration=silence_ms + SFX_BLEED_MS)
+        dialogue_with_tail = dialogue + silence
+        mixed = mixer.mix_scene(dialogue=dialogue_with_tail, sfx=sfx_for_mix)
+    else:
+        silence = AudioSegment.silent(duration=silence_ms)
+        mixed = sfx_for_mix + silence
 
     mixed_path = audio_dir / f"{base_name}.wav"
     mixed.export(str(mixed_path), format="wav")

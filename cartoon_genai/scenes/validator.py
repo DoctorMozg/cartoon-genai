@@ -20,7 +20,7 @@ from cartoon_genai.scenes.validation_history import ValidationHistoryCollector
 
 logger = logging.getLogger(__name__)
 
-MAX_VALIDATION_RETRIES = 3
+MAX_VALIDATION_RETRIES = 4
 MAX_MODERATION_RETRIES = 2
 CANDIDATE_PATTERN = "candidate_{:02d}_{}"
 
@@ -59,12 +59,13 @@ def _select_best_candidate(
     return best
 
 
-async def generate_with_validation(
+async def generate_with_validation(  # noqa: PLR0913
     output_path: Path,
     expanded_prompt: str,
     generate_fn: Callable[[str, str | None], Awaitable[bytes]],
     negative_prompt: str | None = None,
     max_retries: int = MAX_VALIDATION_RETRIES,
+    character_description: str | None = None,
 ) -> GenerationResult:
     logger.info("Generating with validation: %s", output_path.name)
 
@@ -134,6 +135,7 @@ async def generate_with_validation(
             current_prompt,
             previous_attempts=previous_attempts if previous_attempts else None,
             current_negative_prompt=current_negative,
+            character_description=character_description,
         )
 
         history.add_attempt(

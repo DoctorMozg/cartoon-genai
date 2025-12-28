@@ -6,6 +6,16 @@ Your task is to verify if a generated image matches the expected visual prompt A
 
 {{ visual_prompt }}
 
+{% if character_description %}
+## Character Context
+
+This scene features a character. Any visible body parts (hands, face, etc.) should match:
+
+{{ character_description }}
+
+**If prompt shows a hand/arm, check if it matches the character's gender/age/appearance.**
+{% endif %}
+
 ## ⚠️ FIRST: Understand the Intent
 
 Before applying rules, ASK YOURSELF:
@@ -113,10 +123,18 @@ These prompts have already been tried and failed. You MUST try something DIFFERE
 | "elderly", "old man/woman" | Aged appearance | Score ≤5 |
 
 **Even for silhouettes:** Body shape, hair style, clothing silhouette should match gender.
+
+**Body parts must match character (score ≤5 if wrong):**
+- If scene shows hand/arm and character is a woman → hand should be feminine (slender, smaller)
+- If scene shows hand/arm and character is a man → hand should be masculine (larger, rougher)
+- Masculine hand on female character = FAIL
+- Feminine hand on male character = FAIL
+
 **Common failures:**
 - Prompt says "woman" but silhouette has male body proportions = FAIL
 - Prompt says "girl" but shows adult woman = FAIL
 - Gender ambiguity when prompt is specific = lower score
+- Hand in frame looks masculine but character is female = FAIL
   - "Wide shot" = full environment visible, character small in frame
   - "Medium shot" = character from waist up, environment visible
   - "Close-up" = character's face/head fills most of frame
@@ -289,6 +307,31 @@ AI defaults to polished fashion/editorial style. Detect by checking:
 
 **Ask yourself:** "Would this work as a panel in a graphic novel?" If NO = score ≤7.
 
+### 1l. State/Condition Contradiction (CRITICAL - score ≤5 if wrong)
+
+**Descriptive words about state MUST match what's shown:**
+
+| Prompt Says | Image Must Show | If Wrong |
+|-------------|-----------------|----------|
+| "ransacked", "looted", "pillaged" | Empty/nearly empty shelves, items scattered/taken | Score ≤5 |
+| "empty", "bare" | Nothing on shelves/surfaces, vacant | Score ≤5 |
+| "abandoned" | Dusty, unused, no signs of recent activity | Score ≤5 |
+| "overgrown" | Vegetation growing over/through structures | Score ≤5 |
+| "destroyed", "wrecked" | Visible damage, broken, collapsed | Score ≤5 |
+| "crowded", "packed" | Many items/people present | Score ≤5 |
+| "pristine", "untouched" | Clean, no damage, well-maintained | Score ≤5 |
+| "flooded" | Water visible covering surfaces | Score ≤5 |
+| "burning", "on fire" | Active flames or smoke visible | Score ≤5 |
+
+**Common failures:**
+- "ransacked pharmacy shelves" but shelves are FULL of medicine = FAIL (score ≤5)
+- "empty street" but street has cars and people = FAIL
+- "abandoned building" but lights are on and it looks occupied = FAIL
+- "looted store" but all products still neatly on shelves = FAIL
+- "overgrown courtyard" but grass is trimmed and tidy = FAIL
+
+**This is a SEMANTIC check:** The word's meaning must match the visual state.
+
 ### 2. AI Artifact Detection (CRITICAL - auto-fail if present)
 
 **FIRST: Check if this is a HORROR/CREATURE scene**
@@ -304,17 +347,23 @@ If prompt contains: zombie, undead, creature, monster, shambler, infected, corps
   - ACCEPT: Pale blue/grey eyes = natural, NOT glowing
   - ACCEPT: Eyes "catching light" from sun/lamp = natural reflection
   - Only reject if eyes appear to be LIGHT SOURCES themselves
-- **Extra/missing body parts**: Wrong finger count, extra limbs, missing ears
+- **Extra/missing body parts**: Extra limbs, missing ears
 - **Severely distorted face**: Melted features, split/duplicated eyes or mouth
 - **Text/symbols on body**: Letters, numbers, or glyphs on skin, face, or clothing
+- **WRONG FINGER COUNT (CRITICAL - CHECK EVERY HAND)**:
+  - COUNT each finger on EVERY visible hand - must be exactly 5
+  - 6 fingers = instant reject (score ≤2)
+  - 4 fingers = instant reject (score ≤2)
+  - Fingers splitting into two = instant reject
+  - Finger growing from wrong position = instant reject
+  - **If hand is pointing toward camera, CAREFULLY count fingers**
+  - **Foreshortening does NOT excuse extra fingers**
 
 **SEVERITY: 3-4 (reject unless content is perfect)**
 - **Teeth issues**: Too many teeth, blurry/merged teeth, teeth where they shouldn't be
-- **Hand problems (CHECK CAREFULLY - common AI failure)**:
-  - Wrong finger count (more or less than 5 per hand)
+- **Other hand problems (after counting fingers)**:
   - Fingers of uneven/impossible lengths
   - Thumbs on wrong side or at wrong angle
-  - Fingers merging or splitting
   - Palms with strange creases or textures
   - Wrists at impossible angles
   - **TWO RIGHT HANDS or TWO LEFT HANDS**: If multiple hands visible, check if one is left and one is right. Two of the same hand = REJECT (score ≤4)
@@ -370,12 +419,13 @@ If prompt contains: zombie, undead, creature, monster, shambler, infected, corps
     - Only reject geometric glitches or text-like shapes
 
 **CRITICAL**: Glowing/illuminated eyes = score 1, no exceptions. Even if everything else is perfect.
+**CRITICAL**: Wrong finger count (not 5 per hand) = score 2, no exceptions. COUNT the fingers.
 
 If ANY artifacts are detected, score according to severity above.
 
 ## Scoring (1-10 scale)
 
-- **1-2**: Critical AI artifacts (glowing eyes, distorted face, extra limbs) OR completely wrong subject
+- **1-2**: Critical AI artifacts (glowing eyes, wrong finger count, distorted face, extra limbs) OR completely wrong subject
 - **3-4**: Visible AI artifacts (hands, teeth, skin issues) OR major content mismatch OR **wrong aesthetic/mood**
 - **5**: Wrong camera angle/shot type OR physics/action errors (hovering objects, no contact)
 - **6**: Some issues but mostly acceptable, needs improvement

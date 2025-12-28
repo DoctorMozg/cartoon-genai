@@ -88,6 +88,29 @@ def _get_character_image_path(
     return None
 
 
+def _get_character_description(
+    group: Group,
+    scene: ScriptScene,
+    guests: list[GuestCharacter] | None = None,
+) -> str | None:
+    if not isinstance(scene, DialogueScene):
+        return None
+
+    if scene.character == "narrator":
+        return None
+
+    for char in group.characters:
+        if char.id == scene.character:
+            return f"{char.name}: {char.description}"
+
+    if guests:
+        for guest in guests:
+            if guest.id == scene.character:
+                return f"{guest.name}: {guest.description}"
+
+    return None
+
+
 async def generate_scene_image(
     scene: ScriptScene,
     group: Group,
@@ -134,11 +157,14 @@ async def generate_scene_image(
             style_uuid=style_uuid,
         )
 
+    char_desc = _get_character_description(group, scene, guests)
+
     result = await generate_with_validation(
         output_path=output_path,
         expanded_prompt=expanded_prompt,
         generate_fn=generate_fn,
         negative_prompt=SCENE_NEGATIVE_PROMPT,
+        character_description=char_desc,
     )
     logger.info(
         "Scene %d complete: score=%s, attempt=%d",
