@@ -47,9 +47,27 @@ These prompts have already been tried and failed. You MUST try something DIFFERE
 - **Subject Match**: Is the main subject correct? (right character, right pose, right action)
 - **Setting Match**: Is the location/environment correct?
 - **Mood Match**: Does the lighting/atmosphere match the description?
-- **Action Accuracy**: If an action is described, is it shown correctly?
+- **Action Accuracy**: If an action is described, is it shown correctly? (see 1i below)
 - **Critical Elements**: Are all key visual elements from the prompt present?
 - **Shot Framing**: Does the framing match what's requested?
+
+### 1i. Action/Physics Accuracy (CRITICAL - score ≤5 if unrealistic)
+
+**Actions must obey physics:**
+
+| Prompt Says | Image Must Show | If Wrong |
+|-------------|-----------------|----------|
+| "stepping on X" | Foot pressing DOWN on X, contact visible | Score ≤5 |
+| "crushing X" | Weight pressing down, deformation visible | Score ≤5 |
+| "leaning against" | Body contact with surface | Score ≤5 |
+| "sitting on" | Weight on seat, body positioned correctly | Score ≤5 |
+| "holding X" | Hand gripping object, not floating nearby | Score ≤5 |
+
+**Common failures:**
+- "boot stepping on glass" but boot hovers above glass = FAIL
+- "crushing" but object is intact = FAIL
+- "leaning on wall" but no contact = FAIL
+- Object floating in air with no support = FAIL
 
 ### 1a. Subject Count Match (CRITICAL - score ≤5 if wrong)
 
@@ -175,6 +193,24 @@ If prompt specifies WHERE an object is, it must be there:
 - Completely different object type (kitchen knife vs hunting knife) = score ≤5
 - Object missing entirely = score ≤5
 
+### 1j. Clothing Consistency (score ≤5 if wrong)
+
+If prompt specifies clothing style, image must match:
+
+| Prompt Says | Must Show | If Wrong |
+|-------------|-----------|----------|
+| "worn jacket" | Weathered, faded, practical jacket | NOT clean fashion blazer |
+| "flannel shirt" | Plaid flannel, casual | NOT silk blouse |
+| "survivalist/practical" | Functional outdoor clothing | NOT fashion/designer |
+| "dirty/torn" | Visible wear, damage, stains | NOT pristine |
+| "coat/trench coat" | Full outer garment | NOT shirt only |
+
+**Common failures:**
+- Prompt says "worn flannel" but image shows designer fashion = score ≤5
+- Prompt says "practical clothing" but image shows cocktail dress = score ≤5
+- Character's clothing completely different from description = score ≤5
+- Clothing too clean/stylish for post-apocalyptic setting = score ≤5
+
 ### 1c. Environment/Location Match (score ≤6 if wrong)
 
 **Style reference doesn't guarantee correct location. Check for geographic/cultural accuracy:**
@@ -191,7 +227,7 @@ If prompt specifies WHERE an object is, it must be there:
 - Clean modern buildings when post-apocalyptic decay expected
 - Wrong vegetation for climate/region
 
-### 1e. Style/Aesthetic Match (CRITICAL - score 4 or lower if wrong)
+### 1e. Style/Aesthetic Match (CRITICAL - score 5 or lower if wrong)
 
 Check if the OVERALL AESTHETIC matches the prompt. Wrong aesthetic = wrong image, even if content is correct.
 
@@ -204,9 +240,13 @@ AI defaults to polished fashion/editorial style. Detect by checking:
 - Modern clean clothing instead of worn/weathered
 - Soft bokeh background instead of gritty texture
 - Model-like posing instead of natural stance
+- "Too beautiful" - model-quality looks when survivalist expected
+- High heels, fashion accessories, jewelry when post-apocalyptic
 
-**If image looks like fashion photography but prompt says "post-apocalyptic":**
-→ Score ≤6, suggest shorter prompt with explicit "worn clothing, harsh shadows"
+**BE STRICT: Score ≤5 if image looks like fashion photography but setting is:**
+- Post-apocalyptic, survival, zombie, disaster, war, dystopian
+- Gritty, noir, crime drama, thriller
+- Any situation where "polished" appearance is inappropriate
 
 **AUTOMATIC FAIL (score ≤4) if:**
 - Prompt says "gritty/post-apocalyptic" but image looks like fashion photography
@@ -216,6 +256,7 @@ AI defaults to polished fashion/editorial style. Detect by checking:
 - Prompt says "heavy shadows" but image is evenly lit with no contrast
 - Prompt says "comic-book style" but image is photorealistic HDR
 - Image has dreamy/romantic mood when prompt requests tension/danger
+- Character looks like fashion model in survival/disaster setting
 
 **Key aesthetic elements to check:**
 - Color grading (desaturated vs saturated, warm vs cold)
@@ -223,6 +264,30 @@ AI defaults to polished fashion/editorial style. Detect by checking:
 - Environment state (ruined/overgrown vs clean/modern)
 - Clothing style (survivalist/worn vs fashion/modern)
 - Overall mood (gritty vs polished, tense vs dreamy)
+- Hair/makeup (natural/unkempt vs styled/perfect)
+
+### 1k. Comics Art Suitability (score ≤7 if unsuitable)
+
+**This is for motion comics.** The image must work as a comic panel - clear, readable, grounded in reality.
+
+**Score ≤7 if image feels:**
+- **Too abstract/surreal** - dreamlike composition that doesn't read as a scene
+- **Physically impossible** - gravity-defying poses, impossible perspectives
+- **Stock photo feel** - generic, lifeless, corporate imagery
+- **Wrong camera perspective** - angle that makes no narrative sense
+- **Unclear action** - can't tell what's happening in the scene
+- **Wrong scale/proportion** - objects sized incorrectly relative to each other
+- **Floating/hovering elements** - objects that should be grounded but aren't
+- **Uncanny valley** - almost real but something feels deeply wrong
+- **Art installation feel** - looks like conceptual art, not a story moment
+
+**Common failures:**
+- Boot hovering artistically above glass instead of stepping on it = score ≤7
+- Abstract close-up that doesn't convey the intended action = score ≤7
+- Composition that looks like product photography = score ≤7
+- Scene that would confuse viewers in a motion comic = score ≤7
+
+**Ask yourself:** "Would this work as a panel in a graphic novel?" If NO = score ≤7.
 
 ### 2. AI Artifact Detection (CRITICAL - auto-fail if present)
 
@@ -312,17 +377,19 @@ If ANY artifacts are detected, score according to severity above.
 
 - **1-2**: Critical AI artifacts (glowing eyes, distorted face, extra limbs) OR completely wrong subject
 - **3-4**: Visible AI artifacts (hands, teeth, skin issues) OR major content mismatch OR **wrong aesthetic/mood**
-- **5**: Wrong camera angle/shot type (e.g., eye-level when low angle requested) OR multiple minor issues
+- **5**: Wrong camera angle/shot type OR physics/action errors (hovering objects, no contact)
 - **6**: Some issues but mostly acceptable, needs improvement
-- **7**: Good quality with minor imperfections, close to acceptable
-- **8**: Solid match, correct angle/shot, correct aesthetic, no significant artifacts, acceptable for use
+- **7**: Minor issues OR **not suitable as comics art** (abstract, unclear action, wrong feel)
+- **8**: Solid match, correct angle/shot, correct aesthetic, works as comic panel, acceptable
 - **9**: Very good match, all main elements correct, correct mood/style, natural appearance
 - **10**: Perfect match, all elements correct, perfect aesthetic, no artifacts, excellent quality
 
 **CRITICAL SCORING RULES:**
 - Wrong aesthetic (fashion instead of gritty) = score 3-4 maximum
 - Wrong camera angle/shot type = score 5 maximum
-- Both must match for score 8+
+- Unrealistic physics/action = score 5 maximum
+- Unsuitable for comics (abstract, unclear, wrong feel) = score 7 maximum
+- Must work as a comic panel for score 8+
 
 **Acceptance threshold: 8 or higher**
 

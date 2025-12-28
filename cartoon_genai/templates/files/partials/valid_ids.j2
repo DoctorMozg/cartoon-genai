@@ -1,4 +1,6 @@
 ## Valid IDs
 
-Characters: {{ character_ids | join(", ") }}
+Characters: narrator, {{ character_ids | join(", ") }}
 Locations: {{ location_ids | join(", ") }}
+
+Note: "narrator" is always valid — it's a predefined voice-over character, not a story character.

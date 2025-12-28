@@ -23,7 +23,7 @@ from cartoon_genai.subtitles.constants import (
 
 HEX_RGB_LEN = 6
 HEX_RGBA_LEN = 8
-SUPERSAMPLE_SCALE = 2
+SUPERSAMPLE_SCALE = 4
 
 
 def _hex_to_rgba(hex_color: str) -> tuple[int, int, int, int]:

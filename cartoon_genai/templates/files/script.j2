@@ -371,30 +371,38 @@ RULES:
 
 Follow the Image Generation Guidelines above. Additional rules for script writing:
 
-### 1. CHARACTER DESCRIPTIONS (Keep Minimal)
+### 1. CHARACTER DESCRIPTIONS (CRITICAL FOR CONSISTENCY)
 
-The CHARACTER REFERENCE IMAGE maintains visual consistency. Your prompt should be SHORT.
+**ALWAYS INCLUDE in EVERY visual_prompt with a character:**
+1. **Gender**: "woman", "man", "girl", "boy" - NEVER omit
+2. **Hair color**: "blonde", "dark-haired", "grey-haired"
+3. **Key clothing** (from character description): "worn jacket", "flannel shirt"
 
-**Write simple descriptions:**
-- Gender + 1-2 key features only: "blonde woman", "bearded man in jacket"
-- Add scene-specific details: expression, action, pose
-- Do NOT repeat full character descriptions from group
+**Close-up/medium shots (has character ref):**
+- Still need gender + hair for reinforcement
+- Expression and action
+
+**Wide/dramatic angles (NO character ref):**
+- MUST include gender + hair + clothing
+- AI won't know character otherwise
 
 **GOOD prompts:**
 ```yaml
-# Close-up/medium (has character ref) - minimal description:
-visual_prompt: "Medium shot, man by window, concerned expression"
-visual_prompt: "Close-up, woman gripping knife, candlelight on face"
+# Close-up/medium - include gender + hair:
+visual_prompt: "Medium shot, dark-haired woman by window, concerned"
+visual_prompt: "Close-up, blonde man gripping knife, candlelight"
 
-# Wide/dramatic angles (NO character ref) - MUST include physical traits:
-visual_prompt: "Low angle, blonde woman in worn jacket mid-stride on highway"
-visual_prompt: "Wide shot, dark-haired bearded man walking through ruins"
-visual_prompt: "Silhouette, tall figure with grey hair against sunset"
+# Wide/dramatic angles - include gender + hair + clothing:
+visual_prompt: "Low angle, blonde woman in worn flannel, mid-stride on highway"
+visual_prompt: "Wide shot, dark-haired bearded man in coat walking ruins"
+visual_prompt: "Silhouette, tall grey-haired woman against sunset"
 ```
 
-**BAD prompts (too detailed):**
+**BAD prompts (missing identity):**
 ```yaml
-visual_prompt: "Young woman in early twenties, hollow tired eyes, dirty blonde hair in messy ponytail, sharp cheekbones, worn flannel shirt over thermal, hunting knife on belt, guarded wary expression..."
+visual_prompt: "Medium shot, figure by window"  # NO gender!
+visual_prompt: "Wide shot, person walking through ruins"  # NO hair/gender!
+visual_prompt: "Door swinging open, light streaming in"  # WHO is there?
 ```
 
 **ONE CHARACTER MAXIMUM per visual prompt:**
@@ -651,6 +659,42 @@ EXAMPLES:
 - Inner doubt: `box_type: thought`
 - Terror: `box_type: fear`
 - Sound effect only: `box_type: effect` with `scene_type: effect`
+
+## Avoid These Script Mistakes
+
+### Overused Tropes (Any Genre)
+- ❌ Generic "tension" visuals without character specificity
+- ❌ Stating the obvious ("Running low on X" when isolation is clear)
+- ❌ False alarms that deflate tension predictably
+- ❌ Passive events with no character agency
+- ❌ Vague narration ("The X calls", "Time is running out")
+
+### Show Don't Tell
+- ❌ Dialogue describing visible action ("Keep moving" while moving)
+- ❌ Narrator explaining what we see
+- ❌ Internal monologue restating the obvious
+- ✅ Actions that reveal character without dialogue
+
+### Motion Type Variety
+- ❌ 4+ consecutive scenes with same motion_type
+- ✅ Vary: drift → push_in → drift → pull_out
+- Use push_in for tension, pull_out for reveals
+
+### Flashback Rules
+- ❌ Flashback without trigger — feels random
+- ❌ Flashback to unknown character — confusing
+- ✅ Character sees/hears something that prompts memory
+- ✅ Introduce character BEFORE flashback to them
+
+### Active vs Passive
+- ❌ "Door swings open" → ✅ "She forces the door"
+- ❌ "He appears" → ✅ "He steps from shadow"
+- ❌ Things happen TO character → ✅ Character MAKES things happen
+
+### Specific Stakes
+- ❌ Vague threat ("Danger approaches") → ✅ Concrete detail ("Footsteps behind")
+- ❌ Generic need ("Must find X") → ✅ Specific urgency ("Last dose is gone")
+- ❌ Abstract motivation → ✅ Tangible goal with deadline
 
 ## Conflict Layers
 
