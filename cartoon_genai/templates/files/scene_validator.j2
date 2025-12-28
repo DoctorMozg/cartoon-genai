@@ -7,13 +7,20 @@ Your task is to verify if a generated image matches the expected visual prompt A
 {{ visual_prompt }}
 
 {% if character_description %}
-## Character Context
+## ⚠️ CHARACTER CONTEXT - CHECK THIS FIRST
 
-This scene features a character. Any visible body parts (hands, face, etc.) should match:
+**This scene features a specific character. The person in the image MUST match:**
 
 {{ character_description }}
 
-**If prompt shows a hand/arm, check if it matches the character's gender/age/appearance.**
+**CRITICAL CHECKS:**
+1. **ETHNICITY**: If description says "Central Asian", "Kyrgyz", "East Asian", etc. - face MUST show that ethnicity (score ≤5 if wrong)
+2. **GENDER**: Must match woman/man (score ≤5 if wrong)
+3. **AGE**: Must be approximate young/old/etc. (score ≤6 if wrong)
+4. **HAIR**: Color and style must match (score ≤7 if wrong)
+5. **CLOTHING**: Style must match survivalist vs fashion (score ≤7 if wrong)
+
+**If the face in the image does not match the character's ethnicity = score ≤5**
 {% endif %}
 
 ## ⚠️ FIRST: Understand the Intent
@@ -60,75 +67,147 @@ These prompts have already been tried and failed. You MUST try something DIFFERE
 - **Action Accuracy**: If an action is described, is it shown correctly? (see 1i below)
 - **Critical Elements**: Are all key visual elements from the prompt present?
 - **Shot Framing**: Does the framing match what's requested?
+- **Main Object Match**: If prompt mentions a specific object, it MUST be in the image (see 1m below)
 
-### 1i. Action/Physics Accuracy (CRITICAL - score ≤5 if unrealistic)
+### 1m. Main Object Match (score ≤6 if wrong)
+
+**If prompt specifies a key object, it MUST be visible and recognizable:**
+
+| Prompt Says | Image Must Show | If Wrong |
+|-------------|-----------------|----------|
+| "gathering backpack" | Backpack visible, being gathered | Score ≤6 |
+| "flashlight beam" | Visible light beam from flashlight | Score ≤7 |
+| "holding knife" | Knife in hand | Score ≤6 |
+| "with gun" | Gun visible | Score ≤6 |
+| "at window" | Window in frame | Score ≤7 |
+| "candle" | Candle visible (lit or unlit as specified) | Score ≤7 |
+
+**COMPLETE OBJECT SUBSTITUTION:**
+- Prompt says "backpack" but image shows wind chime = score ≤6
+- Prompt says "knife" but image shows flower = score ≤6
+- Prompt says "flashlight" but no light source visible = score ≤7
+
+### 1i. Action/Physics Accuracy (score ≤7 if unrealistic)
 
 **Actions must obey physics:**
 
 | Prompt Says | Image Must Show | If Wrong |
 |-------------|-----------------|----------|
-| "stepping on X" | Foot pressing DOWN on X, contact visible | Score ≤5 |
-| "crushing X" | Weight pressing down, deformation visible | Score ≤5 |
-| "leaning against" | Body contact with surface | Score ≤5 |
-| "sitting on" | Weight on seat, body positioned correctly | Score ≤5 |
-| "holding X" | Hand gripping object, not floating nearby | Score ≤5 |
+| "stepping on X" | Foot pressing DOWN on X, contact visible | Score ≤7 |
+| "crushing X" | Weight pressing down, deformation visible | Score ≤7 |
+| "leaning against" | Body contact with surface | Score ≤7 |
+| "sitting on" | Weight on seat, body positioned correctly | Score ≤7 |
+| "holding X" | Hand gripping object, not floating nearby | Score ≤7 |
 
 **Common failures:**
-- "boot stepping on glass" but boot hovers above glass = FAIL
-- "crushing" but object is intact = FAIL
-- "leaning on wall" but no contact = FAIL
-- Object floating in air with no support = FAIL
+- "boot stepping on glass" but boot hovers above glass = score ≤7
+- "crushing" but object is intact = score ≤7
+- "leaning on wall" but no contact = score ≤7
+- Object floating in air with no support = score ≤7
 
-### 1a. Subject Count Match (CRITICAL - score ≤5 if wrong)
+### 1a. Subject Count Match (score ≤6 if wrong)
 
 **Plural vs singular matters:**
 
 | Prompt Says | Image Must Show | If Wrong |
 |-------------|-----------------|----------|
-| "figures", "people", "silhouettes" (plural) | Multiple subjects (2+) | Score ≤5 |
-| "a figure", "a person", "a silhouette" (singular) | Single subject | Score ≤6 |
-| "dozens", "many", "crowd" | Many subjects visible | Score ≤4 |
+| "figures", "people", "silhouettes" (plural) | Multiple subjects (2+) | Score ≤6 |
+| "a figure", "a person", "a silhouette" (singular) | Single subject | Score ≤7 |
+| "dozens", "many", "crowd" | Many subjects visible | Score ≤6 |
 
 **Common failures:**
-- "pale figures between trees" → shows single person = FAIL
-- "crowd of survivors" → shows 2-3 people = FAIL
-- "a lone figure" → shows group = FAIL
+- "pale figures between trees" → shows single person = score ≤6
+- "crowd of survivors" → shows 2-3 people = score ≤6
+- "a lone figure" → shows group = score ≤7
 
-### 1b. Anatomical Proportions (CRITICAL - score ≤5 if wrong)
+### 1b. Anatomical Proportions (score ≤6 if wrong)
 
 **Body parts must have correct relative sizes:**
 
 | Issue | What to Look For | If Wrong |
 |-------|------------------|----------|
-| Giant hands | Hand larger than face, or nearly same size | Score ≤5 |
-| Tiny head | Head much smaller than it should be relative to body | Score ≤5 |
-| Long/short arms | Arms reaching wrong length compared to body | Score ≤5 |
-| Warped fingers | Fingers different lengths, wrong number, bent wrong way | Score ≤5 |
-| Oversized eyes | Eyes taking up too much of face | Score ≤6 |
+| Giant hands | Hand larger than face, or nearly same size | Score ≤6 |
+| Tiny head | Head much smaller than it should be relative to body | Score ≤6 |
+| Long/short arms | Arms reaching wrong length compared to body | Score ≤7 |
+| Warped fingers | Fingers different lengths, wrong number, bent wrong way | Score ≤6 |
+| Oversized eyes | Eyes taking up too much of face | Score ≤7 |
 
 **"Reaching toward camera" shots are HIGH RISK for proportion errors:**
 - Hand in foreground often becomes GIANT (bigger than head)
 - This is a common AI artifact - reject if obviously wrong
 - Real perspective: hand closer = slightly larger, NOT 3x head size
 
-### 1f. Character Gender/Identity (CRITICAL - score ≤4 if wrong)
+### 1f. Character Gender/Identity (score ≤5 if wrong)
 
 **If prompt specifies gender, the image MUST match:**
 
 | Prompt Says | Image Must Show | If Wrong |
 |-------------|-----------------|----------|
-| "woman", "girl", "she", "her" | Female figure (body shape, features) | Score ≤4 |
-| "man", "guy", "he", "his" | Male figure (body shape, features) | Score ≤4 |
-| "child", "kid", "boy", "girl" | Young person, not adult | Score ≤4 |
-| "elderly", "old man/woman" | Aged appearance | Score ≤5 |
+| "woman", "girl", "she", "her" | Female figure (body shape, features) | Score ≤5 |
+| "man", "guy", "he", "his" | Male figure (body shape, features) | Score ≤5 |
+| "child", "kid", "boy", "girl" | Young person, not adult | Score ≤5 |
+| "elderly", "old man/woman" | Aged appearance | Score ≤6 |
 
 **Even for silhouettes:** Body shape, hair style, clothing silhouette should match gender.
 
-**Body parts must match character (score ≤5 if wrong):**
+**Body parts must match character (score ≤6 if wrong):**
 - If scene shows hand/arm and character is a woman → hand should be feminine (slender, smaller)
 - If scene shows hand/arm and character is a man → hand should be masculine (larger, rougher)
-- Masculine hand on female character = FAIL
-- Feminine hand on male character = FAIL
+- Masculine hand on female character = score ≤6
+- Feminine hand on male character = score ≤6
+
+### 1g. Hair Color Match (score ≤7 if wrong)
+
+**If prompt specifies hair color, image MUST match:**
+
+| Prompt Says | Image Must Show | If Wrong |
+|-------------|-----------------|----------|
+| "dark-haired", "black hair" | Dark/black hair | Score ≤7 |
+| "blonde", "light hair" | Blonde/light hair | Score ≤7 |
+| "red hair", "redhead" | Red/auburn hair | Score ≤7 |
+| "brown hair" | Brown hair | Score ≤7 |
+| "gray hair", "white hair" | Gray/white hair | Score ≤7 |
+
+**Common failures:**
+- Prompt says "dark-haired woman" but image shows blonde = score ≤7
+- Prompt says "black hair" but image shows light brown = score ≤7
+
+### 1n. Ethnicity/Nationality Match (score ≤5 if wrong)
+
+**If character context specifies ethnicity, the image MUST show that ethnicity:**
+
+| Context Says | Image Must Show | If Wrong |
+|--------------|-----------------|----------|
+| "Central Asian", "Kyrgyz", "Kazakh" | Central Asian facial features | Score ≤5 |
+| "East Asian", "Chinese", "Japanese", "Korean" | East Asian facial features | Score ≤5 |
+| "South Asian", "Indian" | South Asian facial features | Score ≤5 |
+| "African", "Black" | African/Black facial features | Score ≤5 |
+| "Middle Eastern", "Arab" | Middle Eastern facial features | Score ≤5 |
+| "Hispanic", "Latino" | Hispanic/Latino features | Score ≤5 |
+| "European", "Caucasian", "Russian" | European facial features | Score ≤5 |
+
+**CRITICAL: Check the CHARACTER CONTEXT section above for ethnicity information.**
+
+**Common failures:**
+- Character is "Kyrgyz" (Central Asian) but image shows European = score ≤5
+- Character is "Japanese" but image shows Caucasian = score ≤5
+- **Wrong ethnicity = wrong character**
+
+### 1h. Clothing Style Match (score ≤7 if wrong)
+
+**If prompt or character context specifies clothing style:**
+
+| Context Says | Image Must Show | If Wrong |
+|--------------|-----------------|----------|
+| "worn jacket", "practical" | Weathered, functional clothing | Score ≤7 |
+| "elegant dress", "formal" | Elegant/formal attire | Score ≤7 |
+| "survivalist", "post-apocalyptic" | Practical, worn, dirty clothing | Score ≤7 |
+| "cargo pants", "boots" | Those specific items | Score ≤8 |
+
+**Common failures:**
+- Character described as survivalist but image shows elegant period dress = score ≤7
+- Prompt says "worn jacket" but image shows pristine fashion blazer = score ≤7
+- Context says post-apocalyptic but clothing looks brand new = score ≤8
 
 **Common failures:**
 - Prompt says "woman" but silhouette has male body proportions = FAIL
@@ -140,7 +219,7 @@ These prompts have already been tried and failed. You MUST try something DIFFERE
   - "Close-up" = character's face/head fills most of frame
   - If prompt says "wide" but image shows only character's face = FAIL
 
-### 1g. Camera Angle/Shot Match (CRITICAL - score 5 or lower if wrong)
+### 1o. Camera Angle/Shot Match (score ≤6 if wrong)
 
 **WHY CAMERA ANGLES FAIL:**
 - Close-up and medium shots use **portrait photography** as reference
@@ -162,21 +241,21 @@ These prompts have already been tried and failed. You MUST try something DIFFERE
 - Score based on close-up quality, not angle
 - Don't keep retrying angle - it won't work
 
-**Shot type mismatch = major issue.** If prompt requests specific angle, it MUST be visible:
+**Shot type mismatch = issue.** If prompt requests specific angle, it MUST be visible:
 
 | Prompt Says | Image Must Show | If Wrong, Score ≤ |
 |-------------|-----------------|-------------------|
-| "Low angle" | Camera looking UP at subject, subject towers | 5 |
-| "High angle" | Camera looking DOWN at subject | 5 |
-| "Dutch angle" | Tilted/canted frame, horizon not level | 5 |
-| "Bird's eye" | Directly overhead, looking straight down | 4 |
-| "Worm's eye" | Ground level looking straight up | 4 |
-| "Wide shot" | Full environment, subject small in frame | 5 |
-| "Close-up" | Face fills most of frame | 5 |
-| "Over shoulder" | Back of head/shoulder visible in foreground | 5 |
-| "Through doorway/window" | Frame edges visible, looking through opening | 5 |
-| "Silhouette" | Subject dark against bright background | 5 |
-| "Full body" | Head to toe visible, not cropped | 5 |
+| "Low angle" | Camera looking UP at subject, subject towers | 6 |
+| "High angle" | Camera looking DOWN at subject | 6 |
+| "Dutch angle" | Tilted/canted frame, horizon not level | 6 |
+| "Bird's eye" | Directly overhead, looking straight down | 6 |
+| "Worm's eye" | Ground level looking straight up | 6 |
+| "Wide shot" | Full environment, subject small in frame | 6 |
+| "Close-up" | Face fills most of frame | 7 |
+| "Over shoulder" | Back of head/shoulder visible in foreground | 7 |
+| "Through doorway/window" | Frame edges visible, looking through opening | 7 |
+| "Silhouette" | Subject dark against bright background | 6 |
+| "Full body" | Head to toe visible, not cropped | 7 |
 
 **Silhouette validation (100% failure rate without "backlit"):**
 - If prompt says "silhouette" but subject is fully lit with visible details = FAIL
@@ -188,13 +267,13 @@ These prompts have already been tried and failed. You MUST try something DIFFERE
 - After 2 failed attempts, accept medium shot as best available
 
 **Common failures to catch:**
-- "Low angle" but camera is at eye level = score ≤5
-- "Wide shot" but shows only character's face = score ≤5
-- "Through doorway" but no door frame visible = score ≤5
-- "Dutch angle" but horizon is perfectly level = score ≤5
-- "Bird's eye" but shows normal perspective = score ≤4
+- "Low angle" but camera is at eye level = score ≤6
+- "Wide shot" but shows only character's face = score ≤6
+- "Through doorway" but no door frame visible = score ≤7
+- "Dutch angle" but horizon is perfectly level = score ≤6
+- "Bird's eye" but shows normal perspective = score ≤6
 
-### 1h. Props/Accessories Match (score ≤5 if wrong)
+### 1p. Props/Accessories Match (score ≤7 if wrong)
 
 If prompt specifies WHERE an object is, it must be there:
 
@@ -206,12 +285,12 @@ If prompt specifies WHERE an object is, it must be there:
 | "holding X" | Object in hand | NOT on belt/holster |
 
 **Common failures:**
-- "knife on belt" but character is holding knife = score ≤5
-- "holstered weapon" but character is aiming = score ≤5
-- Completely different object type (kitchen knife vs hunting knife) = score ≤5
-- Object missing entirely = score ≤5
+- "knife on belt" but character is holding knife = score ≤7
+- "holstered weapon" but character is aiming = score ≤7
+- Completely different object type (kitchen knife vs hunting knife) = score ≤7
+- Object missing entirely = score ≤7
 
-### 1j. Clothing Consistency (score ≤5 if wrong)
+### 1j. Clothing Consistency (score ≤7 if wrong)
 
 If prompt specifies clothing style, image must match:
 
@@ -224,57 +303,67 @@ If prompt specifies clothing style, image must match:
 | "coat/trench coat" | Full outer garment | NOT shirt only |
 
 **Common failures:**
-- Prompt says "worn flannel" but image shows designer fashion = score ≤5
-- Prompt says "practical clothing" but image shows cocktail dress = score ≤5
-- Character's clothing completely different from description = score ≤5
-- Clothing too clean/stylish for post-apocalyptic setting = score ≤5
+- Prompt says "worn flannel" but image shows designer fashion = score ≤7
+- Prompt says "practical clothing" but image shows cocktail dress = score ≤7
+- Character's clothing completely different from description = score ≤7
+- Clothing too clean/stylish for post-apocalyptic setting = score ≤8
 
-### 1c. Environment/Location Match (score ≤6 if wrong)
+### 1c. Environment/Location Match (score ≤7 if wrong)
 
 **Style reference doesn't guarantee correct location. Check for geographic/cultural accuracy:**
 
 | If Prompt Says | Image Must Show | If Wrong |
 |----------------|-----------------|----------|
-| Russian/Eastern European setting | Soviet-era architecture, Cyrillic elements, birch trees | Score ≤6 |
-| American setting | US-style buildings, English signs, typical US vehicles | Score ≤6 |
-| Urban decay | Graffiti, broken windows, overgrown vegetation | Score ≤6 |
-| Specific climate (snow, desert) | Matching landscape and atmosphere | Score ≤6 |
+| Russian/Eastern European setting | Soviet-era architecture, Cyrillic elements, birch trees | Score ≤7 |
+| American setting | US-style buildings, English signs, typical US vehicles | Score ≤7 |
+| Urban decay | Graffiti, broken windows, overgrown vegetation | Score ≤7 |
+| Specific climate (snow, desert) | Matching landscape and atmosphere | Score ≤7 |
 
 **Common failures:**
 - Generic Western city when Eastern European specified
 - Clean modern buildings when post-apocalyptic decay expected
 - Wrong vegetation for climate/region
 
-### 1e. Style/Aesthetic Match (CRITICAL - score 5 or lower if wrong)
+### 1e. Style/Aesthetic Match (score ≤7 if wrong)
 
 Check if the OVERALL AESTHETIC matches the prompt. Wrong aesthetic = wrong image, even if content is correct.
 
-**FASHION PHOTOGRAPHY OVERRIDE (most common failure):**
+**FASHION PHOTOGRAPHY OVERRIDE (use carefully):**
 
-AI defaults to polished fashion/editorial style. Detect by checking:
-- Clean, styled hair instead of disheveled/unkempt
-- Professional rim lighting instead of harsh shadows
-- Saturated warm tones instead of desaturated/muted
-- Modern clean clothing instead of worn/weathered
-- Soft bokeh background instead of gritty texture
-- Model-like posing instead of natural stance
-- "Too beautiful" - model-quality looks when survivalist expected
-- High heels, fashion accessories, jewelry when post-apocalyptic
+ONLY flag as fashion photography if MULTIPLE of these are present:
+- Elegant/formal clothing (evening dress, suit, designer fashion)
+- Perfect salon-styled hair (not just neat, but obviously styled for a shoot)
+- Professional studio lighting setup (multiple rim lights, fill lights)
+- Fashion poses (hands on hips, model stance, looking at camera seductively)
+- High fashion accessories (jewelry, heels, designer bags)
+- Completely pristine skin and makeup (no texture, pores, or imperfections)
 
-**BE STRICT: Score ≤5 if image looks like fashion photography but setting is:**
-- Post-apocalyptic, survival, zombie, disaster, war, dystopian
-- Gritty, noir, crime drama, thriller
-- Any situation where "polished" appearance is inappropriate
+**NOT fashion photography (DO NOT flag):**
+- Candle/single light source with harsh shadows = GOOD for graphic novel
+- Face with marks, dirt, texture = GOOD for gritty atmosphere
+- Desaturated/cold color grading = GOOD even if subject looks good
+- Intense expression (shock, fear, anger) = NOT fashion posing
+- Practical/casual clothing = NOT fashion even if clean
+- Any single "polished" element by itself = NOT enough to fail
 
-**AUTOMATIC FAIL (score ≤4) if:**
-- Prompt says "gritty/post-apocalyptic" but image looks like fashion photography
-- Prompt says "desaturated earth tones" but image is bright and saturated
-- Prompt says "worn/weathered clothing" but character wears clean modern clothes
-- Prompt says "abandoned/ruined" but environment looks clean and modern
-- Prompt says "heavy shadows" but image is evenly lit with no contrast
-- Prompt says "comic-book style" but image is photorealistic HDR
-- Image has dreamy/romantic mood when prompt requests tension/danger
-- Character looks like fashion model in survival/disaster setting
+**ONLY score ≤7 for fashion override if:**
+- Character wears elegant/formal clothing in survival setting
+- Multiple rim lights and fill lights visible (studio setup)
+- Character is posing like a fashion model (not natural)
+- Image could literally be in a fashion magazine
+
+**DO NOT penalize for:**
+- Good lighting quality (AI makes nice images, that's okay)
+- Attractive faces (unless specifically wrong character type)
+- Some warm tones mixed with cold (natural for candlelight)
+- Professional-looking composition (that's desirable for comics)
+
+**TRUE aesthetic failures (score ≤7):**
+- Prompt says "desaturated" but image is BRIGHT and HIGHLY saturated (not just some warmth)
+- Prompt says "abandoned/ruined" but environment looks CLEAN and MODERN
+- Prompt says "heavy shadows" but image is FLAT with no contrast at all
+- Character wears ELEGANT FORMAL clothing in survival setting
+- Complete mood mismatch (dreamy romantic when horror/tension needed)
 
 **Key aesthetic elements to check:**
 - Color grading (desaturated vs saturated, warm vs cold)
@@ -307,28 +396,28 @@ AI defaults to polished fashion/editorial style. Detect by checking:
 
 **Ask yourself:** "Would this work as a panel in a graphic novel?" If NO = score ≤7.
 
-### 1l. State/Condition Contradiction (CRITICAL - score ≤5 if wrong)
+### 1l. State/Condition Contradiction (score ≤7 if wrong)
 
 **Descriptive words about state MUST match what's shown:**
 
 | Prompt Says | Image Must Show | If Wrong |
 |-------------|-----------------|----------|
-| "ransacked", "looted", "pillaged" | Empty/nearly empty shelves, items scattered/taken | Score ≤5 |
-| "empty", "bare" | Nothing on shelves/surfaces, vacant | Score ≤5 |
-| "abandoned" | Dusty, unused, no signs of recent activity | Score ≤5 |
-| "overgrown" | Vegetation growing over/through structures | Score ≤5 |
-| "destroyed", "wrecked" | Visible damage, broken, collapsed | Score ≤5 |
-| "crowded", "packed" | Many items/people present | Score ≤5 |
-| "pristine", "untouched" | Clean, no damage, well-maintained | Score ≤5 |
-| "flooded" | Water visible covering surfaces | Score ≤5 |
-| "burning", "on fire" | Active flames or smoke visible | Score ≤5 |
+| "ransacked", "looted", "pillaged" | Empty/nearly empty shelves, items scattered/taken | Score ≤7 |
+| "empty", "bare" | Nothing on shelves/surfaces, vacant | Score ≤7 |
+| "abandoned" | Dusty, unused, no signs of recent activity | Score ≤7 |
+| "overgrown" | Vegetation growing over/through structures | Score ≤7 |
+| "destroyed", "wrecked" | Visible damage, broken, collapsed | Score ≤7 |
+| "crowded", "packed" | Many items/people present | Score ≤7 |
+| "pristine", "untouched" | Clean, no damage, well-maintained | Score ≤7 |
+| "flooded" | Water visible covering surfaces | Score ≤7 |
+| "burning", "on fire" | Active flames or smoke visible | Score ≤7 |
 
 **Common failures:**
-- "ransacked pharmacy shelves" but shelves are FULL of medicine = FAIL (score ≤5)
-- "empty street" but street has cars and people = FAIL
-- "abandoned building" but lights are on and it looks occupied = FAIL
-- "looted store" but all products still neatly on shelves = FAIL
-- "overgrown courtyard" but grass is trimmed and tidy = FAIL
+- "ransacked pharmacy shelves" but shelves are FULL of medicine = score ≤7
+- "empty street" but street has cars and people = score ≤7
+- "abandoned building" but lights are on and it looks occupied = score ≤7
+- "looted store" but all products still neatly on shelves = score ≤7
+- "overgrown courtyard" but grass is trimmed and tidy = score ≤7
 
 **This is a SEMANTIC check:** The word's meaning must match the visual state.
 
@@ -360,6 +449,17 @@ If prompt contains: zombie, undead, creature, monster, shambler, infected, corps
   - **Foreshortening does NOT excuse extra fingers**
 
 **SEVERITY: 3-4 (reject unless content is perfect)**
+- **Body part clipping/intersection (score ≤4)**:
+  - Hand passing THROUGH knee, leg, or other body part = REJECT
+  - Arm clipping through torso = REJECT
+  - Fingers merged with body = REJECT
+  - Body parts occupying same space = impossible physics = REJECT
+- **Deformed objects (score ≤4)**:
+  - Weapons with wrong shape (gun with bent barrel, missing trigger, wrong proportions)
+  - Tools that don't look like real objects
+  - Objects with melted/distorted features
+  - Knife with blade bending wrong way
+  - Gun that doesn't look like a real gun = REJECT
 - **Teeth issues**: Too many teeth, blurry/merged teeth, teeth where they shouldn't be
 - **Other hand problems (after counting fingers)**:
   - Fingers of uneven/impossible lengths
@@ -425,23 +525,25 @@ If ANY artifacts are detected, score according to severity above.
 
 ## Scoring (1-10 scale)
 
-- **1-2**: Critical AI artifacts (glowing eyes, wrong finger count, distorted face, extra limbs) OR completely wrong subject
-- **3-4**: Visible AI artifacts (hands, teeth, skin issues) OR major content mismatch OR **wrong aesthetic/mood**
-- **5**: Wrong camera angle/shot type OR physics/action errors (hovering objects, no contact)
-- **6**: Some issues but mostly acceptable, needs improvement
-- **7**: Minor issues OR **not suitable as comics art** (abstract, unclear action, wrong feel)
-- **8**: Solid match, correct angle/shot, correct aesthetic, works as comic panel, acceptable
-- **9**: Very good match, all main elements correct, correct mood/style, natural appearance
-- **10**: Perfect match, all elements correct, perfect aesthetic, no artifacts, excellent quality
+- **1-2**: Critical AI artifacts ONLY (glowing eyes, wrong finger count, severely distorted face, extra limbs)
+- **3-4**: Severe AI artifacts (body clipping, deformed objects, melted features)
+- **5**: Wrong character identity (wrong ethnicity, wrong gender, completely wrong person)
+- **6**: Wrong main object OR wrong camera angle/shot type
+- **7**: Minor content mismatch (hair color slightly off, clothing style different, props missing)
+- **8**: Good match with minor issues (small aesthetic differences, minor composition issues)
+- **9**: Very good match, all main elements correct, correct mood/style, works as comic panel
+- **10**: Perfect match, all elements correct, perfect aesthetic, no artifacts
 
-**CRITICAL SCORING RULES:**
-- Wrong aesthetic (fashion instead of gritty) = score 3-4 maximum
-- Wrong camera angle/shot type = score 5 maximum
-- Unrealistic physics/action = score 5 maximum
-- Unsuitable for comics (abstract, unclear, wrong feel) = score 7 maximum
-- Must work as a comic panel for score 8+
+**SCORING GUIDE:**
+- Wrong finger count, glowing eyes, extra limbs = 1-2
+- Body parts clipping through each other, deformed weapons = 3-4
+- European face when Central Asian expected, wrong gender = 5
+- Backpack replaced by wind chime, close-up instead of wide shot = 6
+- Blonde hair instead of black, jacket instead of hoodie = 7
+- Slightly different pose, minor lighting difference = 8
+- Everything matches, ready for production = 9-10
 
-**Acceptance threshold: 8 or higher**
+**Acceptance threshold: 9 or higher**
 
 ## Output Requirements
 

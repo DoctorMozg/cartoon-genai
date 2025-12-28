@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import io
 import logging
-import os
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -10,9 +9,8 @@ from pathlib import Path
 from PIL import Image
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent, BinaryContent
-from pydantic_ai.models.anthropic import AnthropicModel
 
-from cartoon_genai.settings import settings
+from cartoon_genai.commons.anthropic import get_anthropic_model
 from cartoon_genai.templates import render_template
 
 logger = logging.getLogger(__name__)
@@ -47,7 +45,7 @@ SCORE_ORDER = [
     MatchScore.SCORE_10,
 ]
 
-MIN_ACCEPTABLE_SCORE = MatchScore.SCORE_8
+MIN_ACCEPTABLE_SCORE = MatchScore.SCORE_9
 
 
 class ValidationResult(BaseModel):
@@ -66,15 +64,9 @@ class ValidationResult(BaseModel):
     )
 
 
-def _get_validation_model() -> AnthropicModel:
-    os.environ["ANTHROPIC_API_KEY"] = settings.anthropic_api_key
-    return AnthropicModel(settings.anthropic_validation_model)
-
-
 def _create_validator_agent() -> Agent[None, ValidationResult]:
-    model = _get_validation_model()
     return Agent(
-        model=model,
+        model=get_anthropic_model(),
         output_type=ValidationResult,
         retries=2,
     )

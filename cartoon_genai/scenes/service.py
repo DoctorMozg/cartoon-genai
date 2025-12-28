@@ -101,12 +101,18 @@ def _get_character_description(
 
     for char in group.characters:
         if char.id == scene.character:
-            return f"{char.name}: {char.description}"
+            parts = [f"{char.name}: {char.description}"]
+            if char.visual_prompt:
+                parts.append(f"Visual: {char.visual_prompt}")
+            return "\n".join(parts)
 
     if guests:
         for guest in guests:
             if guest.id == scene.character:
-                return f"{guest.name}: {guest.description}"
+                parts = [f"{guest.name}: {guest.description}"]
+                if guest.visual_prompt:
+                    parts.append(f"Visual: {guest.visual_prompt}")
+                return "\n".join(parts)
 
     return None
 
