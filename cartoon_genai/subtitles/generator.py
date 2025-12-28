@@ -11,6 +11,7 @@ from cartoon_genai.subtitles.constants import (
     FADE_IN_DURATION,
     FADE_OUT_DURATION,
     HOLD_AFTER_SPEECH,
+    MAX_VISIBLE_WORDS,
     WORD_FADE_DURATION,
 )
 from cartoon_genai.subtitles.renderer import render_caption_frame, render_effect_frame
@@ -37,9 +38,28 @@ def _is_bracket_tag(word: str) -> bool:
     return bool(BRACKET_TAG_PATTERN.match(word))
 
 
-def _get_word_opacities(word_timings: list[tuple[str, float]], t: float) -> list[float]:
+def _get_current_window(
+    word_timings: list[tuple[str, float]], t: float
+) -> tuple[int, int]:
+    if not word_timings:
+        return 0, 0
+
+    current_word_idx = 0
+    for i, (_, start_time) in enumerate(word_timings):
+        if t >= start_time:
+            current_word_idx = i
+
+    window_start = (current_word_idx // MAX_VISIBLE_WORDS) * MAX_VISIBLE_WORDS
+    window_end = min(window_start + MAX_VISIBLE_WORDS, len(word_timings))
+    return window_start, window_end
+
+
+def _get_word_opacities_windowed(
+    word_timings: list[tuple[str, float]], t: float, window_start: int, window_end: int
+) -> list[float]:
     opacities = []
-    for _, start_time in word_timings:
+    for i in range(window_start, window_end):
+        _, start_time = word_timings[i]
         if t < start_time:
             opacities.append(0.0)
         elif t < start_time + WORD_FADE_DURATION:
@@ -60,7 +80,6 @@ def generate_subtitle_frames(  # noqa: PLR0913
     clip_duration: float | None = None,
 ) -> list[Path]:
     filtered = [(w.word, w.start) for w in timing.words if not _is_bracket_tag(w.word)]
-    words = [w for w, _ in filtered]
 
     speech_end = timing.words[-1].end if timing.words else 0.0
     total_duration = clip_duration if clip_duration else timing.duration
@@ -73,10 +92,14 @@ def generate_subtitle_frames(  # noqa: PLR0913
         t = frame_idx / fps
         box_opacity = _get_box_opacity(t, speech_end, total_duration)
 
-        word_opacities = _get_word_opacities(filtered, t)
+        window_start, window_end = _get_current_window(filtered, t)
+        window_words = [w for w, _ in filtered[window_start:window_end]]
+        word_opacities = _get_word_opacities_windowed(
+            filtered, t, window_start, window_end
+        )
 
         frame = render_caption_frame(
-            words=words,
+            words=window_words,
             word_opacities=word_opacities,
             box_type=box_type,
             style=style,

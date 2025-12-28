@@ -25,6 +25,7 @@ STABILITY_THRESHOLD_HIGH = 0.75
 
 DEFAULT_STABILITY = STABILITY_CREATIVE
 DEFAULT_STYLE = 0.8
+DEFAULT_SPEED = 1.2  # 20% faster, max recommended for quality
 
 
 def _normalize_stability(value: float) -> float:
@@ -49,9 +50,11 @@ class ElevenLabsClient:
         self,
         stability: float = DEFAULT_STABILITY,
         style: float = DEFAULT_STYLE,
+        speed: float = DEFAULT_SPEED,
     ) -> None:
         self._client = ElevenLabs(api_key=settings.elevenlabs_api_key)
         self._model = settings.elevenlabs_model
+        self._speed = speed
         normalized_stability = _normalize_stability(stability)
         self._voice_settings = ElevenLabsVoiceSettings(
             stability=normalized_stability,
@@ -144,6 +147,7 @@ class ElevenLabsClient:
         payload = {
             "text": text,
             "model_id": self._model,
+            "speed": self._speed,
             "voice_settings": {
                 "stability": self._voice_settings.stability,
                 "similarity_boost": self._voice_settings.similarity_boost,
@@ -197,5 +201,6 @@ class ElevenLabsClient:
 def get_elevenlabs_client(
     stability: float = DEFAULT_STABILITY,
     style: float = DEFAULT_STYLE,
+    speed: float = DEFAULT_SPEED,
 ) -> ElevenLabsClient:
-    return ElevenLabsClient(stability=stability, style=style)
+    return ElevenLabsClient(stability=stability, style=style, speed=speed)
