@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from functools import lru_cache
+
 from PIL import Image, ImageDraw, ImageFont
 
 from cartoon_genai.groups.schemas.group import SubtitleStyle
@@ -9,7 +11,11 @@ from cartoon_genai.subtitles.constants import (
     BOX_MARGIN_BOTTOM_PERCENT,
     BOX_MARGIN_H_PERCENT,
     BOX_PADDING,
+    BOX_TOP_PADDING_FACTOR,
+    DEFAULT_BACKGROUND,
     DEFAULT_FONT,
+    DEFAULT_NAME_COLOR,
+    DEFAULT_TEXT_COLOR,
     EFFECT_FONT,
     EFFECT_FONT_SIZE,
     FONT_DIR,
@@ -23,7 +29,7 @@ from cartoon_genai.subtitles.constants import (
 
 HEX_RGB_LEN = 6
 HEX_RGBA_LEN = 8
-SUPERSAMPLE_SCALE = 4
+SUPERSAMPLE_SCALE = 1
 
 
 def _hex_to_rgba(hex_color: str) -> tuple[int, int, int, int]:
@@ -46,6 +52,7 @@ def _hex_to_rgba(hex_color: str) -> tuple[int, int, int, int]:
     return (255, 255, 255, 255)
 
 
+@lru_cache(maxsize=32)
 def _load_font(name: str, size: int) -> ImageFont.FreeTypeFont:
     font_path = FONT_DIR / name
     if font_path.exists():
@@ -109,6 +116,56 @@ def _wrap_words_with_indices(
     return lines
 
 
+def get_box_layout(
+    words: list[str],
+    character_name: str | None = None,
+) -> tuple[int, int]:
+    """Calculate the dimensions (width, height) of the subtitle box for the given content."""
+    s = SUPERSAMPLE_SCALE
+    margin_h = int(FRAME_WIDTH * s * BOX_MARGIN_H_PERCENT)
+    padding = BOX_PADDING * s
+    max_width_allowed = FRAME_WIDTH * s - (2 * margin_h) - (2 * padding)
+    text_font = _load_font(DEFAULT_FONT, FONT_SIZE * s)
+
+    line_indices = _wrap_words_with_indices(words, text_font, max_width_allowed)
+
+    max_line_width = 0
+    for indices in line_indices:
+        current_line_width = 0
+        for idx in indices:
+            word = words[idx]
+            bbox = text_font.getbbox(word + " ")
+            current_line_width += bbox[2] - bbox[0]
+        
+        if indices:
+            last_word = words[indices[-1]]
+            bbox_with_space = text_font.getbbox(last_word + " ")
+            bbox_word_only = text_font.getbbox(last_word)
+            space_diff = (bbox_with_space[2] - bbox_with_space[0]) - (
+                bbox_word_only[2] - bbox_word_only[0]
+            )
+            current_line_width -= space_diff
+        max_line_width = max(max_line_width, current_line_width)
+
+    name_width = 0
+    name_height_val = 0
+    if character_name:
+        name_font = _load_font(BOLD_FONT, NAME_FONT_SIZE * s)
+        bbox = name_font.getbbox(character_name.upper())
+        name_width = bbox[2] - bbox[0]
+        name_height_val = (NAME_FONT_SIZE + NAME_LINE_SPACING) * s
+
+    content_width = max(max_line_width, name_width)
+    box_width = content_width + (padding * 2)
+
+    # Use smaller top padding visually
+    top_padding = int(padding * BOX_TOP_PADDING_FACTOR)
+    text_height = len(line_indices) * (FONT_SIZE + LINE_SPACING) * s
+    total_box_height = name_height_val + text_height + top_padding + padding
+
+    return box_width, int(total_box_height)
+
+
 def render_caption_frame(  # noqa: PLR0913
     words: list[str],
     word_opacities: list[float],
@@ -116,6 +173,8 @@ def render_caption_frame(  # noqa: PLR0913
     style: SubtitleStyle,
     character_name: str | None = None,
     box_opacity: float = 1.0,
+    override_width: int | None = None,
+    override_height: int | None = None,
 ) -> Image.Image:
     s = SUPERSAMPLE_SCALE
     frame = Image.new("RGBA", (FRAME_WIDTH * s, FRAME_HEIGHT * s), (0, 0, 0, 0))
@@ -125,64 +184,133 @@ def render_caption_frame(  # noqa: PLR0913
     margin_bottom = int(FRAME_HEIGHT * s * BOX_MARGIN_BOTTOM_PERCENT)
     padding = BOX_PADDING * s
 
-    box_x1 = margin_h
-    box_x2 = FRAME_WIDTH * s - margin_h
-    max_width = box_x2 - box_x1 - (padding * 2)
-
+    max_width_allowed = FRAME_WIDTH * s - (2 * margin_h) - (2 * padding)
     text_font = _load_font(DEFAULT_FONT, FONT_SIZE * s)
-    full_text = " ".join(words)
-    box_height = _calculate_box_height_scaled(
-        full_text, text_font, max_width, bool(character_name), s
-    )
 
-    box_y2 = FRAME_HEIGHT * s - margin_bottom
-    box_y1 = box_y2 - box_height
+    # 1. Wrap words
+    line_indices = _wrap_words_with_indices(words, text_font, max_width_allowed)
 
-    bg_color = _hex_to_rgba(style.background)
+    # 2. Calculate actual content width based on drawing metric
+    max_line_width = 0
+    line_widths = []
+
+    for indices in line_indices:
+        # Sum of word widths as calculated during drawing (including spaces)
+        current_line_width = 0
+        for idx in indices:
+            word = words[idx]
+            bbox = text_font.getbbox(word + " ")
+            current_line_width += bbox[2] - bbox[0]
+        # Remove trailing space contribution from the last word for centering?
+        # Actually existing drawing logic adds trailing space for all words.
+        # But visually, the last space is invisible.
+        # However, to keep drawing logic simple, we'll center based on the full advanced width
+        # or adjust the last word.
+        # Let's adjust:
+        if indices:
+            last_word = words[indices[-1]]
+            bbox_with_space = text_font.getbbox(last_word + " ")
+            bbox_word_only = text_font.getbbox(last_word)
+            # The difference is the space width
+            space_diff = (bbox_with_space[2] - bbox_with_space[0]) - (
+                bbox_word_only[2] - bbox_word_only[0]
+            )
+            current_line_width -= space_diff
+
+        line_widths.append(current_line_width)
+        max_line_width = max(max_line_width, current_line_width)
+
+    # 3. Calculate Box Dimensions
+    natural_width, natural_height = get_box_layout(words, character_name)
+    
+    box_width = override_width if override_width is not None else natural_width
+    total_box_height = override_height if override_height is not None else natural_height
+
+    # Recalculate name height for drawing logic only (used for Y positioning)
+    # The actual box size is already determined above
+    name_height_val = 0
+    name_width = 0
+    if character_name:
+        name_font = _load_font(BOLD_FONT, NAME_FONT_SIZE * s)
+        bbox = name_font.getbbox(character_name.upper())
+        name_width = bbox[2] - bbox[0]
+        name_height_val = (NAME_FONT_SIZE + NAME_LINE_SPACING) * s
+
+    # Center box horizontally
+    box_x1 = int((FRAME_WIDTH * s - box_width) // 2)
+    box_x2 = int(box_x1 + box_width)
+
+    # Calculate height position
+    box_y2 = int(FRAME_HEIGHT * s - margin_bottom)
+    box_y1 = int(box_y2 - total_box_height)
+
+    # Ignore individual style for now and use defaults
+    bg_color = _hex_to_rgba(DEFAULT_BACKGROUND)
+    
+    # Apply standard fade in/out opacity logic
     bg_with_opacity = _apply_opacity(bg_color, box_opacity)
     r, g, b, a = bg_with_opacity
     fill_hex = f"#{r:02x}{g:02x}{b:02x}{a:02x}"
     draw_box(draw, (box_x1, box_y1, box_x2, box_y2), box_type, fill_hex, box_opacity)
 
-    text_x = box_x1 + padding
-    text_y = box_y1 + padding
+    # 4. Draw Content (Centered)
+    center_x = box_x1 + (box_width // 2)
+    # Use smaller top padding
+    top_padding = int(padding * BOX_TOP_PADDING_FACTOR)
+    current_y = box_y1 + top_padding
 
     if character_name:
+        name_x = center_x - (name_width // 2)
         name_font = _load_font(BOLD_FONT, NAME_FONT_SIZE * s)
-        name_color = _hex_to_rgba(style.name_color)
+        # Use default name color
+        name_color = _hex_to_rgba(DEFAULT_NAME_COLOR)
         name_with_opacity = _apply_opacity(name_color, box_opacity)
+        
+        # Remove manual offset since we adjusted padding
         draw.text(
-            (text_x, text_y),
+            (name_x, current_y),
             character_name.upper(),
             font=name_font,
             fill=name_with_opacity,
             stroke_width=s,
             stroke_fill=(0, 0, 0, int(128 * box_opacity)),
         )
-        text_y += (NAME_FONT_SIZE + NAME_LINE_SPACING) * s
+        current_y += name_height_val
 
-    text_color = _hex_to_rgba(style.text_color)
-    line_indices = _wrap_words_with_indices(words, text_font, max_width)
+    # Use default text color
+    text_color = _hex_to_rgba(DEFAULT_TEXT_COLOR)
 
-    for word_indices in line_indices:
-        x = text_x
-        for idx in word_indices:
+    for i, indices in enumerate(line_indices):
+        line_width = line_widths[i]
+        # Start X for this line to be centered
+        current_x = center_x - (line_width // 2)
+
+        for idx in indices:
             word = words[idx]
             opacity = word_opacities[idx] * box_opacity
             if opacity > 0:
                 color = _apply_opacity(text_color, opacity)
+                # Removed stroke_fill for cleaner look on white background, or keep it minimal?
+                # Keeping stroke but making it match text color or transparent might be better for comic look.
+                # Standard comic lettering is black on white without outline, or simple black.
+                # The existing code adds a drop shadow/stroke. Let's keep it but maybe thinner or removed if requested?
+                # User asked for "white background and black text. More like in comics."
+                # Comic text usually doesn't have a stroke unless it's an effect.
+                # Let's remove the stroke for standard text to make it crisp black.
                 draw.text(
-                    (x, text_y),
+                    (current_x, current_y),
                     word,
                     font=text_font,
                     fill=color,
-                    stroke_width=s,
-                    stroke_fill=(0, 0, 0, int(128 * opacity)),
+                    # stroke_width=s,
+                    # stroke_fill=(0, 0, 0, int(128 * opacity)),
                 )
             bbox = text_font.getbbox(word + " ")
-            x += bbox[2] - bbox[0]
-        text_y += (FONT_SIZE + LINE_SPACING) * s
+            current_x += bbox[2] - bbox[0]
+        current_y += (FONT_SIZE + LINE_SPACING) * s
 
+    if s == 1:
+        return frame
     return frame.resize((FRAME_WIDTH, FRAME_HEIGHT), Image.Resampling.LANCZOS)
 
 
@@ -231,14 +359,20 @@ def render_effect_frame(
     box_x2 = box_x1 + box_width
     box_y2 = box_y1 + box_height
 
-    bg_color = _hex_to_rgba(style.background)
+    # Ignore individual style for now
+    bg_color = _hex_to_rgba(DEFAULT_BACKGROUND)
     bg_with_opacity = _apply_opacity(bg_color, opacity)
-    draw.rectangle((box_x1, box_y1, box_x2, box_y2), fill=bg_with_opacity)
+    r, g, b, a = bg_with_opacity
+    fill_hex = f"#{r:02x}{g:02x}{b:02x}{a:02x}"
+    
+    # Use draw_box for effect frames too, now that BoxType.EFFECT is implemented
+    draw_box(draw, (box_x1, box_y1, box_x2, box_y2), BoxType.EFFECT, fill_hex, opacity)
 
     center_x = FRAME_WIDTH * s // 2
     center_y = FRAME_HEIGHT * s // 2
 
-    text_color = _hex_to_rgba(style.text_color)
+    # Ignore individual style for now
+    text_color = _hex_to_rgba(DEFAULT_TEXT_COLOR)
     color_with_opacity = _apply_opacity(text_color, opacity)
     draw.text(
         (center_x, center_y),
@@ -246,8 +380,11 @@ def render_effect_frame(
         font=font,
         fill=color_with_opacity,
         anchor="mm",
+        # Effect text usually has a stroke to stand out, even in comics
         stroke_width=3 * s,
         stroke_fill=(0, 0, 0, int(200 * opacity)),
     )
 
+    if s == 1:
+        return frame
     return frame.resize((FRAME_WIDTH, FRAME_HEIGHT), Image.Resampling.LANCZOS)

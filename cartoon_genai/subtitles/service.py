@@ -134,7 +134,7 @@ def _overlay_frames_with_ffmpeg(
         "-c:v",
         "libx264",
         "-preset",
-        "fast",
+        "slow",
         "-crf",
         "18",
         "-c:a",
