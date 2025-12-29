@@ -168,7 +168,8 @@ def add_effect_text_to_clip(
             text=scene.text,
             style=EFFECT_SUBTITLE_STYLE,
             output_dir=frames_dir,
-            duration=clip_duration,
+            total_duration=clip_duration,
+            effect_duration=scene.duration,
             fps=fps,
         )
 

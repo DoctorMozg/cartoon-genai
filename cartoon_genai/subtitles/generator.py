@@ -211,16 +211,18 @@ def generate_effect_frames(
     text: str,
     style: SubtitleStyle,
     output_dir: Path,
-    duration: float,
+    total_duration: float,
+    effect_duration: float,
     fps: float = 30.0,
 ) -> list[Path]:
-    total_frames = math.ceil(duration * fps)
+    total_frames = math.ceil(total_duration * fps)
     output_dir.mkdir(parents=True, exist_ok=True)
     frame_paths: list[Path] = []
 
     for frame_idx in range(total_frames):
         t = frame_idx / fps
-        opacity = _get_box_opacity(t, duration * 0.8, duration)
+        # Use effect_duration as the "speech end" time
+        opacity = _get_box_opacity(t, effect_duration, total_duration)
 
         frame = render_effect_frame(
             text=text,
