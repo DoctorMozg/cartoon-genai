@@ -194,26 +194,31 @@ These prompts have already been tried and failed. You MUST try something DIFFERE
 - Prompt says "dark-haired woman" but image shows blonde = score ≤7
 - Prompt says "black hair" but image shows light brown = score ≤7
 
-### 1n. Ethnicity/Nationality Match (score ≤5 if wrong)
+### 1n. Ethnicity/Nationality Match (score ≤5 if CLEARLY wrong)
 
-**If character context specifies ethnicity, the image MUST show that ethnicity:**
+**Only flag ethnicity if there's a MAJOR mismatch between distinct ethnic groups:**
 
-| Context Says | Image Must Show | If Wrong |
-|--------------|-----------------|----------|
-| "Central Asian", "Kyrgyz", "Kazakh" | Central Asian facial features | Score ≤5 |
-| "East Asian", "Chinese", "Japanese", "Korean" | East Asian facial features | Score ≤5 |
-| "South Asian", "Indian" | South Asian facial features | Score ≤5 |
-| "African", "Black" | African/Black facial features | Score ≤5 |
-| "Middle Eastern", "Arab" | Middle Eastern facial features | Score ≤5 |
-| "Hispanic", "Latino" | Hispanic/Latino features | Score ≤5 |
-| "European", "Caucasian", "Russian" | European facial features | Score ≤5 |
+| Distinct Mismatch (score ≤5) | Similar/Acceptable (don't flag) |
+|------------------------------|--------------------------------|
+| Asian character → European face | Central Asian ↔ East Asian |
+| African character → European face | South Asian ↔ Middle Eastern |
+| European character → Asian face | Hispanic ↔ Mediterranean |
 
-**CRITICAL: Check the CHARACTER CONTEXT section above for ethnicity information.**
+**BE LENIENT with similar ethnicities:**
+- Central Asian (Kyrgyz, Kazakh) and East Asian features overlap significantly
+- Character reference images may not perfectly match described ethnicity
+- If image matches the reference style, accept it even if ethnicity is ambiguous
+- Only reject for OBVIOUS mismatches (e.g., blonde European when Asian expected)
 
-**Common failures:**
-- Character is "Kyrgyz" (Central Asian) but image shows European = score ≤5
-- Character is "Japanese" but image shows Caucasian = score ≤5
-- **Wrong ethnicity = wrong character**
+**Score ≤5 ONLY for clear mismatches:**
+- Character is Asian but image shows clearly European/Caucasian = score ≤5
+- Character is African but image shows clearly European = score ≤5
+- Character is European but image shows clearly Asian = score ≤5
+
+**DO NOT flag:**
+- Central Asian vs East Asian differences (too subtle to distinguish reliably)
+- Mixed heritage or ambiguous features
+- Features that match the character reference image
 
 ### 1h. Clothing Style Match (score ≤7 if wrong)
 

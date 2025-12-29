@@ -13,5 +13,7 @@ MOTION_NEGATIVE = (
     "vehicle movement, car driving, wheels turning, "
     "character animation, body movement, changing pose, "
     "morphing, deformation, flowing, swaying, blowing, "
-    "coming to life, awakening"
+    "coming to life, awakening, "
+    "camera, camera equipment, camera lens, tripod, filming equipment, "
+    "video camera, movie camera, physical camera"
 )

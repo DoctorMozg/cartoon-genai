@@ -25,7 +25,7 @@ STABILITY_THRESHOLD_HIGH = 0.75
 
 DEFAULT_STABILITY = STABILITY_CREATIVE
 DEFAULT_STYLE = 0.8
-DEFAULT_SPEED = 1.2  # 20% faster, max recommended for quality
+DEFAULT_SPEED = 1.6  # 60% faster
 
 
 def _normalize_stability(value: float) -> float:

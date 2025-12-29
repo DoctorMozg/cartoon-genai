@@ -72,6 +72,27 @@ POLL_TIMEOUT = 300.0
 HTTP_BAD_REQUEST = 400
 HTTP_FORBIDDEN = 403
 
+MODERATION_PATTERNS_FORBIDDEN = (
+    "moderated",
+    "inappropriate",
+    "filter indicates",
+    "content policy",
+    "blocked",
+)
+
+MODERATION_PATTERNS_BAD_REQUEST = (
+    "stricter filtering",
+    "safety",
+)
+
+
+def _is_moderation_error(status_code: int, error_str: str) -> bool:
+    if status_code == HTTP_FORBIDDEN:
+        return any(pattern in error_str for pattern in MODERATION_PATTERNS_FORBIDDEN)
+    if status_code == HTTP_BAD_REQUEST:
+        return any(pattern in error_str for pattern in MODERATION_PATTERNS_BAD_REQUEST)
+    return False
+
 
 class ContentModerationError(Exception):
     def __init__(self, reason: str, prompt: str) -> None:
@@ -170,12 +191,7 @@ class LeonardoClient:
                     )
 
                 error_str = str(error_detail).lower()
-                is_moderation = (
-                    gen_resp.status_code == HTTP_FORBIDDEN and "moderated" in error_str
-                ) or (
-                    gen_resp.status_code == HTTP_BAD_REQUEST
-                    and "stricter filtering" in error_str
-                )
+                is_moderation = _is_moderation_error(gen_resp.status_code, error_str)
 
                 if is_moderation:
                     reason = error_detail.get("error", "Content policy violation")

@@ -173,7 +173,7 @@ def generate_scene_audio(
             mix_target_db=project.mix.mix_target_db,
             max_peak_db=project.mix.max_peak_db,
         )
-        silence = AudioSegment.silent(duration=silence_ms + SFX_BLEED_MS)
+        silence = AudioSegment.silent(duration=silence_ms)
         dialogue_with_tail = dialogue + silence
         mixed = mixer.mix_scene(dialogue=dialogue_with_tail, sfx=sfx_for_mix)
     else:

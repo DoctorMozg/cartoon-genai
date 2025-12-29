@@ -16,6 +16,34 @@ Analyze this script for pacing issues. Focus on:
 
 ## Common Script Failures (Flag These)
 
+### Speech-First Clarity (CRITICAL)
+
+AI-generated images are inconsistent. Dialogue/narrator MUST carry the story alone.
+
+**Flag dialogue that requires visuals to understand:**
+
+| Problem | Example | Why It Fails |
+|---------|---------|--------------|
+| Cryptic numbers | "His boots were size twelve" | Audience doesn't know why size matters |
+| Undefined references | "The mark on the door" | What mark? Never explained in text |
+| Pointer words | "That symbol" / "This place" | Audience can't see what "that" refers to |
+| Assumed objects | "Her grandmother's gift" | What gift? When was it introduced in text? |
+
+**Self-Sufficiency Test:**
+Read ONLY the text fields in order (ignore visuals). Can a listener understand:
+1. Who the main character is?
+2. What they want?
+3. What's blocking them?
+4. Who matters to them (and why)?
+
+If any answer is unclear from text alone → score ≤7.
+
+**Flag scenes where:**
+- Text uses "this" or "that" pointing to something visual
+- A name is mentioned but relationship never stated in text
+- Numbers/codes used without spoken context
+- Object significance assumed but never explained in dialogue
+
 ### Narrative Clarity Problems (CRITICAL)
 - **Too many wordless scenes**: Max 2 consecutive effect scenes without text
 - **Missing narrator on establishing**: Every location change needs context
@@ -44,8 +72,25 @@ Analyze this script for pacing issues. Focus on:
 AI images often lack clarity. Narrator provides essential grounding.
 - Narrator CAN explain what's happening — this is helpful
 - Only flag if narration is PURELY redundant (exact restatement)
-- Good: "[haunted] The pharmacy where Stan died" — adds context
+- Good: "[haunted] The tower where Mother vanished" — adds context, names WHO
+- Good: "[solemn] Father's workshop. Empty now." — adds relationship + change
 - Bad: "[solemn] She walks" over image of her walking — pure redundancy
+- Bad: "[tense] The place" — which place? no context
+
+### Relationship Anchors (Check by Scene 5)
+
+**By scene 5, the audience must know FROM TEXT (not just descriptions):**
+1. Who the protagonist cares about (name + relationship hint)
+2. What happened to them or what they want
+3. What connects them (object, promise, memory)
+
+**Flag if these are only in descriptions, never spoken.**
+
+| Bad (unexplained) | Good (anchored in text) |
+|-------------------|-------------------------|
+| "Mother. No." (who?) | "Mother. No." + later "Her locket. Three days gone." |
+| "The dark ones" (what?) | "The shadow folk. They took my brother." |
+| Character name only | Name + relationship: "Papa's workshop" / "her sister's ring" |
 
 ### Empty Dialogue (Flag These Phrases)
 Dialogue must reveal character, advance plot, or create tension. Flag:
@@ -54,9 +99,21 @@ Dialogue must reveal character, advance plot, or create tension. Flag:
 - "[emotion] Not again." — unclear reference
 - "[emotion] Keep moving." — generic
 - "[emotion] One more day." — filler
+- "[emotion] That's it." — unclear what "it" is
+- "[emotion] The place." — which place? why?
 
 **Every line should pass this test:** If you remove it, does the story change?
 If no → rewrite with specific detail or cut entirely.
+
+### Cryptic vs Clear Dialogue
+
+| Cryptic (flag) | Clear (good) | Why |
+|----------------|--------------|-----|
+| "Size twelve." | "Not his boots. Wrong size." | Explains significance |
+| "The mark." | "Her scratch on the frame. She was here." | Names person + describes |
+| "That symbol." | "The wolf crest. Father's enemies." | Names what's shown |
+| "They returned." | "The hunters returned." | Identifies "they" |
+| "This changes everything." | "The bridge is gone." | Concrete change |
 
 ### Motion Type Monotony
 - Flag 4+ consecutive scenes with same motion_type (especially "drift")
@@ -80,7 +137,7 @@ Flag passive events, suggest active alternatives:
 
 ## Target Format
 
-- Duration: 60-90 seconds (each scene: 3-4 seconds)
+- Dialogue: 4-7 words per scene
 - Scenes: {{ script.scenes | length }} (should be 20-30)
 - Mode: {{ mode }}
 
@@ -97,6 +154,8 @@ Rate the script 1-10 on pacing effectiveness.
 - Score ≤6 if establishing scenes have no narrator
 - Score ≤7 if dialogue contains empty phrases (see list above)
 - Score ≤7 if viewer would be confused about what's happening
+- Score ≤7 if dialogue requires visuals to understand (cryptic references)
+- Score ≤7 if key relationships not established in text by scene 5
 
 Identify specific issues with scene numbers.
 Suggest "Emotional Jolts" to replace any dead spots:
@@ -109,5 +168,10 @@ Suggest "Emotional Jolts" to replace any dead spots:
 - Where to add narrator for context
 - Which empty phrases to rewrite with specifics
 - Which silent stretches need a voice
+
+**For speech-first issues, suggest:**
+- Which cryptic lines need context added (e.g., "Size twelve" → "Wrong size. Not hers.")
+- Where relationships need text anchors (e.g., add "Mother's ring" instead of just "the ring")
+- Which pointer words ("this", "that") need replacement with concrete nouns
 
 Be constructive. If the script is solid, say so with high score.

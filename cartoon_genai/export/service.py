@@ -7,7 +7,13 @@ from moviepy import AudioFileClip, VideoClip, VideoFileClip
 from moviepy.video.fx import Freeze, Resize
 
 from cartoon_genai.animate.constants import CLIP_FILE_PATTERN, CLIPS_DIR
-from cartoon_genai.audio.constants import AUDIO_DIR, AUDIO_EXT, SCENE_FILE_PATTERN
+from cartoon_genai.audio.constants import (
+    AUDIO_DIR,
+    AUDIO_EXT,
+    SCENE_FILE_PATTERN,
+    SFX_SUFFIX,
+)
+from cartoon_genai.export.blending import blend_with_prev_sfx, cleanup_temp_files
 from cartoon_genai.export.constants import (
     DEFAULT_AUDIO_CODEC,
     DEFAULT_BITRATE,
@@ -72,33 +78,34 @@ def _sync_clip_to_audio(clip: VideoClip, audio: AudioFileClip) -> VideoClip:
     return clip.with_audio(audio)
 
 
-def _load_scene_assets(
-    base_path: Path,
-    scene: ScriptScene,
-) -> tuple[VideoClip, AudioFileClip]:
-    subtitled_path = base_path / SUBTITLED_DIR / CLIP_FILE_PATTERN.format(scene.id)
-    clips_path = base_path / CLIPS_DIR / CLIP_FILE_PATTERN.format(scene.id)
-    clip_path = subtitled_path if subtitled_path.exists() else clips_path
-    audio_path = (
-        base_path / AUDIO_DIR / f"{SCENE_FILE_PATTERN.format(scene.id)}{AUDIO_EXT}"
+def _get_clip_path(base_path: Path, scene_id: int) -> Path:
+    subtitled_path = base_path / SUBTITLED_DIR / CLIP_FILE_PATTERN.format(scene_id)
+    clips_path = base_path / CLIPS_DIR / CLIP_FILE_PATTERN.format(scene_id)
+    return subtitled_path if subtitled_path.exists() else clips_path
+
+
+def _get_audio_path(base_path: Path, scene_id: int) -> Path:
+    return base_path / AUDIO_DIR / f"{SCENE_FILE_PATTERN.format(scene_id)}{AUDIO_EXT}"
+
+
+def _get_sfx_path(base_path: Path, scene_id: int) -> Path:
+    return (
+        base_path
+        / AUDIO_DIR
+        / f"{SCENE_FILE_PATTERN.format(scene_id)}{SFX_SUFFIX}{AUDIO_EXT}"
     )
+
+
+def _load_clip(base_path: Path, scene: ScriptScene) -> VideoClip:
+    clip_path = _get_clip_path(base_path, scene.id)
 
     if not clip_path.exists():
         msg = f"Clip not found: {clip_path}"
         raise FileNotFoundError(msg)
 
-    if not audio_path.exists():
-        msg = f"Audio not found: {audio_path}"
-        raise FileNotFoundError(msg)
-
     logger.debug("Loading clip: %s", clip_path)
     clip = VideoFileClip(str(clip_path))
-    clip = _upscale_to_4k(clip)
-
-    logger.debug("Loading audio: %s", audio_path)
-    audio = AudioFileClip(str(audio_path))
-
-    return clip, audio
+    return _upscale_to_4k(clip)
 
 
 def _export_video(final: VideoClip, output_path: Path) -> None:
@@ -128,8 +135,24 @@ def export_episode(project_id: str, episode_num: int) -> Path:
     base_path = get_episode_path(project_id, episode_num, script.title)
 
     clips_with_transitions = []
-    for scene in script.scenes:
-        clip, audio = _load_scene_assets(base_path, scene)
+    temp_files: list[Path] = []
+
+    for i, scene in enumerate(script.scenes):
+        clip = _load_clip(base_path, scene)
+        audio_path = _get_audio_path(base_path, scene.id)
+
+        if not audio_path.exists():
+            msg = f"Audio not found: {audio_path}"
+            raise FileNotFoundError(msg)
+
+        prev_sfx_path = None
+        if i > 0:
+            prev_sfx_path = _get_sfx_path(base_path, script.scenes[i - 1].id)
+
+        audio, temp_path = blend_with_prev_sfx(audio_path, prev_sfx_path)
+        if temp_path:
+            temp_files.append(temp_path)
+
         synced = _sync_clip_to_audio(clip, audio)
         clips_with_transitions.append((synced, scene.transition))
 
@@ -138,6 +161,8 @@ def export_episode(project_id: str, episode_num: int) -> Path:
 
     output_path = base_path / FINAL_FILENAME
     _export_video(final, output_path)
+
+    cleanup_temp_files(temp_files)
 
     return output_path
 
@@ -149,8 +174,24 @@ def export_standalone(project_id: str) -> Path:
     base_path = get_project_path(project_id)
 
     clips_with_transitions = []
-    for scene in script.scenes:
-        clip, audio = _load_scene_assets(base_path, scene)
+    temp_files: list[Path] = []
+
+    for i, scene in enumerate(script.scenes):
+        clip = _load_clip(base_path, scene)
+        audio_path = _get_audio_path(base_path, scene.id)
+
+        if not audio_path.exists():
+            msg = f"Audio not found: {audio_path}"
+            raise FileNotFoundError(msg)
+
+        prev_sfx_path = None
+        if i > 0:
+            prev_sfx_path = _get_sfx_path(base_path, script.scenes[i - 1].id)
+
+        audio, temp_path = blend_with_prev_sfx(audio_path, prev_sfx_path)
+        if temp_path:
+            temp_files.append(temp_path)
+
         synced = _sync_clip_to_audio(clip, audio)
         clips_with_transitions.append((synced, scene.transition))
 
@@ -159,5 +200,7 @@ def export_standalone(project_id: str) -> Path:
 
     output_path = base_path / FINAL_FILENAME
     _export_video(final, output_path)
+
+    cleanup_temp_files(temp_files)
 
     return output_path
