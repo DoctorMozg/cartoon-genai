@@ -101,3 +101,32 @@ def show(
         typer.echo(f"      Visual: {scene.visual_prompt[:60]}...")
         typer.echo(f"      Motion: {scene.motion_prompt[:40]}...")
         typer.echo(f"      → {scene.transition}")
+
+
+@app.command()
+def story(
+    project_id: str = typer.Option(..., "--project", "-p", help="Project ID"),
+    episode: int | None = typer.Option(None, "--episode", "-e", help="Episode number"),
+) -> None:
+    """Print the story narrative from scene descriptions."""
+    project = load_project(project_id)
+
+    if project.mode == "serial" and episode is None:
+        typer.echo("Error: --episode required for serial projects", err=True)
+        raise typer.Exit(1)
+
+    try:
+        script = load_script(project_id, episode)
+    except FileNotFoundError:
+        typer.echo("Error: Script not found.", err=True)
+        raise typer.Exit(1)
+
+    typer.echo(f"Story: {script.title}")
+    if script.episode_number:
+        typer.echo(f"Episode: {script.episode_number}")
+    typer.echo("")
+
+    for scene in script.scenes:
+        if scene.description:
+            typer.echo(scene.description.strip())
+            typer.echo("")
