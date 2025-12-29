@@ -23,10 +23,15 @@ async def generate_title_card_image(
     group: Group,
     output_dir: Path,
 ) -> Path:
+    output_path = output_dir / TITLE_CARD_FILENAME
+
+    if output_path.exists():
+        logger.info("Title card already exists, skipping: %s", output_path)
+        return output_path
+
     logger.info("Generating title card image")
 
     prompt = f"{title_card.visual_prompt}, {group.style.art_direction}"
-    output_path = output_dir / TITLE_CARD_FILENAME
 
     group_path = get_group_path(group.id)
     style_path = group_path / (group.style.mood_style_image or "mood_style.png")

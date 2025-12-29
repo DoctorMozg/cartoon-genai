@@ -396,6 +396,7 @@ output/shadows_of_angels/01_the_singers_lie/
 | Serial Project | `cartoon project create --group X --prompt Y` | `output/{project}/series.yaml` |
 | Standalone | `cartoon project create --group X --prompt Y --standalone --name Z` | `output/{project}/` |
 | **Full Episode** | `cartoon episode generate -p X -e N` | `final.mp4` |
+| Duration | `cartoon episode duration -p X [-e N]` | timing report |
 | Script | `cartoon script generate --project X [--episode N]` | `script.yaml` |
 | Audio | `cartoon audio generate --project X [--episode N]` | `audio/*.wav` |
 | Scenes | `cartoon scenes generate --project X [--episode N]` | `scenes/*.png` |
@@ -447,4 +448,8 @@ uv run cartoon episode generate -p my_project -e 1 --from export   # Only export
 
 # Standalone project (no episode number)
 uv run cartoon episode generate -p my_standalone_project
+
+# Estimate episode duration (from audio if available, script timing otherwise)
+uv run cartoon episode duration -p my_project -e 1
+uv run cartoon episode duration -p my_standalone_project
 ```

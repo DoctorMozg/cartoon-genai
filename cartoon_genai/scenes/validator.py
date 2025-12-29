@@ -21,9 +21,35 @@ from cartoon_genai.scenes.validation_history import ValidationHistoryCollector
 
 logger = logging.getLogger(__name__)
 
-MAX_VALIDATION_RETRIES = 4
+MAX_VALIDATION_RETRIES = 5
 MAX_MODERATION_RETRIES = 2
+ESCALATION_THRESHOLD = 1
 CANDIDATE_PATTERN = "candidate_{:02d}_{}"
+
+
+def _handle_moderation_error(
+    e: ContentModerationError,
+    attempt_num: int,
+    current_prompt: str,
+    history: ValidationHistoryCollector,
+    previous_attempts: list[PreviousAttempt],
+) -> None:
+    history.add_attempt(
+        attempt=attempt_num,
+        prompt_used=current_prompt,
+        score=MatchScore.SCORE_1,
+        issues=[f"Content moderation: {e.reason}"],
+        prompt_suggestion=None,
+        candidate_file="(blocked by moderation)",
+    )
+    previous_attempts.append(
+        PreviousAttempt(
+            num=attempt_num,
+            prompt=current_prompt,
+            score="BLOCKED",
+            issues=[f"Content moderation: {e.reason}"],
+        )
+    )
 
 
 @dataclass
@@ -79,6 +105,11 @@ def _finalize_with_best(
     )
 
 
+EscalateFn = Callable[
+    [str | None], Awaitable[Callable[[str, str | None], Awaitable[bytes]]]
+]
+
+
 @dataclass
 class GenerationContext:
     output_path: Path
@@ -88,6 +119,8 @@ class GenerationContext:
     max_retries: int = MAX_VALIDATION_RETRIES
     scene_description: str | None = None
     character_description: str | None = None
+    escalate_fn: EscalateFn | None = None
+    is_narrator_scene: bool = False
 
 
 async def generate_with_validation(ctx: GenerationContext) -> GenerationResult:
@@ -98,6 +131,8 @@ async def generate_with_validation(ctx: GenerationContext) -> GenerationResult:
     current_prompt = ctx.expanded_prompt
     current_negative = ctx.negative_prompt
     candidates: list[ValidationCandidate] = []
+    current_generate_fn = ctx.generate_fn
+    escalated = False
 
     history = ValidationHistoryCollector(
         target_file=str(ctx.output_path),
@@ -112,35 +147,15 @@ async def generate_with_validation(ctx: GenerationContext) -> GenerationResult:
         logger.info("Generation attempt %d/%d", attempt_num, ctx.max_retries)
 
         try:
-            image_bytes = await ctx.generate_fn(current_prompt, current_negative)
+            image_bytes = await current_generate_fn(current_prompt, current_negative)
         except ContentModerationError as e:
             moderation_retries += 1
-            logger.warning(
-                "Content moderation error (attempt %d): %s",
-                moderation_retries,
-                e.reason,
-            )
+            logger.warning("Content moderation error: %s", e.reason)
             if moderation_retries >= MAX_MODERATION_RETRIES:
                 raise
-
-            history.add_attempt(
-                attempt=attempt_num,
-                prompt_used=current_prompt,
-                score=MatchScore.SCORE_1,
-                issues=[f"Content moderation: {e.reason}"],
-                prompt_suggestion=None,
-                candidate_file="(blocked by moderation)",
+            _handle_moderation_error(
+                e, attempt_num, current_prompt, history, previous_attempts
             )
-
-            previous_attempts.append(
-                PreviousAttempt(
-                    num=attempt_num,
-                    prompt=current_prompt,
-                    score="BLOCKED",
-                    issues=[f"Content moderation: {e.reason}"],
-                )
-            )
-
             current_prompt = await get_safe_prompt(
                 original_prompt=ctx.expanded_prompt,
                 moderation_error=e.reason,
@@ -161,6 +176,7 @@ async def generate_with_validation(ctx: GenerationContext) -> GenerationResult:
             character_description=ctx.character_description,
             previous_attempts=previous_attempts if previous_attempts else None,
             current_negative_prompt=current_negative,
+            is_narrator_scene=ctx.is_narrator_scene,
         )
         result = await validate_scene(val_ctx)
 
@@ -220,6 +236,11 @@ async def generate_with_validation(ctx: GenerationContext) -> GenerationResult:
             attempt_num,
             result.match_score.value,
         )
+
+        if not escalated and ctx.escalate_fn and attempt_num >= ESCALATION_THRESHOLD:
+            char_id = result.recommended_character_id
+            logger.info("Escalating: char ref %s", char_id)
+            current_generate_fn, escalated = await ctx.escalate_fn(char_id), True
 
     logger.warning("Max retries (%d) exhausted, selecting best", ctx.max_retries)
     return _finalize_with_best(candidates, ctx, history, current_negative)

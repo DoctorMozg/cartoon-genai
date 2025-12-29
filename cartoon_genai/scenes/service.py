@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 from cartoon_genai.commons.leonardo import get_leonardo_client
 from cartoon_genai.groups import Group, load_group
+from cartoon_genai.groups.schemas import Character
 from cartoon_genai.groups.storage import get_group_path
 from cartoon_genai.project import load_project, load_series
 from cartoon_genai.project.schemas import GuestCharacter
@@ -29,6 +31,7 @@ from cartoon_genai.script.storage import load_script
 
 logger = logging.getLogger(__name__)
 
+GenerateFn = Callable[[str, str | None], Awaitable[bytes]]
 _uploaded_images: dict[str, str] = {}
 
 
@@ -62,19 +65,33 @@ def _get_style_image_path(group: Group) -> Path:
     return group_path / style_img
 
 
+def _get_pov_character(group: Group) -> Character | None:
+    if not group.pov or not group.pov.character_id:
+        return None
+    for char in group.characters:
+        if char.id == group.pov.character_id:
+            return char
+    return None
+
+
 def _get_character_image_path(
     group: Group,
     scene: ScriptScene,
     guests: list[GuestCharacter] | None = None,
     guests_dir: Path | None = None,
+    use_pov_for_narrator: bool = True,
 ) -> Path | None:
     if not isinstance(scene, DialogueScene):
         return None
 
-    if scene.character == "narrator":
-        return None
-
     group_path = get_group_path(group.id)
+
+    if scene.character == "narrator":
+        if use_pov_for_narrator:
+            pov_char = _get_pov_character(group)
+            if pov_char and pov_char.image:
+                return group_path / pov_char.image
+        return None
 
     for char in group.characters:
         if char.id == scene.character and char.image:
@@ -88,6 +105,68 @@ def _get_character_image_path(
     return None
 
 
+def _format_character_description(
+    char_id: str, name: str, description: str, visual: str | None
+) -> str:
+    parts = [f"[{char_id}] {name}: {description}"]
+    if visual:
+        parts.append(f"Visual: {visual}")
+    return "\n".join(parts)
+
+
+def _get_all_characters_description(
+    group: Group, guests: list[GuestCharacter] | None = None
+) -> str:
+    entries = [
+        _format_character_description(c.id, c.name, c.description, c.visual_prompt)
+        for c in group.characters
+    ]
+    if guests:
+        entries.extend(
+            _format_character_description(g.id, g.name, g.description, g.visual_prompt)
+            for g in guests
+        )
+    return "\n\n".join(entries)
+
+
+def _find_character_image_by_id(
+    char_id: str | None,
+    group: Group,
+    guests: list[GuestCharacter] | None = None,
+    guests_dir: Path | None = None,
+) -> Path | None:
+    if not char_id:
+        return None
+    group_path = get_group_path(group.id)
+    for char in group.characters:
+        if char.id == char_id and char.image:
+            return group_path / char.image
+    if guests and guests_dir:
+        for guest in guests:
+            if guest.id == char_id and guest.image:
+                return guests_dir / guest.image
+    return None
+
+
+def _resolve_escalation_char_path(
+    recommended_char_id: str | None,
+    group: Group,
+    scene: ScriptScene,
+    guests: list[GuestCharacter] | None,
+    guests_dir: Path | None,
+) -> Path | None:
+    path = _find_character_image_by_id(recommended_char_id, group, guests, guests_dir)
+    if path:
+        return path
+    path = _get_character_image_path(group, scene, guests, guests_dir)
+    if path:
+        return path
+    pov_char = _get_pov_character(group)
+    if pov_char and pov_char.image:
+        return get_group_path(group.id) / pov_char.image
+    return None
+
+
 def _get_character_description(
     group: Group,
     scene: ScriptScene,
@@ -97,22 +176,20 @@ def _get_character_description(
         return None
 
     if scene.character == "narrator":
-        return None
+        return _get_all_characters_description(group, guests)
 
     for char in group.characters:
         if char.id == scene.character:
-            parts = [f"{char.name}: {char.description}"]
-            if char.visual_prompt:
-                parts.append(f"Visual: {char.visual_prompt}")
-            return "\n".join(parts)
+            return _format_character_description(
+                char.id, char.name, char.description, char.visual_prompt
+            )
 
     if guests:
         for guest in guests:
             if guest.id == scene.character:
-                parts = [f"{guest.name}: {guest.description}"]
-                if guest.visual_prompt:
-                    parts.append(f"Visual: {guest.visual_prompt}")
-                return "\n".join(parts)
+                return _format_character_description(
+                    guest.id, guest.name, guest.description, guest.visual_prompt
+                )
 
     return None
 
@@ -140,39 +217,56 @@ async def generate_scene_image(
 
     style_path = _get_style_image_path(group)
     style_image_id = await _ensure_uploaded(style_path)
+    style_uuid = group.style.phoenix_style_uuid
 
-    # Only use character reference for close-up/medium shots where face matters
-    # Skip for dramatic angles to allow prompt to control framing
     use_char_ref = scene.shot_type in ("close_up", "extreme_close_up", "medium_shot")
     char_image_id = None
+    char_path = None
     if use_char_ref:
         char_path = _get_character_image_path(group, scene, guests, guests_dir)
         char_image_id = await _ensure_uploaded(char_path) if char_path else None
 
-    style_uuid = group.style.phoenix_style_uuid
+    def make_generate_fn(char_ref_id: str | None) -> GenerateFn:
+        async def generate_fn(prompt: str, negative: str | None) -> bytes:
+            client = get_leonardo_client()
+            return await client.generate_image(
+                prompt=prompt,
+                width=SCENE_WIDTH,
+                height=SCENE_HEIGHT,
+                style_image_id=style_image_id,
+                character_image_id=char_ref_id,
+                negative_prompt=negative,
+                style_uuid=style_uuid,
+            )
 
-    async def generate_fn(prompt: str, negative: str | None) -> bytes:
-        client = get_leonardo_client()
-        return await client.generate_image(
-            prompt=prompt,
-            width=SCENE_WIDTH,
-            height=SCENE_HEIGHT,
-            style_image_id=style_image_id,
-            character_image_id=char_image_id,
-            negative_prompt=negative,
-            style_uuid=style_uuid,
-        )
+        return generate_fn
 
+    escalate_fn = None
+    if not char_image_id:
+
+        async def escalate_fn(recommended_char_id: str | None) -> GenerateFn:
+            path = _resolve_escalation_char_path(
+                recommended_char_id, group, scene, guests, guests_dir
+            )
+            if path:
+                char_id = await _ensure_uploaded(path)
+                logger.info("Escalation: char ref %s", path.name)
+                return make_generate_fn(char_id)
+            return make_generate_fn(None)
+
+    is_narrator = isinstance(scene, DialogueScene) and scene.character == "narrator"
     char_desc = _get_character_description(group, scene, guests)
     scene_desc = scene.description if scene.description else None
 
     gen_ctx = GenerationContext(
         output_path=output_path,
         expanded_prompt=expanded_prompt,
-        generate_fn=generate_fn,
+        generate_fn=make_generate_fn(char_image_id),
         negative_prompt=SCENE_NEGATIVE_PROMPT,
         scene_description=scene_desc,
         character_description=char_desc,
+        escalate_fn=escalate_fn,
+        is_narrator_scene=is_narrator,
     )
     result = await generate_with_validation(gen_ctx)
     logger.info(

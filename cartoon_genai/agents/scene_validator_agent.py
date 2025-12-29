@@ -62,6 +62,10 @@ class ValidationResult(BaseModel):
         default=None,
         description="Suggested negative prompt to block unwanted elements",
     )
+    recommended_character_id: str | None = Field(
+        default=None,
+        description="Character ID to use for reference if wrong person is shown",
+    )
 
 
 def _create_validator_agent() -> Agent[None, ValidationResult]:
@@ -156,6 +160,7 @@ class ValidationContext:
     previous_attempts: list[PreviousAttempt] | None = None
     moderation_error: str | None = None
     current_negative_prompt: str | None = None
+    is_narrator_scene: bool = False
 
 
 async def validate_scene(ctx: ValidationContext) -> ValidationResult:
@@ -181,6 +186,7 @@ async def validate_scene(ctx: ValidationContext) -> ValidationResult:
         moderation_error=ctx.moderation_error,
         current_negative_prompt=ctx.current_negative_prompt,
         character_description=ctx.character_description,
+        is_narrator_scene=ctx.is_narrator_scene,
     )
 
     image_bytes, media_type = _compress_for_validation(ctx.image_path)

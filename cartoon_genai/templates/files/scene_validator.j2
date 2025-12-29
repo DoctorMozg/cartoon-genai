@@ -17,9 +17,23 @@ Your task is to verify if a generated image matches the expected scene AND has n
 {% if character_description %}
 ## ⚠️ CHARACTER CONTEXT - CHECK THIS FIRST
 
+{% if is_narrator_scene %}
+**This is a NARRATOR scene. Analyze the scene description and visual prompt to determine which character is shown.**
+
+**Available characters:**
+
+{{ character_description }}
+
+**YOUR TASK:**
+1. Based on scene description, identify which character is being shown
+2. Verify the image matches that character's appearance
+3. If wrong character is shown, set `recommended_character_id` to the correct character's ID (the [id] in brackets)
+
+{% else %}
 **This scene features a specific character. The person in the image MUST match:**
 
 {{ character_description }}
+{% endif %}
 
 **CRITICAL CHECKS:**
 1. **ETHNICITY**: If description says "Central Asian", "Kyrgyz", "East Asian", etc. - face MUST show that ethnicity (score ≤5 if wrong)
@@ -558,8 +572,39 @@ If ANY artifacts are detected, score according to severity above.
 You MUST provide:
 1. `match_score`: A number from 1 to 10
 2. `issues`: List of specific problems found (empty if score is 8 or higher)
-3. `prompt_suggestion`: If score is below 8, provide a COMPLETE replacement prompt that fixes the issues
+3. `prompt_suggestion`: If score is below 8, provide a COMPLETE replacement prompt that fixes the issues (can also reframe scene if composition is impossible)
 4. `negative_prompt_suggestion`: (Optional) Add words to block unwanted elements that keep appearing
+5. `recommended_character_id`: (Narrator scenes only) If wrong person is shown, provide the character ID (from brackets) that SHOULD be shown based on scene description
+
+### Prompt Suggestion - Reframing Option
+
+After 2+ failed attempts, if the composition is FUNDAMENTALLY IMPOSSIBLE to generate, you can use `prompt_suggestion` to reframe the scene differently while preserving its meaning.
+
+**When to reframe (after multiple failures):**
+- Same action/pose keeps failing (e.g., "hand touching ring on necklace")
+- Hands/fingers cause persistent anatomy issues
+- Impossible object combinations that AI can't render
+- Camera angle that consistently produces wrong results
+
+**How to reframe:**
+1. Keep the SAME emotional intent and story meaning
+2. Change the visual approach to something achievable
+3. Consider REMOVING character entirely if hands/body cause issues - show object alone
+4. Preserve shot type unless it's the problem
+
+**Reframe Examples:**
+
+| Original Intent | Reframed Prompt |
+|-----------------|-----------------|
+| Hand scratching tally marks on wall | "Close-up, tally marks on wall, morning light" (remove hand) |
+| Finger marking calendar | "Close-up, calendar with X marks, pen lying beside" |
+| Hand touching ring on necklace | "Close-up, woman's pensive face, chain necklace at neck" |
+| Character rising from crouch | "Woman crouching" or "Woman standing alert" |
+
+**Do NOT reframe for:**
+- Simple fixes (wrong hair color, missing object)
+- AI artifacts (extra fingers) - just fix prompt
+- First 1-2 attempts - try normal fixes first
 
 {% include 'partials/content_safety.j2' %}
 
