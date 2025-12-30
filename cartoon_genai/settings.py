@@ -14,7 +14,7 @@ class Settings(BaseSettings):
 
     anthropic_api_key: str
     anthropic_model: str = "claude-opus-4-5-20251101"
-    anthropic_validation_model: str = "claude-sonnet-4-5-20250929"
+    anthropic_base_model: str = "claude-sonnet-4-5-20250929"
 
     leonardo_api_key: str
 

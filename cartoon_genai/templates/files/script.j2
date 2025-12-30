@@ -104,8 +104,6 @@ Use `scene_type: effect` for sound/visual moments with effect text overlay:
   scene_type: effect
   location: abandoned_apartment
   description: "The door handle turns on its own - or someone is on the other side. She freezes, watching the metal rotate with agonizing slowness. Every creak of the hinges feels deafening in the silence."
-  visual_prompt: "Close-up, door handle turning slowly, dusk light"
-  audio_prompt: "Door creaking open"
   text: "CREEAK"
 ```
 
@@ -127,8 +125,6 @@ Use `scene_type: establishing` when moving to a NEW location:
   scene_type: establishing
   location: waterfront_warehouse
   description: "The docks where Johnny died three months ago. She hasn't been back since the night they dumped his body in the harbor. The fog feels thicker here, carrying memories she'd rather forget."
-  visual_prompt: "Abandoned warehouse silhouettes at dusk, fog rolling off dark water"
-  audio_prompt: "Distant foghorn, water lapping"
   text: "[solemn] The docks. [pause] Silent."
 ```
 
@@ -255,31 +251,10 @@ text: "[haunted] Forty days alone."
 ```yaml
 scene_type: dialogue
 character: narrator
-visual_prompt: "Wide shot, pale shambling figures in distant field at dusk"
 text: "[haunted] They came."
 ```
 
 {% include 'partials/locations.j2' %}
-
-## Visual Style (AUTO-APPENDED to every prompt)
-
-```
-{{ group.style.art_direction }}
-```
-
-**CRITICAL**: This art_direction is AUTO-APPENDED to every visual_prompt. Follow these rules:
-
-1. **Keep prompts SHORT** (15-20 words) — art_direction adds 10-15 more
-2. **NEVER repeat style words** already in art_direction above
-3. **NEVER use color modifiers** — art_direction handles color grading:
-   - ❌ "golden sunset" → ✅ "sunset"
-   - ❌ "warm afternoon light" → ✅ "afternoon light"
-   - ❌ "cold blue moonlight" → ✅ "moonlight"
-   - ❌ "desaturated tones" → ✅ (already in art_direction)
-4. **NEVER use style adjectives** — let art_direction handle:
-   - ❌ "gritty", "cinematic", "dramatic", "atmospheric"
-   - ❌ "moody lighting", "harsh shadows" (if in art_direction)
-5. **Use neutral lighting words**: "afternoon light", "dusk", "dawn", "night", "candlelight"
 
 {% if group.motifs %}
 ## Motifs
@@ -295,33 +270,19 @@ text: "[haunted] They came."
 ## Title Card
 
 For social media (Reels, TikTok, YouTube Shorts):
-- **visual_prompt**: Dramatic image that evokes the episode mood. Use key visual from the story - a striking moment, symbolic object, or atmospheric shot.
 - **tagline**: Short catchy phrase (3-7 words) that hooks viewers. Will be overlaid on title image.
 - **description**: 1-2 sentences for post caption. Creates curiosity without spoilers.
-
-**CRITICAL: visual_prompt must contain ONLY scene description. NEVER include:**
-- Episode title or any text
-- Words, letters, numbers, signs with text
-- Character names as visible text
-- Any typography or lettering
-- Color/style words (art_direction handles this): "golden", "gritty", "cinematic"
-- "Focus on faces" if showing silhouettes
-
-**Title card gets art_direction appended too!** Keep it SHORT (15-20 words).
 
 EXAMPLES:
 ```yaml
 title_card:
-  visual_prompt: "Rain-soaked fedora on floor, neon reflections"  # 7 words
   tagline: "Some debts can't be paid"
+  description: "When the past comes collecting, running isn't an option."
 
 title_card:
-  visual_prompt: "Silhouette of two figures on empty highway at dusk, abandoned cars"  # 12 words
   tagline: "Hope dies last"
+  description: "Two strangers. One highway. No way back."
 ```
-
-❌ BAD: "Silhouette against golden sunset with warm cinematic lighting" (conflicts with art_direction)
-✅ GOOD: "Silhouette of two figures on highway at dusk" (neutral, lets art_direction style it)
 
 ## Scene Format
 
@@ -329,12 +290,9 @@ title_card:
 - **id**: Scene number (1-30)
 - **scene_type**: "dialogue", "effect", or "establishing"
 - **location**: ID from available locations
+- **surroundings**: Visual environment description (see below)
 - **description**: Literary description (1-2 sentences) - see below
-- **visual_prompt**: Scene description for image generation
-- **shot_type**: Shot framing (controls character reference usage)
 - **motion_type**: Camera motion (push_in, pull_out, pan_left, pan_right, drift, bullet_time)
-- **motion_prompt**: Descriptive motion
-- **audio_prompt**: ACTION sounds only - NEVER weather/ambient
 - **transition**: cut, fade, or dissolve
 - **beat**: hook, conflict, complication, decision, or ending
 - **emotion**: Target feeling (unease, determination, dread, anguish, resolve)
@@ -369,17 +327,14 @@ If you extract just the `description` fields from all scenes and read them in or
 # Horror/thriller example:
 - id: 1
   description: "She wakes from another nightmare - the same one that's haunted her for forty days. Sweat beads on her forehead as morning light cuts through the boarded windows. The fear hasn't faded."
-  visual_prompt: "Close-up, dark-haired woman's eyes snapping open in darkness"
 
 # Adventure/fairytale example:
 - id: 5
   description: "A torn piece of Mother's dress caught on the brambles. She passed this way recently - within hours, the fabric still damp with morning dew. The trail leads deeper into the forbidden forest."
-  visual_prompt: "Medium shot, young girl examining cloth on thorns, forest path"
 
 # Mystery/discovery example:
 - id: 12
   description: "Fresh footprints in the dust - but the wrong size. Someone else reached here first, and recently. She's not alone anymore, and whoever it is might still be nearby."
-  visual_prompt: "Medium shot, dusty floor, fresh footprints visible"
 ```
 
 **WHY THIS MATTERS:**
@@ -406,6 +361,53 @@ This should read like prose, not scene notes.
 - "Things are getting worse." — vague, doesn't advance story
 - "Interior shot of pharmacy." — technical note, not narrative
 
+## Surroundings (CRITICAL for Visual Consistency)
+
+The `surroundings` field describes the physical environment for image generation consistency.
+
+**RULE: If location stays the same, surroundings MUST be IDENTICAL.**
+
+When consecutive scenes happen in the same place, copy the exact same surroundings text. This prevents the AI from generating inconsistent images (jumping between interior/exterior, changing room layout, etc.).
+
+**WHAT TO INCLUDE:**
+- Interior/exterior (inside building, outside, vehicle interior)
+- Key visible elements (walls, windows, furniture, sky, trees)
+- Lighting conditions (dim interior, bright daylight, candlelit)
+- Distinctive features (ruined walls, dusty floor, rain outside window)
+
+**EXAMPLES:**
+```yaml
+# Scene 5 - entering pharmacy
+- id: 5
+  location: pharmacy
+  surroundings: "Interior of abandoned pharmacy. Dusty shelves, broken glass on floor, dim light through boarded windows. Ransacked medicine cabinets."
+  description: "She pushes through the door..."
+
+# Scene 6 - still in pharmacy (SAME surroundings)
+- id: 6
+  location: pharmacy
+  surroundings: "Interior of abandoned pharmacy. Dusty shelves, broken glass on floor, dim light through boarded windows. Ransacked medicine cabinets."
+  description: "Movement behind the counter..."
+
+# Scene 7 - still in pharmacy (SAME surroundings)
+- id: 7
+  location: pharmacy
+  surroundings: "Interior of abandoned pharmacy. Dusty shelves, broken glass on floor, dim light through boarded windows. Ransacked medicine cabinets."
+  description: "She ducks behind a shelf..."
+
+# Scene 8 - moving outside (NEW surroundings)
+- id: 8
+  location: street
+  surroundings: "Exterior street at dusk. Ruined storefronts, overturned cars, debris everywhere. Orange sunset sky, long shadows."
+  description: "She bursts out onto the street..."
+```
+
+**COMMON MISTAKES:**
+- ❌ Changing surroundings mid-conversation (interior → exterior)
+- ❌ Adding new elements that weren't there before
+- ❌ Vague surroundings like "pharmacy" instead of describing the space
+- ❌ Forgetting to copy surroundings for consecutive scenes in same location
+
 EXAMPLE - Location change with all three types:
 ```yaml
 # Establishing - name the place and its significance
@@ -413,17 +415,15 @@ EXAMPLE - Location change with all three types:
   scene_type: establishing
   location: dark_forest
   description: "The edge of the forbidden forest. This is where Mother's trail went cold - and where it picks up again. The mist obscures everything past fifty feet."
-  visual_prompt: "Forest edge at dusk, mist between ancient trees"
-  audio_prompt: "Distant owl, leaves rustling"
   text: "[solemn] Mother's path. Into the dark."
+  motion_type: drift
 
 # Effect - show discovery without dialogue
 - id: 6
   scene_type: effect
   location: dark_forest
   description: "A fresh footprint in the mud. Someone passed recently - within the hour, judging by how little the rain has disturbed it. She crouches to examine it closer."
-  visual_prompt: "Close-up, footprint in forest mud"
-  audio_prompt: "Twigs snapping"
+  motion_type: push_in
 
 # Dialogue - character reacts with CONTEXT
 - id: 7
@@ -432,11 +432,9 @@ EXAMPLE - Location change with all three types:
   description: "She recognizes the boot pattern - Mother's favorite walking shoes. After forty days of searching, finally a lead. But something feels wrong about how easy this was."
   character: protagonist
   text: "[tense] Mother's boots. She came this way."
-  visual_prompt: "Medium shot, young woman crouching in forest"
-  audio_prompt: "Cloth rustling"
+  motion_type: drift
 ```
 
-Note: "at dusk" instead of "crimson sky" — let art_direction handle color grading.
 Note: Dialogue names WHO ("Mother's boots") instead of just "Found her here."
 
 ## Motion Type (REQUIRED)
@@ -460,245 +458,7 @@ EXAMPLES:
 - Establishing shot: `motion_type: drift` or `motion_type: pan_left`
 - Action peak / frozen moment: `motion_type: bullet_time`
 
-## Motion Prompt (CRITICAL - Prevents Hallucinations)
-
-The I2V model (WAN) tries to animate EVERYTHING. The negative prompt handles what to avoid.
-The positive motion prompt should ONLY describe CAMERA action - nothing else.
-
-**MOTION PROMPT = CAMERA ACTION ONLY**
-
-| motion_type | motion_prompt (USE EXACTLY) |
-|-------------|----------------------------|
-| push_in | "Camera pushes forward toward subject" |
-| pull_out | "Camera pulls backward revealing scene" |
-| pan_left | "Camera pans smoothly to the left" |
-| pan_right | "Camera pans smoothly to the right" |
-| drift | "Camera drifts with parallax motion" |
-
-**RULES:**
-1. ONLY describe camera movement
-2. Keep it SHORT (3-5 words)
-3. NEVER mention subjects, people, objects, or vehicles
-4. NEVER use negations ("no", "not", "don't")
-5. NEVER mention what shouldn't happen
-
-**BANNED WORDS in motion_prompt (trigger the thing you're avoiding):**
-- "frozen", "still", "stationary" (makes model think about motion)
-- "no movement", "nothing moves" (mentions movement)
-- "people", "walking", "running" (mentions people/action)
-- "vehicles", "cars", "driving" (mentions vehicles)
-- "coming to life", "awakening" (triggers animation)
-
-**The negative prompt (handled by system) blocks unwanted motion.**
-Your job: describe ONLY the camera. Keep it minimal.
-
-### VEHICLE/CAR SCENES (MAXIMUM STRICT)
-
-**Car interiors, dashboards, roads, highways = HIGHEST RISK for unwanted animation.**
-The I2V model ALWAYS tries to animate road moving or car driving.
-
-**FOR ANY SCENE WITH:**
-- Car interior / dashboard / steering wheel
-- Road / highway visible
-- Vehicle in frame
-- POV from inside vehicle
-
-**USE ONLY:**
-```yaml
-motion_type: drift
-motion_prompt: "Subtle parallax shift"
-```
-
-**NEVER USE** push_in/pull_out for vehicle scenes - triggers forward/backward road motion.
-
-**PREFER:** Shots that don't show the road receding (side window view, close-up on dashboard object, character face inside car).
-
-## Audio Prompt Rules
-
-Audio prompts are for ACTION SOUNDS that happen IN THIS SCENE - triggered by events, not ambient background.
-
-GOOD audio prompts (discrete action sounds):
-- "Door creaking open"
-- "Glass clinking, chair scraping"
-- "Footsteps on wet pavement"
-- "Match strike, paper rustling"
-- "Gunshot, body falling"
-- "Phone ringing"
-
-BAD audio prompts (ambient/weather - handled separately):
-- "Rain on windows" - ambient, not action
-- "Jazz music playing" - ambient for location
-- "Thunder rumbling" - weather
-- "City traffic" - ambient background
-- "Wind howling" - weather
-
-RULES:
-1. Audio prompt = sound effects from CHARACTER ACTIONS in the scene
-2. Weather sounds are NEVER in audio_prompt (ambient layer handles this)
-3. Background music/ambient is handled by location's ambient_prompt
-4. Keep it short: 2-4 discrete sounds maximum
-5. If no significant action sound, use: "Subtle cloth movement" or "Soft breathing"
-
 {% include 'partials/content_safety.j2' %}
-
-{% include 'partials/image_generation.j2' %}
-
-## Visual Prompt Rules
-
-Follow the Image Generation Guidelines above. Additional rules for script writing:
-
-### 1. CHARACTER DESCRIPTIONS (CRITICAL FOR CONSISTENCY)
-
-**ALWAYS INCLUDE in EVERY visual_prompt with a character:**
-1. **Gender**: "woman", "man", "girl", "boy" - NEVER omit
-2. **Hair color**: "blonde", "dark-haired", "grey-haired"
-3. **Key clothing** (from character description): "worn jacket", "flannel shirt"
-
-**Close-up/medium shots (has character ref):**
-- Still need gender + hair for reinforcement
-- Expression and action
-
-**Wide/dramatic angles (NO character ref):**
-- MUST include gender + hair + clothing
-- AI won't know character otherwise
-
-**GOOD prompts:**
-```yaml
-# Close-up/medium - include gender + hair:
-visual_prompt: "Medium shot, dark-haired woman by window, concerned"
-visual_prompt: "Close-up, blonde man gripping knife, candlelight"
-
-# Wide/dramatic angles - include gender + hair + clothing:
-visual_prompt: "Low angle, blonde woman in worn flannel, mid-stride on highway"
-visual_prompt: "Wide shot, dark-haired bearded man in coat walking ruins"
-visual_prompt: "Silhouette, tall grey-haired woman against sunset"
-```
-
-**BAD prompts (missing identity):**
-```yaml
-visual_prompt: "Medium shot, figure by window"  # NO gender!
-visual_prompt: "Wide shot, person walking through ruins"  # NO hair/gender!
-visual_prompt: "Door swinging open, light streaming in"  # WHO is there?
-```
-
-**ONE CHARACTER MAXIMUM per visual prompt:**
-- Two people = AI failure
-- Use separate shots for each character
-
-### 2. SHOT TYPE (REQUIRED field)
-
-The `shot_type` field controls whether character reference images are used:
-
-| shot_type | Uses Character Ref | Best For |
-|-----------|-------------------|----------|
-| **close_up** | ✓ Yes | Emotional peaks, reactions, faces |
-| **extreme_close_up** | ✓ Yes | Critical objects, tension |
-| **medium_shot** | ✓ Yes | Dialogue, character in context |
-| **wide_shot** | ✗ No | Establishing, environments, scale |
-| **low_angle** | ✗ No | Power, threat, dominance |
-| **high_angle** | ✗ No | Vulnerability, isolation |
-| **dutch_angle** | ✗ No | Unease, chaos |
-| **bird_eye** | ✗ No | God view, isolation |
-| **worm_eye** | ✗ No | Extreme threat |
-| **over_shoulder** | ✗ No | POV, confrontation |
-| **silhouette** | ✗ No | Mystery, anonymity |
-| **pov** | ✗ No | First-person immersion |
-
-**WHY THIS MATTERS:**
-- Character reference = consistent faces BUT overrides camera angles
-- For dramatic angles, we SKIP character reference so prompt controls framing
-- **When no character ref: AI doesn't know what character looks like!**
-- **MUST include hair color, ethnicity, clothing in visual_prompt for wide/dramatic shots**
-
-**FOR SHOTS WITHOUT CHARACTER REFERENCE (dramatic angles, wide shots):**
-- INCLUDE PHYSICAL DESCRIPTION: hair color, ethnicity, clothing - AI won't know otherwise
-- Example: "dark-haired woman in worn jacket" NOT just "woman"
-- Example: "bearded man with grey hair" NOT just "man"
-- PREFER back views, silhouettes, or obscured faces when possible
-- Use "figure from behind", "back of head visible", "silhouette against light"
-- If face must be visible, use partial: "profile", "half-shadowed face"
-
-**CAMERA ANGLE PHRASING (what works vs what fails):**
-
-| ❌ Fails (vague) | ✅ Works (explicit) |
-|-----------------|---------------------|
-| "Over shoulder view" | "Back of shoulder in foreground, subject ahead" |
-| "High angle" | "Overhead view looking down at subject" |
-| "Low angle" | "Shot from ground level looking up" |
-| "From behind reaching" | "Back view, figure reaching forward" |
-| "Two hands clasped" | "Single person's hands clasped" (avoids 4 hands) |
-
-**ALWAYS describe what's VISIBLE, not camera position:**
-- ❌ "Over shoulder view of man" → ✅ "Man from behind, shoulder visible in foreground"
-- ❌ "High angle looking down" → ✅ "Overhead view down at woman from above"
-- ❌ "Low angle looking up" → ✅ "Shot from below, figure towering above"
-
-**RULES:**
-1. NEVER use more than 2 close-ups in a row
-2. Use dramatic angles for at least 30% of scenes
-3. Hook scene: dramatic angle REQUIRED (prefer back view or silhouette)
-4. Close-ups / medium_shot / extreme_close_up : ONLY at emotional peaks and on character introductions (max 3-4 per episode)
-
-**CRITICAL: shot_type MUST MATCH visual_prompt**
-
-The `shot_type` field and `visual_prompt` MUST describe the SAME framing:
-
-| shot_type | visual_prompt MUST start with |
-|-----------|-------------------------------|
-| close_up | "Close-up..." |
-| medium_shot | "Medium shot..." |
-| wide_shot | "Wide shot..." |
-| low_angle | "Low angle..." |
-| high_angle | "High angle..." |
-| dutch_angle | "Dutch angle..." |
-| silhouette | "Silhouette..." |
-| over_shoulder | "Over shoulder..." |
-
-**WRONG:** `shot_type: medium_shot` with `visual_prompt: "Wide shot, treeline..."`
-**RIGHT:** `shot_type: wide_shot` with `visual_prompt: "Wide shot, treeline..."`
-
-### 3. FOCUS ON WHAT MATTERS (AVOID HANDS)
-
-- If scene is about an OBJECT/ENVIRONMENT, show that instead of character
-- Dead body scene → show the body, not detective looking at it
-- Evidence scene → show the evidence close-up
-- The speaking character doesn't have to be shown
-
-**CRITICAL: HANDS ARE HIGH-RISK - AVOID SHOWING THEM**
-
-| Instead of This | Use This |
-|-----------------|----------|
-| "hands holding ring" | "wedding ring on wooden surface, catching light" |
-| "hand gripping knife" | "knife blade in dramatic lighting" |
-| "hands clasped together" | "two silhouettes close" OR faces only |
-| "hand reaching toward" | "figure reaching" (crop/hide hand) |
-
-**For emotional moments: show FACES, not hand gestures.**
-
-### 4. DESCRIBING OTHER CHARACTERS
-
-- Use generic descriptions: "a shadowy figure", "a woman's silhouette"
-- Use relationship: "his partner", "the victim"
-- Use role: "the bartender", "a dock worker"
-
-### 5. ENVIRONMENT/LOCATION MARKERS
-
-**Style reference doesn't capture location. Add environment details to prompts.**
-
-For outdoor/establishing shots, include 1-2 location markers that ground the scene:
-
-| Setting | Visual Markers |
-|---------|----------------|
-| Russia/Eastern Europe | "Soviet-era buildings", "birch trees", "concrete blocks" |
-| American highways | "interstate signs", "strip mall", "pickup trucks" |
-| Urban decay | "graffiti walls", "chain-link fence", "boarded windows" |
-
-**Indoor shots:** Add furniture style, window views, or wall details that match setting.
-
-### 6. AVOID PARTICLE EFFECTS
-
-NO: dust, particles, sparks, embers, debris, smoke wisps, falling leaves, rain drops
-These create chaotic motion when animated. Use static elements: fog, haze, mist
 
 ## Dialogue Writing Rules (CRITICAL FOR TTS QUALITY)
 

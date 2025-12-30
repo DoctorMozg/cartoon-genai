@@ -1,0 +1,9 @@
+{% if guests %}
+## Guest Characters
+
+{% for guest in guests %}
+### {{ guest.id }}: {{ guest.name }}
+- {{ guest.description }}
+{% if guest.visual_prompt %}- Visual: {{ guest.visual_prompt }}{% endif %}
+{% endfor %}
+{% endif %}

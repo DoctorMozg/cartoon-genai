@@ -42,12 +42,9 @@ def _create_scene_from_spec(
         return EffectScene(
             id=s.id,
             location=s.location,
+            surroundings=s.surroundings,
             description=s.description,
-            visual_prompt=s.visual_prompt,
-            shot_type=s.shot_type,
             motion_type=s.motion_type,
-            motion_prompt=s.motion_prompt,
-            audio_prompt=s.audio_prompt,
             transition=s.transition,
             text=s.text,
             duration=s.duration,
@@ -56,24 +53,18 @@ def _create_scene_from_spec(
         return EstablishingScene(
             id=s.id,
             location=s.location,
+            surroundings=s.surroundings,
             description=s.description,
-            visual_prompt=s.visual_prompt,
-            shot_type=s.shot_type,
             motion_type=s.motion_type,
-            motion_prompt=s.motion_prompt,
-            audio_prompt=s.audio_prompt,
             transition=s.transition,
             text=s.text,
         )
     return DialogueScene(
         id=s.id,
         location=s.location,
+        surroundings=s.surroundings,
         description=s.description,
-        visual_prompt=s.visual_prompt,
-        shot_type=s.shot_type,
         motion_type=s.motion_type,
-        motion_prompt=s.motion_prompt,
-        audio_prompt=s.audio_prompt,
         transition=s.transition,
         character=s.character,
         text=s.text,
@@ -93,7 +84,6 @@ def _spec_to_script(
     title_card = None
     if spec.title_card:
         title_card = TitleCard(
-            visual_prompt=spec.title_card.visual_prompt,
             tagline=spec.title_card.tagline,
             description=spec.title_card.description,
         )

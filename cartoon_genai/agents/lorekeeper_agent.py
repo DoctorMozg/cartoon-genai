@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent
 
-from cartoon_genai.commons.anthropic import get_anthropic_model
+from cartoon_genai.commons.anthropic import basic_anthropic_model
 from cartoon_genai.project.schemas import StoryBible
 from cartoon_genai.script.schemas import ScriptSpec
 from cartoon_genai.templates import render_template
@@ -38,9 +38,8 @@ class LorekeeperContext:
 
 
 def _create_lorekeeper_agent() -> Agent[None, ContinuityReport]:
-    model = get_anthropic_model()
     return Agent(
-        model=model,
+        model=basic_anthropic_model(),
         output_type=ContinuityReport,
         retries=2,
     )

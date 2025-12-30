@@ -40,11 +40,10 @@ class Character(BaseModel):
     signature: str
     want: str
     need: str
-    speech_pattern: str | None = None
+    speech_pattern: str = ""
     voice_id: str | None = None
     voice_settings: CharacterVoiceSettings | None = None
     image: str | None = None
-
 
 
 class Location(BaseModel):

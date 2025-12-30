@@ -11,7 +11,11 @@ from moviepy import VideoFileClip
 from cartoon_genai.audio.constants import AUDIO_EXT, DIALOGUE_SUFFIX, SCENE_FILE_PATTERN
 from cartoon_genai.audio.timing import SpeechTiming, load_timing
 from cartoon_genai.groups.schemas.group import Group
-from cartoon_genai.script.schemas.script import DialogueScene, EffectScene, EstablishingScene
+from cartoon_genai.script.schemas.script import (
+    DialogueScene,
+    EffectScene,
+    EstablishingScene,
+)
 from cartoon_genai.subtitles.box_types import BoxType
 from cartoon_genai.subtitles.generator import (
     generate_effect_frames,

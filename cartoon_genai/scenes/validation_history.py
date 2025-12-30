@@ -19,7 +19,6 @@ class ValidationAttemptRecord(BaseModel):
     prompt_used: str
     score: MatchScore
     issues: list[str] = Field(default_factory=list)
-    prompt_suggestion: str | None = None
     candidate_file: str
 
 
@@ -41,13 +40,12 @@ class ValidationHistoryCollector:
         self._attempts: list[ValidationAttemptRecord] = []
         self._timestamp = datetime.now(UTC).isoformat()
 
-    def add_attempt(  # noqa: PLR0913
+    def add_attempt(
         self,
         attempt: int,
         prompt_used: str,
         score: MatchScore,
         issues: list[str],
-        prompt_suggestion: str | None,
         candidate_file: str,
     ) -> None:
         record = ValidationAttemptRecord(
@@ -55,7 +53,6 @@ class ValidationHistoryCollector:
             prompt_used=prompt_used,
             score=score,
             issues=issues,
-            prompt_suggestion=prompt_suggestion,
             candidate_file=candidate_file,
         )
         self._attempts.append(record)

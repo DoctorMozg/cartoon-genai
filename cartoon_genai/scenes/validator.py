@@ -12,7 +12,6 @@ from cartoon_genai.agents.scene_validator_agent import (
     ValidationContext,
     ValidationResult,
     compare_scores,
-    get_safe_prompt,
     is_acceptable,
     validate_scene,
 )
@@ -39,7 +38,6 @@ def _handle_moderation_error(
         prompt_used=current_prompt,
         score=MatchScore.SCORE_1,
         issues=[f"Content moderation: {e.reason}"],
-        prompt_suggestion=None,
         candidate_file="(blocked by moderation)",
     )
     previous_attempts.append(
@@ -156,12 +154,6 @@ async def generate_with_validation(ctx: GenerationContext) -> GenerationResult:
             _handle_moderation_error(
                 e, attempt_num, current_prompt, history, previous_attempts
             )
-            current_prompt = await get_safe_prompt(
-                original_prompt=ctx.expanded_prompt,
-                moderation_error=e.reason,
-                previous_attempts=previous_attempts,
-            )
-            logger.info("LLM suggested safe prompt: %s...", current_prompt[:80])
             continue
 
         candidate_name = CANDIDATE_PATTERN.format(attempt_num, filename)
@@ -175,7 +167,6 @@ async def generate_with_validation(ctx: GenerationContext) -> GenerationResult:
             scene_description=ctx.scene_description,
             character_description=ctx.character_description,
             previous_attempts=previous_attempts if previous_attempts else None,
-            current_negative_prompt=current_negative,
             is_narrator_scene=ctx.is_narrator_scene,
         )
         result = await validate_scene(val_ctx)
@@ -185,7 +176,6 @@ async def generate_with_validation(ctx: GenerationContext) -> GenerationResult:
             prompt_used=current_prompt,
             score=result.match_score,
             issues=result.issues,
-            prompt_suggestion=result.prompt_suggestion,
             candidate_file=str(candidate_path),
         )
 
@@ -222,14 +212,6 @@ async def generate_with_validation(ctx: GenerationContext) -> GenerationResult:
                 prompt_used=current_prompt,
                 negative_prompt_used=current_negative,
             )
-
-        if attempt_num < ctx.max_retries:
-            if result.prompt_suggestion:
-                current_prompt = result.prompt_suggestion
-                logger.info("Using suggested prompt: %s...", current_prompt[:80])
-            if result.negative_prompt_suggestion:
-                current_negative = result.negative_prompt_suggestion
-                logger.info("Using suggested negative: %s...", current_negative[:80])
 
         logger.warning(
             "Attempt %d failed validation (score=%s)",

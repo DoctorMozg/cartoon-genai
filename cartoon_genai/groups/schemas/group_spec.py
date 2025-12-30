@@ -31,8 +31,7 @@ class CharacterSpec(BaseModel):
     need: str = Field(
         description="Must learn - conflicts with want, drives transformation"
     )
-    speech_pattern: str | None = Field(
-        default=None,
+    speech_pattern: str = Field(
         description="How this character speaks: verbal tics, common phrases, "
         "delivery style, vocabulary level. E.g. 'Terse, military jargon, says Dammit "
         "when frustrated, never uses contractions'",

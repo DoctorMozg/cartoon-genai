@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import logging
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from pydub import AudioSegment
@@ -26,6 +27,7 @@ from cartoon_genai.audio.constants import (
 )
 from cartoon_genai.audio.mixer import AudioMixer, limit_peaks, normalize_to_target
 from cartoon_genai.audio.timing import save_timing
+from cartoon_genai.cameraman.storage import load_visuals
 from cartoon_genai.commons.elevenlabs import ElevenLabsClient, get_elevenlabs_client
 from cartoon_genai.groups import Group, load_group
 from cartoon_genai.project import load_project, load_series
@@ -40,6 +42,32 @@ from cartoon_genai.script.schemas.script import (
 from cartoon_genai.script.storage import load_script
 
 logger = logging.getLogger(__name__)
+
+DEFAULT_AUDIO_PROMPT = "Subtle ambient sounds"
+
+
+@dataclass
+class SceneAudioContext:
+    scene: DialogueScene | EstablishingScene
+    group: Group
+    project: Project
+    audio_dir: Path
+    guests: list[GuestCharacter] = field(default_factory=list)
+    audio_prompt: str | None = None
+
+
+def _get_audio_prompt_from_visuals(
+    scene_id: int,
+    project_id: str,
+    episode_num: int | None,
+    title: str,
+) -> str:
+    visuals = load_visuals(project_id, episode_num, title)
+    if visuals:
+        for scene in visuals.scenes:
+            if scene.scene_id == scene_id:
+                return scene.audio_prompt
+    return DEFAULT_AUDIO_PROMPT
 
 
 def _get_voice_id(
@@ -114,36 +142,32 @@ def _get_client_for_character(
     return get_elevenlabs_client(stability=stability, style=style)
 
 
-def generate_scene_audio(
-    scene: DialogueScene | EstablishingScene,
-    group: Group,
-    project: Project,
-    audio_dir: Path,
-    guests: list[GuestCharacter] | None = None,
-) -> int:
-    logger.info("Generating audio for scene %d", scene.id)
+def generate_scene_audio(ctx: SceneAudioContext) -> int:
+    logger.info("Generating audio for scene %d", ctx.scene.id)
 
-    character_id = scene.character if isinstance(scene, DialogueScene) else "narrator"
-    client = _get_client_for_character(group, character_id, project)
-    base_name = SCENE_FILE_PATTERN.format(scene.id)
+    character_id = (
+        ctx.scene.character if isinstance(ctx.scene, DialogueScene) else "narrator"
+    )
+    client = _get_client_for_character(ctx.group, character_id, ctx.project)
+    base_name = SCENE_FILE_PATTERN.format(ctx.scene.id)
 
-    has_dialogue = bool(scene.text and scene.text.strip())
+    has_dialogue = bool(ctx.scene.text and ctx.scene.text.strip())
 
     if has_dialogue:
-        voice_id = _get_voice_id(group, character_id, guests)
+        voice_id = _get_voice_id(ctx.group, character_id, ctx.guests)
         dialogue_bytes, timing = client.generate_speech_with_timing(
-            text=scene.text, voice_id=voice_id
+            text=ctx.scene.text, voice_id=voice_id
         )
         dialogue = _bytes_to_audio(dialogue_bytes)
-        dialogue = normalize_to_target(dialogue, project.mix.dialogue_target_db)
+        dialogue = normalize_to_target(dialogue, ctx.project.mix.dialogue_target_db)
     else:
         dialogue = None
         timing = None
 
-    silence_ms = project.mix.scene_end_silence_ms or DEFAULT_SCENE_END_SILENCE_MS
+    silence_ms = ctx.project.mix.scene_end_silence_ms or DEFAULT_SCENE_END_SILENCE_MS
 
     if has_dialogue and dialogue is not None and timing is not None:
-        dialogue_path = audio_dir / f"{base_name}{DIALOGUE_SUFFIX}.wav"
+        dialogue_path = ctx.audio_dir / f"{base_name}{DIALOGUE_SUFFIX}.wav"
         dialogue.export(str(dialogue_path), format="wav")
         save_timing(timing, dialogue_path)
         logger.debug("Saved dialogue: %s", dialogue_path)
@@ -154,10 +178,11 @@ def generate_scene_audio(
         sfx_target_ms = int(DEFAULT_ESTABLISHING_DURATION_S * 1000)
 
     sfx_duration = sfx_target_ms / 1000.0
-    sfx = _generate_sfx(scene.audio_prompt, sfx_duration, client)
-    sfx = normalize_to_target(sfx, project.mix.sfx_target_db)
+    sfx_prompt = ctx.audio_prompt or DEFAULT_AUDIO_PROMPT
+    sfx = _generate_sfx(sfx_prompt, sfx_duration, client)
+    sfx = normalize_to_target(sfx, ctx.project.mix.sfx_target_db)
 
-    sfx_path = audio_dir / f"{base_name}{SFX_SUFFIX}.wav"
+    sfx_path = ctx.audio_dir / f"{base_name}{SFX_SUFFIX}.wav"
     sfx.export(str(sfx_path), format="wav")
     logger.debug("Saved SFX: %s", sfx_path)
 
@@ -166,12 +191,12 @@ def generate_scene_audio(
 
     if has_dialogue and dialogue is not None:
         mixer = AudioMixer(
-            dialogue_volume_db=project.mix.dialogue_volume_db,
-            sfx_volume_db=project.mix.sfx_volume_db,
-            dialogue_target_db=project.mix.dialogue_target_db,
-            sfx_target_db=project.mix.sfx_target_db,
-            mix_target_db=project.mix.mix_target_db,
-            max_peak_db=project.mix.max_peak_db,
+            dialogue_volume_db=ctx.project.mix.dialogue_volume_db,
+            sfx_volume_db=ctx.project.mix.sfx_volume_db,
+            dialogue_target_db=ctx.project.mix.dialogue_target_db,
+            sfx_target_db=ctx.project.mix.sfx_target_db,
+            mix_target_db=ctx.project.mix.mix_target_db,
+            max_peak_db=ctx.project.mix.max_peak_db,
         )
         silence = AudioSegment.silent(duration=silence_ms)
         dialogue_with_tail = dialogue + silence
@@ -180,7 +205,7 @@ def generate_scene_audio(
         silence = AudioSegment.silent(duration=silence_ms)
         mixed = sfx_for_mix + silence
 
-    mixed_path = audio_dir / f"{base_name}.wav"
+    mixed_path = ctx.audio_dir / f"{base_name}.wav"
     mixed.export(str(mixed_path), format="wav")
     logger.info("Saved mixed audio: %s (%d ms)", mixed_path, len(mixed))
 
@@ -191,6 +216,7 @@ def generate_effect_audio(
     scene: EffectScene,
     project: Project,
     audio_dir: Path,
+    audio_prompt: str | None = None,
 ) -> int:
     logger.info(
         "Generating effect audio for scene %d (%.1fs)", scene.id, scene.duration
@@ -202,7 +228,8 @@ def generate_effect_audio(
     duration_ms = int(scene.duration * 1000)
     silence_ms = project.mix.scene_end_silence_ms or DEFAULT_SCENE_END_SILENCE_MS
 
-    sfx = _generate_sfx(scene.audio_prompt, scene.duration + 0.5, client)
+    sfx_prompt = audio_prompt or DEFAULT_AUDIO_PROMPT
+    sfx = _generate_sfx(sfx_prompt, scene.duration + 0.5, client)
     sfx = normalize_to_target(sfx, project.mix.sfx_target_db)
 
     sfx_path = audio_dir / f"{base_name}{SFX_SUFFIX}.wav"
@@ -459,10 +486,21 @@ def generate_episode_audio(
             raise ValueError(msg)
 
     for scene in scenes:
+        audio_prompt = _get_audio_prompt_from_visuals(
+            scene.id, project_id, episode_num, script.title
+        )
         if isinstance(scene, EffectScene):
-            generate_effect_audio(scene, project, audio_dir)
+            generate_effect_audio(scene, project, audio_dir, audio_prompt)
         else:
-            generate_scene_audio(scene, group, project, audio_dir, guests)
+            ctx = SceneAudioContext(
+                scene=scene,
+                group=group,
+                project=project,
+                audio_dir=audio_dir,
+                guests=guests,
+                audio_prompt=audio_prompt,
+            )
+            generate_scene_audio(ctx)
 
     logger.info("Audio generation complete: %d scenes", len(scenes))
 
@@ -487,10 +525,20 @@ def generate_standalone_audio(
             raise ValueError(msg)
 
     for scene in scenes:
+        audio_prompt = _get_audio_prompt_from_visuals(
+            scene.id, project_id, None, script.title
+        )
         if isinstance(scene, EffectScene):
-            generate_effect_audio(scene, project, audio_dir)
+            generate_effect_audio(scene, project, audio_dir, audio_prompt)
         else:
-            generate_scene_audio(scene, group, project, audio_dir)
+            ctx = SceneAudioContext(
+                scene=scene,
+                group=group,
+                project=project,
+                audio_dir=audio_dir,
+                audio_prompt=audio_prompt,
+            )
+            generate_scene_audio(ctx)
 
     logger.info("Audio generation complete: %d scenes", len(scenes))
 

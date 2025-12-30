@@ -98,8 +98,7 @@ def show(
             typer.echo(f'      "{scene.text}"')
         else:
             typer.echo(f"\n  [{scene.id}] {scene.location} - effect")
-        typer.echo(f"      Visual: {scene.visual_prompt[:60]}...")
-        typer.echo(f"      Motion: {scene.motion_prompt[:40]}...")
+        typer.echo(f"      Motion: {scene.motion_type}")
         typer.echo(f"      → {scene.transition}")
 
 
@@ -119,7 +118,7 @@ def story(
         script = load_script(project_id, episode)
     except FileNotFoundError:
         typer.echo("Error: Script not found.", err=True)
-        raise typer.Exit(1)
+        raise typer.Exit(1) from None
 
     typer.echo(f"Story: {script.title}")
     if script.episode_number:

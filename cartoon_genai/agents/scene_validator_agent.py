@@ -10,7 +10,7 @@ from PIL import Image
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent, BinaryContent
 
-from cartoon_genai.commons.anthropic import get_anthropic_model
+from cartoon_genai.commons.anthropic import basic_anthropic_model
 from cartoon_genai.templates import render_template
 
 logger = logging.getLogger(__name__)
@@ -52,15 +52,7 @@ class ValidationResult(BaseModel):
     match_score: MatchScore = Field(description="How well the image matches the prompt")
     issues: list[str] = Field(
         default_factory=list,
-        description="List of issues found in the image",
-    )
-    prompt_suggestion: str | None = Field(
-        default=None,
-        description="Suggested prompt modification for better results",
-    )
-    negative_prompt_suggestion: str | None = Field(
-        default=None,
-        description="Suggested negative prompt to block unwanted elements",
+        description="List of specific issues found in the image",
     )
     recommended_character_id: str | None = Field(
         default=None,
@@ -70,7 +62,7 @@ class ValidationResult(BaseModel):
 
 def _create_validator_agent() -> Agent[None, ValidationResult]:
     return Agent(
-        model=get_anthropic_model(),
+        model=basic_anthropic_model(),
         output_type=ValidationResult,
         retries=2,
     )
@@ -114,52 +106,14 @@ class PreviousAttempt:
     issues: list[str]
 
 
-async def get_safe_prompt(
-    original_prompt: str,
-    moderation_error: str,
-    previous_attempts: list[PreviousAttempt] | None = None,
-) -> str:
-    logger.info("Getting safe prompt after moderation error")
-
-    attempts_data = None
-    if previous_attempts:
-        attempts_data = [
-            {
-                "num": a.num,
-                "prompt": a.prompt,
-                "score": a.score,
-                "issues": a.issues,
-            }
-            for a in previous_attempts
-        ]
-
-    prompt = render_template(
-        "scene_validator.j2",
-        visual_prompt=original_prompt,
-        previous_attempts=attempts_data,
-        moderation_error=moderation_error,
-    )
-
-    agent = _create_validator_agent()
-    result = await agent.run(prompt)
-    validation: ValidationResult = result.output
-
-    if validation.prompt_suggestion:
-        logger.info("Safe prompt suggestion: %s...", validation.prompt_suggestion[:80])
-        return validation.prompt_suggestion
-
-    return original_prompt
-
-
 @dataclass
 class ValidationContext:
     image_path: Path
     expanded_prompt: str
     scene_description: str | None = None
+    surroundings: str | None = None
     character_description: str | None = None
     previous_attempts: list[PreviousAttempt] | None = None
-    moderation_error: str | None = None
-    current_negative_prompt: str | None = None
     is_narrator_scene: bool = False
 
 
@@ -182,9 +136,8 @@ async def validate_scene(ctx: ValidationContext) -> ValidationResult:
         "scene_validator.j2",
         visual_prompt=ctx.expanded_prompt,
         scene_description=ctx.scene_description,
+        surroundings=ctx.surroundings,
         previous_attempts=attempts_data,
-        moderation_error=ctx.moderation_error,
-        current_negative_prompt=ctx.current_negative_prompt,
         character_description=ctx.character_description,
         is_narrator_scene=ctx.is_narrator_scene,
     )
@@ -197,17 +150,13 @@ async def validate_scene(ctx: ValidationContext) -> ValidationResult:
     validation: ValidationResult = result.output
 
     logger.info(
-        "Validation result: score=%s, issues=%d, has_suggestion=%s",
+        "Validation result: score=%s, issues=%d",
         validation.match_score.value,
         len(validation.issues),
-        validation.prompt_suggestion is not None,
     )
 
     if validation.issues:
         for issue in validation.issues:
             logger.debug("Issue: %s", issue)
-
-    if validation.prompt_suggestion:
-        logger.debug("Prompt suggestion: %s...", validation.prompt_suggestion[:100])
 
     return validation

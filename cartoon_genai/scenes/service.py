@@ -2,8 +2,12 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
 from pathlib import Path
 
+from cartoon_genai.cameraman.schemas import SceneVisuals, ShotType
+from cartoon_genai.cameraman.service import generate_scene_with_cameraman
+from cartoon_genai.cameraman.storage import load_visuals, save_scene_visuals
 from cartoon_genai.commons.leonardo import get_leonardo_client
 from cartoon_genai.groups import Group, load_group
 from cartoon_genai.groups.schemas import Character
@@ -22,7 +26,6 @@ from cartoon_genai.scenes.constants import (
     SCENE_WIDTH,
     SCENES_DIR,
 )
-from cartoon_genai.scenes.prompt import expand_prompt
 from cartoon_genai.scenes.title_card import generate_title_card_image
 from cartoon_genai.scenes.validator import GenerationContext, generate_with_validation
 from cartoon_genai.script.schemas import ScriptScene
@@ -33,6 +36,27 @@ logger = logging.getLogger(__name__)
 
 GenerateFn = Callable[[str, str | None], Awaitable[bytes]]
 _uploaded_images: dict[str, str] = {}
+
+
+@dataclass
+class SceneImageContext:
+    scene: ScriptScene
+    group: Group
+    scenes_dir: Path
+    all_scenes: list[ScriptScene]
+    project_id: str
+    title: str
+    episode_num: int | None = None
+    guests: list[GuestCharacter] = field(default_factory=list)
+    guests_dir: Path | None = None
+    previous_visuals: list[SceneVisuals] = field(default_factory=list)
+
+
+def _get_existing_visuals(
+    project_id: str, episode_num: int | None, title: str
+) -> list[SceneVisuals]:
+    visuals = load_visuals(project_id, episode_num, title)
+    return visuals.scenes if visuals else []
 
 
 def _get_scenes_dir(project_id: str, episode_num: int | None) -> Path:
@@ -194,88 +218,85 @@ def _get_character_description(
     return None
 
 
-async def generate_scene_image(
-    scene: ScriptScene,
+def _create_image_generator(
     group: Group,
-    scenes_dir: Path,
-    guests: list[GuestCharacter] | None = None,
-    guests_dir: Path | None = None,
-) -> Path:
-    filename = SCENE_FILE_PATTERN.format(scene.id)
-    output_path = scenes_dir / filename
+    guests: list[GuestCharacter] | None,
+    guests_dir: Path | None,
+    style_image_id: str,
+    style_uuid: str | None,
+) -> Callable[[str, str, ShotType, bool, ScriptScene], Awaitable[bytes]]:
+    async def generate_image(
+        prompt: str,
+        negative_prompt: str,
+        _shot_type: ShotType,
+        use_char_ref: bool,
+        scene: ScriptScene,
+    ) -> bytes:
+        char_image_id = None
+
+        if use_char_ref:
+            char_path = _get_character_image_path(group, scene, guests, guests_dir)
+            if char_path:
+                char_image_id = await _ensure_uploaded(char_path)
+
+        full_negative = SCENE_NEGATIVE_PROMPT
+        if negative_prompt:
+            full_negative = f"{SCENE_NEGATIVE_PROMPT}, {negative_prompt}"
+
+        client = get_leonardo_client()
+        return await client.generate_image(
+            prompt=prompt,
+            width=SCENE_WIDTH,
+            height=SCENE_HEIGHT,
+            style_image_id=style_image_id,
+            character_image_id=char_image_id,
+            negative_prompt=full_negative,
+            style_uuid=style_uuid,
+        )
+
+    return generate_image
+
+
+async def generate_scene_image(ctx: SceneImageContext) -> tuple[SceneVisuals, Path]:
+    filename = SCENE_FILE_PATTERN.format(ctx.scene.id)
+    output_path = ctx.scenes_dir / filename
 
     if output_path.exists():
         logger.info(
-            "Image already exists, skipping scene %d: %s", scene.id, output_path
+            "Image already exists, skipping scene %d: %s", ctx.scene.id, output_path
         )
-        return output_path
+        existing = _get_existing_visuals(ctx.project_id, ctx.episode_num, ctx.title)
+        for v in existing:
+            if v.scene_id == ctx.scene.id:
+                return v, output_path
+        placeholder = SceneVisuals(
+            scene_id=ctx.scene.id, visual_prompt="", shot_type="medium_shot"
+        )
+        return placeholder, output_path
 
-    logger.info("Generating image for scene %d", scene.id)
+    logger.info("Generating image for scene %d", ctx.scene.id)
 
-    expanded_prompt = expand_prompt(scene.visual_prompt, group)
-    logger.debug("Expanded prompt: %s", expanded_prompt[:100])
-
-    style_path = _get_style_image_path(group)
+    style_path = _get_style_image_path(ctx.group)
     style_image_id = await _ensure_uploaded(style_path)
-    style_uuid = group.style.phoenix_style_uuid
+    style_uuid = ctx.group.style.phoenix_style_uuid
 
-    use_char_ref = scene.shot_type in ("close_up", "extreme_close_up", "medium_shot")
-    char_image_id = None
-    char_path = None
-    if use_char_ref:
-        char_path = _get_character_image_path(group, scene, guests, guests_dir)
-        char_image_id = await _ensure_uploaded(char_path) if char_path else None
+    generate_image_fn = _create_image_generator(
+        ctx.group, ctx.guests, ctx.guests_dir, style_image_id, style_uuid
+    )
 
-    def make_generate_fn(char_ref_id: str | None) -> GenerateFn:
-        async def generate_fn(prompt: str, negative: str | None) -> bytes:
-            client = get_leonardo_client()
-            return await client.generate_image(
-                prompt=prompt,
-                width=SCENE_WIDTH,
-                height=SCENE_HEIGHT,
-                style_image_id=style_image_id,
-                character_image_id=char_ref_id,
-                negative_prompt=negative,
-                style_uuid=style_uuid,
-            )
-
-        return generate_fn
-
-    escalate_fn = None
-    if not char_image_id:
-
-        async def escalate_fn(recommended_char_id: str | None) -> GenerateFn:
-            path = _resolve_escalation_char_path(
-                recommended_char_id, group, scene, guests, guests_dir
-            )
-            if path:
-                char_id = await _ensure_uploaded(path)
-                logger.info("Escalation: char ref %s", path.name)
-                return make_generate_fn(char_id)
-            return make_generate_fn(None)
-
-    is_narrator = isinstance(scene, DialogueScene) and scene.character == "narrator"
-    char_desc = _get_character_description(group, scene, guests)
-    scene_desc = scene.description if scene.description else None
-
-    gen_ctx = GenerationContext(
+    visuals, path = await generate_scene_with_cameraman(
+        scene=ctx.scene,
+        group=ctx.group,
+        all_scenes=ctx.all_scenes,
+        generate_image_fn=generate_image_fn,
         output_path=output_path,
-        expanded_prompt=expanded_prompt,
-        generate_fn=make_generate_fn(char_image_id),
-        negative_prompt=SCENE_NEGATIVE_PROMPT,
-        scene_description=scene_desc,
-        character_description=char_desc,
-        escalate_fn=escalate_fn,
-        is_narrator_scene=is_narrator,
+        guests=ctx.guests,
+        previous_visuals=ctx.previous_visuals,
     )
-    result = await generate_with_validation(gen_ctx)
-    logger.info(
-        "Scene %d complete: score=%s, attempt=%d",
-        scene.id,
-        result.score.value,
-        result.attempt,
-    )
-    return result.path
+
+    save_scene_visuals(visuals, ctx.project_id, ctx.episode_num, ctx.title)
+    logger.info("Scene %d complete: %s", ctx.scene.id, visuals.shot_type)
+    return visuals, path
 
 
 def _get_guests_dir(project_id: str) -> Path:
@@ -390,8 +411,27 @@ async def generate_episode_scenes(
             msg = f"Scene {scene_id} not found"
             raise ValueError(msg)
 
+    all_scenes = script.scenes
+    previous_visuals: list[SceneVisuals] = _get_existing_visuals(
+        project_id, episode_num, script.title
+    )
+
     for scene in scenes:
-        await generate_scene_image(scene, group, scenes_dir, guests, guests_dir)
+        ctx = SceneImageContext(
+            scene=scene,
+            group=group,
+            scenes_dir=scenes_dir,
+            all_scenes=all_scenes,
+            project_id=project_id,
+            title=script.title,
+            episode_num=episode_num,
+            guests=guests or [],
+            guests_dir=guests_dir,
+            previous_visuals=previous_visuals,
+        )
+        visuals, _ = await generate_scene_image(ctx)
+        if visuals.scene_id not in [v.scene_id for v in previous_visuals]:
+            previous_visuals.append(visuals)
 
     logger.info("Scene generation complete: %d scenes", len(scenes))
 
@@ -419,7 +459,23 @@ async def generate_standalone_scenes(
             msg = f"Scene {scene_id} not found"
             raise ValueError(msg)
 
+    all_scenes = script.scenes
+    previous_visuals: list[SceneVisuals] = _get_existing_visuals(
+        project_id, None, script.title
+    )
+
     for scene in scenes:
-        await generate_scene_image(scene, group, scenes_dir)
+        ctx = SceneImageContext(
+            scene=scene,
+            group=group,
+            scenes_dir=scenes_dir,
+            all_scenes=all_scenes,
+            project_id=project_id,
+            title=script.title,
+            previous_visuals=previous_visuals,
+        )
+        visuals, _ = await generate_scene_image(ctx)
+        if visuals.scene_id not in [v.scene_id for v in previous_visuals]:
+            previous_visuals.append(visuals)
 
     logger.info("Scene generation complete: %d scenes", len(scenes))

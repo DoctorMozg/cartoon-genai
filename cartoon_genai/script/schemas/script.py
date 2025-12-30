@@ -10,20 +10,6 @@ ModeType = Literal["serial", "standalone"]
 MotionType = Literal[
     "push_in", "pull_out", "pan_left", "pan_right", "drift", "bullet_time"
 ]
-ShotType = Literal[
-    "close_up",
-    "medium_shot",
-    "wide_shot",
-    "extreme_close_up",
-    "low_angle",
-    "high_angle",
-    "dutch_angle",
-    "bird_eye",
-    "worm_eye",
-    "over_shoulder",
-    "silhouette",
-    "pov",
-]
 BoxType = Literal[
     "speech",
     "thought",
@@ -50,12 +36,9 @@ BoxType = Literal[
 class BaseScene(BaseModel):
     id: int
     location: str
+    surroundings: str = ""
     description: str = ""
-    visual_prompt: str
-    shot_type: ShotType = "medium_shot"
     motion_type: MotionType = "drift"
-    motion_prompt: str = ""
-    audio_prompt: str
     transition: TransitionType = "cut"
 
 
@@ -84,7 +67,6 @@ ScriptScene = Annotated[
 
 
 class TitleCard(BaseModel):
-    visual_prompt: str
     tagline: str
     description: str
 

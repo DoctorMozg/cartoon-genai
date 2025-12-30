@@ -27,9 +27,8 @@ def blend_with_prev_sfx(
 
     blended = current.overlay(sfx_tail, position=0)
 
-    temp = NamedTemporaryFile(suffix=".wav", delete=False)
-    blended.export(temp.name, format="wav")
-    temp.close()
+    with NamedTemporaryFile(suffix=".wav", delete=False) as temp:
+        blended.export(temp.name, format="wav")
 
     logger.debug(
         "Blended %dms of SFX from %s into %s",
@@ -47,4 +46,3 @@ def cleanup_temp_files(temp_files: list[Path]) -> None:
             temp_path.unlink()
         except OSError:
             logger.warning("Failed to cleanup temp file: %s", temp_path)
-

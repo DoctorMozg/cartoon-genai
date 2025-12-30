@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from pathlib import Path
 
 from pydub import AudioSegment
@@ -8,13 +9,14 @@ from pydub import AudioSegment
 from cartoon_genai.animate.constants import (
     CLIP_FILE_PATTERN,
     CLIPS_DIR,
-    DEFAULT_MOTION,
+    DEFAULT_MOTION_TYPE,
     MOTION_NEGATIVE,
-    MOTION_PREFIX,
-    MOTION_SUFFIX,
+    MOTION_PROMPTS,
 )
 from cartoon_genai.audio.constants import AUDIO_DIR
 from cartoon_genai.audio.constants import SCENE_FILE_PATTERN as AUDIO_PATTERN
+from cartoon_genai.cameraman.schemas import MotionType
+from cartoon_genai.cameraman.storage import load_visuals
 from cartoon_genai.diffusion import generate_video
 from cartoon_genai.project import load_project
 from cartoon_genai.project.storage import get_episode_path, get_project_path
@@ -23,6 +25,16 @@ from cartoon_genai.script.schemas import ScriptScene
 from cartoon_genai.script.storage import load_script
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass
+class ClipContext:
+    scene: ScriptScene
+    base_path: Path
+    clips_dir: Path
+    motion_type: MotionType
+    inference_steps: int | None = None
+    draft_mode: bool = False
 
 
 def _get_clips_dir(project_id: str, episode_num: int | None) -> Path:
@@ -50,31 +62,28 @@ def _get_audio_duration(base_path: Path, scene_id: int) -> float | None:
     return len(audio) / 1000.0
 
 
-def generate_scene_clip(
-    scene: ScriptScene,
-    base_path: Path,
-    clips_dir: Path,
-    inference_steps: int | None = None,
-    draft_mode: bool = False,
-) -> Path:
-    clip_filename = CLIP_FILE_PATTERN.format(scene.id)
-    clip_path = clips_dir / clip_filename
+def generate_scene_clip(ctx: ClipContext) -> Path:
+    clip_filename = CLIP_FILE_PATTERN.format(ctx.scene.id)
+    clip_path = ctx.clips_dir / clip_filename
 
     if clip_path.exists():
-        logger.info("Clip already exists, skipping scene %d: %s", scene.id, clip_path)
+        logger.info(
+            "Clip already exists, skipping scene %d: %s", ctx.scene.id, clip_path
+        )
         return clip_path
 
-    logger.info("Generating video clip for scene %d", scene.id)
+    logger.info("Generating video clip for scene %d", ctx.scene.id)
 
-    image_path = _get_scene_image_path(base_path, scene.id)
+    image_path = _get_scene_image_path(ctx.base_path, ctx.scene.id)
     if not image_path.exists():
         msg = f"Scene image not found: {image_path}"
         raise FileNotFoundError(msg)
 
-    base_motion = scene.motion_prompt or DEFAULT_MOTION
-    motion_prompt = f"{MOTION_PREFIX}{base_motion}{MOTION_SUFFIX}"
+    motion_prompt = MOTION_PROMPTS.get(
+        ctx.motion_type, MOTION_PROMPTS[DEFAULT_MOTION_TYPE]
+    )
 
-    target_duration = _get_audio_duration(base_path, scene.id)
+    target_duration = _get_audio_duration(ctx.base_path, ctx.scene.id)
 
     params: dict[str, object] = {
         "image_path": image_path,
@@ -82,11 +91,11 @@ def generate_scene_clip(
         "negative_prompt": MOTION_NEGATIVE,
         "output_path": clip_path,
         "target_duration": target_duration,
-        "seed": scene.id,
-        "draft_mode": draft_mode,
+        "seed": ctx.scene.id,
+        "draft_mode": ctx.draft_mode,
     }
-    if inference_steps is not None:
-        params["inference_steps"] = inference_steps
+    if ctx.inference_steps is not None:
+        params["inference_steps"] = ctx.inference_steps
 
     generate_video(**params)  # type: ignore[arg-type]
 
@@ -117,10 +126,22 @@ def generate_episode_clips(
     mode = "DRAFT (static)" if draft_mode else "QUALITY"
     logger.info("Diffusion mode: %s", mode)
 
+    visuals = load_visuals(project_id, episode_num, script.title)
+    motion_map: dict[int, MotionType] = {}
+    if visuals:
+        motion_map = {v.scene_id: v.motion_type for v in visuals.scenes}
+
     for scene in scenes:
-        generate_scene_clip(
-            scene, base_path, clips_dir, project.diffusion.quality_steps, draft_mode
+        motion = motion_map.get(scene.id, DEFAULT_MOTION_TYPE)
+        ctx = ClipContext(
+            scene=scene,
+            base_path=base_path,
+            clips_dir=clips_dir,
+            motion_type=motion,
+            inference_steps=project.diffusion.quality_steps,
+            draft_mode=draft_mode,
         )
+        generate_scene_clip(ctx)
 
     logger.info("Clip generation complete: %d clips", len(scenes))
 
@@ -147,9 +168,21 @@ def generate_standalone_clips(
     mode = "DRAFT (static)" if draft_mode else "QUALITY"
     logger.info("Diffusion mode: %s", mode)
 
+    visuals = load_visuals(project_id, None, script.title)
+    motion_map: dict[int, MotionType] = {}
+    if visuals:
+        motion_map = {v.scene_id: v.motion_type for v in visuals.scenes}
+
     for scene in scenes:
-        generate_scene_clip(
-            scene, base_path, clips_dir, project.diffusion.quality_steps, draft_mode
+        motion = motion_map.get(scene.id, DEFAULT_MOTION_TYPE)
+        ctx = ClipContext(
+            scene=scene,
+            base_path=base_path,
+            clips_dir=clips_dir,
+            motion_type=motion,
+            inference_steps=project.diffusion.quality_steps,
+            draft_mode=draft_mode,
         )
+        generate_scene_clip(ctx)
 
     logger.info("Clip generation complete: %d clips", len(scenes))

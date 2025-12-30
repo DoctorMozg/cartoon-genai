@@ -175,7 +175,7 @@ def draw_box(  # noqa: C901, PLR0912, PLR0915
         if len(points) >= MIN_POLYGON_POINTS:
             draw.polygon(points, fill=fill)
             draw.line(
-                points + [points[0]],
+                [*points, points[0]],
                 fill=o("#444444", opacity),
                 width=STROKE_MEDIUM,
                 joint="curve",
@@ -189,7 +189,7 @@ def draw_box(  # noqa: C901, PLR0912, PLR0915
         if len(points) >= MIN_POLYGON_POINTS:
             draw.polygon(points, fill=fill)
             draw.line(
-                points + [points[0]],
+                [*points, points[0]],
                 fill=o("#222222", opacity),
                 width=STROKE_MEDIUM,
                 joint="curve",
@@ -288,7 +288,7 @@ def draw_box(  # noqa: C901, PLR0912, PLR0915
         if len(points) >= MIN_POLYGON_POINTS:
             draw.polygon(points, fill=fill)
             draw.line(
-                points + [points[0]],
+                [*points, points[0]],
                 fill=o("#000000", opacity),
                 width=STROKE_THICK,
                 joint="curve",

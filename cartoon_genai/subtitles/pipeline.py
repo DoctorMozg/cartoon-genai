@@ -9,7 +9,11 @@ from cartoon_genai.groups.schemas.group import Group
 from cartoon_genai.groups.storage import load_group
 from cartoon_genai.project import load_project
 from cartoon_genai.project.storage import get_episode_path, get_project_path
-from cartoon_genai.script.schemas.script import DialogueScene, EffectScene, EstablishingScene
+from cartoon_genai.script.schemas.script import (
+    DialogueScene,
+    EffectScene,
+    EstablishingScene,
+)
 from cartoon_genai.script.storage import load_script
 from cartoon_genai.subtitles.service import (
     add_effect_text_to_clip,

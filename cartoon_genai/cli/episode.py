@@ -54,13 +54,13 @@ logger = logging.getLogger(__name__)
 app = typer.Typer(help="Full episode generation pipeline")
 
 STEP_SCRIPT = 0
-STEP_AUDIO = 1
-STEP_SCENES = 2
+STEP_SCENES = 1
+STEP_AUDIO = 2
 STEP_ANIMATE = 3
 STEP_SUBTITLES = 4
 STEP_MUSIC = 5
 STEP_EXPORT = 6
-STEPS = ["script", "audio", "scenes", "animate", "subtitles", "music", "export"]
+STEPS = ["script", "scenes", "audio", "animate", "subtitles", "music", "export"]
 
 
 @app.command("generate")
@@ -72,12 +72,12 @@ def generate_full_episode(
     """
     Generate full episode pipeline.
 
-    Steps: script → audio → scenes → animate → subtitles → music → export
+    Steps: script → scenes → audio → animate → subtitles → music → export
 
     Use --from to skip earlier steps:
       --from script    (default) Run all steps
-      --from audio     Skip script, start from audio
-      --from scenes    Skip script+audio, start from scene images
+      --from scenes    Skip script, start from scene images
+      --from audio     Skip script+scenes, start from audio
       --from animate   Skip to video clips only
       --from subtitles Skip to subtitle overlay only
       --from music     Skip to background music only
@@ -102,13 +102,13 @@ def _run_pipeline_series(project: str, episode: int, start_idx: int) -> None:
         typer.echo(f"📝 Step 1/7: Generating script for episode {episode}...")
         asyncio.run(generate_serial_episode(project, episode))
 
-    if start_idx <= STEP_AUDIO:
-        typer.echo(f"🔊 Step 2/7: Generating audio for episode {episode}...")
-        generate_episode_audio(project, episode)
-
     if start_idx <= STEP_SCENES:
-        typer.echo(f"🎨 Step 3/7: Generating scene images for episode {episode}...")
+        typer.echo(f"🎨 Step 2/7: Generating scene images for episode {episode}...")
         asyncio.run(generate_episode_scenes(project, episode))
+
+    if start_idx <= STEP_AUDIO:
+        typer.echo(f"🔊 Step 3/7: Generating audio for episode {episode}...")
+        generate_episode_audio(project, episode)
 
     if start_idx <= STEP_ANIMATE:
         typer.echo(f"🎥 Step 4/7: Generating video clips for episode {episode}...")
@@ -137,13 +137,13 @@ def _run_pipeline_standalone(project: str, start_idx: int) -> None:
         else:
             typer.echo("⚠️  No prompt.txt found, skipping script generation")
 
-    if start_idx <= STEP_AUDIO:
-        typer.echo("🔊 Step 2/7: Generating audio...")
-        generate_standalone_audio(project)
-
     if start_idx <= STEP_SCENES:
-        typer.echo("🎨 Step 3/7: Generating scene images...")
+        typer.echo("🎨 Step 2/7: Generating scene images...")
         asyncio.run(generate_standalone_scenes(project))
+
+    if start_idx <= STEP_AUDIO:
+        typer.echo("🔊 Step 3/7: Generating audio...")
+        generate_standalone_audio(project)
 
     if start_idx <= STEP_ANIMATE:
         typer.echo("🎥 Step 4/7: Generating video clips...")

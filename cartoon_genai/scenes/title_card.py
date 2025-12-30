@@ -3,6 +3,10 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
+from cartoon_genai.agents.title_card_agent import (
+    TitleCardContext,
+    generate_title_card_visual,
+)
 from cartoon_genai.commons.leonardo import get_leonardo_client
 from cartoon_genai.groups import Group
 from cartoon_genai.groups.storage import get_group_path
@@ -22,6 +26,7 @@ async def generate_title_card_image(
     title_card: TitleCard,
     group: Group,
     output_dir: Path,
+    episode_summary: str = "",
 ) -> Path:
     output_path = output_dir / TITLE_CARD_FILENAME
 
@@ -31,7 +36,13 @@ async def generate_title_card_image(
 
     logger.info("Generating title card image")
 
-    prompt = f"{title_card.visual_prompt}, {group.style.art_direction}"
+    ctx = TitleCardContext(
+        group=group,
+        title_card=title_card,
+        episode_summary=episode_summary,
+    )
+    visual_prompt = await generate_title_card_visual(ctx)
+    prompt = f"{visual_prompt}, {group.style.art_direction}"
 
     group_path = get_group_path(group.id)
     style_path = group_path / (group.style.mood_style_image or "mood_style.png")

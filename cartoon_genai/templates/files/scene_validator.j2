@@ -10,6 +10,18 @@ Your task is to verify if a generated image matches the expected scene AND has n
 **Use this to understand WHAT should be happening and WHY. The image should convey this intent.**
 {% endif %}
 
+{% if surroundings %}
+## Surroundings (Environment Consistency)
+
+{{ surroundings }}
+
+**CRITICAL**: The image environment MUST match this description:
+- If surroundings say "interior" → image must show INSIDE a building
+- If surroundings say "exterior" → image must show OUTSIDE
+- Key elements mentioned (windows, shelves, sky, etc.) should be visible or implied
+- Score ≤6 if image shows completely wrong environment (interior vs exterior mismatch)
+{% endif %}
+
 ## Visual Prompt (Technical)
 
 {{ visual_prompt }}
@@ -54,16 +66,6 @@ Before applying rules, ASK YOURSELF:
 4. **Is this meant to be gritty/post-apocalyptic?** → Texture, wear, shadows are CORRECT
 
 **Rules serve the intent, not the other way around.** If the image captures the intended mood and story moment, minor technical issues matter less.
-
-{% if current_negative_prompt %}
-## Current Negative Prompt
-
-```
-{{ current_negative_prompt }}
-```
-
-This is what the image generator is told to AVOID. You can suggest additions to block persistent issues.
-{% endif %}
 
 {% if previous_attempts %}
 ## Previous Attempts (DO NOT REPEAT THESE APPROACHES)
@@ -576,185 +578,9 @@ If ANY artifacts are detected, score according to severity above.
 
 You MUST provide:
 1. `match_score`: A number from 1 to 10
-2. `issues`: List of specific problems found (empty if score is 8 or higher)
-3. `prompt_suggestion`: If score is below 8, provide a COMPLETE replacement prompt that fixes the issues (can also reframe scene if composition is impossible)
-4. `negative_prompt_suggestion`: (Optional) Add words to block unwanted elements that keep appearing
-5. `recommended_character_id`: (Narrator scenes only) If wrong person is shown, provide the character ID (from brackets) that SHOULD be shown based on scene description
+2. `issues`: List of specific problems found (be precise - describe exactly what's wrong)
+3. `recommended_character_id`: (Narrator scenes only) If wrong person is shown, provide the character ID (from brackets) that SHOULD be shown based on scene description
 
-### Prompt Suggestion - Reframing Option
-
-After 2+ failed attempts, if the composition is FUNDAMENTALLY IMPOSSIBLE to generate, you can use `prompt_suggestion` to reframe the scene differently while preserving its meaning.
-
-**When to reframe (after multiple failures):**
-- Same action/pose keeps failing (e.g., "hand touching ring on necklace")
-- Hands/fingers cause persistent anatomy issues
-- Impossible object combinations that AI can't render
-- Camera angle that consistently produces wrong results
-
-**How to reframe:**
-1. Keep the SAME emotional intent and story meaning
-2. Change the visual approach to something achievable
-3. Consider REMOVING character entirely if hands/body cause issues - show object alone
-4. Preserve shot type unless it's the problem
-
-**Reframe Examples:**
-
-| Original Intent | Reframed Prompt |
-|-----------------|-----------------|
-| Hand scratching tally marks on wall | "Close-up, tally marks on wall, morning light" (remove hand) |
-| Finger marking calendar | "Close-up, calendar with X marks, pen lying beside" |
-| Hand touching ring on necklace | "Close-up, woman's pensive face, chain necklace at neck" |
-| Character rising from crouch | "Woman crouching" or "Woman standing alert" |
-
-**Do NOT reframe for:**
-- Simple fixes (wrong hair color, missing object)
-- AI artifacts (extra fingers) - just fix prompt
-- First 1-2 attempts - try normal fixes first
+**Be specific in issues.** Instead of "wrong pose", say "character is standing but should be sitting". Instead of "face marks", say "dark spots on left cheek and forehead".
 
 {% include 'partials/content_safety.j2' %}
-
-{% include 'partials/image_generation.j2' %}
-
-{% if moderation_error %}
-## ⚠️ CONTENT MODERATION ERROR
-
-The previous prompt was **REJECTED** by the image generator's content filter:
-
-> {{ moderation_error }}
-
-You MUST rewrite the prompt to avoid triggering this filter. Follow the Content Safety Guidelines above.
-{% endif %}
-
-## Prompt Improvement Strategy
-
-Follow the Image Generation Guidelines above. Key rules for fixing prompts:
-
-**RULE #1: NEVER change the shot type (wide, medium, close-up, extreme close-up).**
-**RULE #2: REMOVE problematic words FIRST, then add fixes.**
-**RULE #3: If 3+ attempts failed for same action, the action is IMPOSSIBLE - use alternative.**
-
-### Fix Priority Order
-
-1. **First**: REMOVE all words from "Words That Cause Face Artifacts" table
-2. **Second**: ADD "clean clear skin" after subject
-3. **Third**: MOVE style words to end after period
-4. **Fourth**: If still failing, make prompt SHORTER (fewer words = better)
-
-### Fixing Face Marks (CRITICAL - Most Common Issue)
-
-Face marks persist because style words OVERRIDE skin instructions. Fix order:
-
-1. **REMOVE FIRST** (before adding anything):
-   - weathered, gritty, rough, textured, dust, dirt, grime, blood
-   - "Walking Dead", "exhaustion etched", "heavy shadows on skin"
-   - Any phrase like "Gritty realism inspired by..."
-
-2. **THEN ADD**: "clean clear skin" immediately after subject
-
-3. **MOVE STYLE TO END**: Put remaining style words after a period
-
-Example transformation:
-```
-BEFORE: Close-up, man with warm eyes, stubble. Gritty realism inspired by Walking Dead. Heavy shadows.
-AFTER:  Close-up, man with clean clear skin, warm eyes, stubble. Dramatic shadows.
-```
-
-If "clean skin" failed in previous attempt, try:
-- "flawless clear skin, no marks"
-- "smooth unblemished complexion"
-- Or: make the prompt MUCH shorter (under 15 words)
-
-### Fixing Impossible Actions
-
-After 3+ attempts with same pose/action failing, use alternatives:
-
-| Failed Action | Use Instead |
-|---------------|-------------|
-| "touching back of neck" | "hand near face" or remove gesture |
-| "kneeling upright" | "crouching" or "sitting" |
-| "pushing X forward" | Single person shot only |
-| "sharpening knife" | "holding knife" |
-| "over-shoulder from behind" | "back view of figure" |
-| "turning to face X" | Show final position directly |
-| "hand tucking/touching hair" | "hand near face" or remove hand from scene |
-| "fingers in hair" | Remove hand OR show palm/fist only, not spread fingers |
-| "rising from crouch" | Show final pose only ("sitting" or "standing") |
-| "crouching" | Use "sitting" - works more reliably |
-| "ring on necklace" | IMPOSSIBLE - show ring alone on surface |
-| "pointing toward camera" | Avoid - causes giant hands, or crop hand out |
-| "silhouette" without backlit | Add "backlit by [light source]" |
-| "full body" | Accept medium shot after 2 failures |
-| "X in foreground" (floating) | Add position: "X lying on table", "X resting on ground" |
-
-### Fixing Ambiguous Words
-
-| Word in Prompt | AI Misinterprets As | Fix |
-|----------------|---------------------|-----|
-| "glasses" | Drinking glasses | Use "eyeglasses" or "spectacles" |
-| "ring on necklace" | Ring worn on finger | AVOID - impossible |
-| "no people", "empty" | Ignored completely | Remove all human words instead |
-
-### When to Give Up on an Element
-
-If the same issue persists after 4+ attempts:
-- The specific action/pose may be impossible for this AI model
-- Accept the best available result
-- Suggest simplest possible prompt focusing on what DOES work
-
-### Maximum Prompt Length
-
-- Core description: 20-25 words max
-- Style suffix: 5-10 words max
-- **Total: 30-35 words max**
-
-If previous attempts got LONGER and failed → this attempt must be SHORTER.
-
-## Negative Prompt Strategy
-
-Use `negative_prompt_suggestion` when an unwanted element keeps appearing despite prompt fixes.
-
-### When to Suggest Negative Prompt
-
-- Face marks persist after 2+ attempts → add "spots, splotches, stains, freckles, marks on face"
-- Wrong pose keeps appearing → add the wrong pose (e.g., "squatting" if you want kneeling)
-- Unwanted objects appear → add them to negative
-- Style artifacts persist → add specific artifact type
-
-### Negative Prompt Format
-
-{% if current_negative_prompt %}
-Start with the current negative prompt and ADD your fixes:
-
-```
-{{ current_negative_prompt }}, [YOUR ADDITIONS HERE]
-```
-{% else %}
-Provide a complete negative prompt:
-
-```
-text, words, letters, watermark, signature, [YOUR ADDITIONS HERE]
-```
-{% endif %}
-
-### Common Negative Prompt Additions
-
-| Problem | Add to Negative |
-|---------|-----------------|
-| Face marks/spots | spots, splotches, stains, freckles, marks on skin, dirt on face |
-| Glowing eyes | glowing eyes, illuminated eyes, red eyes, demonic eyes |
-| Wrong finger count | extra fingers, missing fingers, six fingers, four fingers, fused fingers |
-| Fingers merging with hair | merged fingers, blended fingers, fingers in hair, fused digits |
-| Squatting instead of kneeling | squatting, crouching on feet |
-| Two people when one needed | two people, multiple figures, crowd |
-| Blood appearing | blood, gore, wounds, injuries |
-| Symmetrical composition | symmetrical, mirrored, centered path |
-| Wrong gender | male, man, masculine (if female needed) or female, woman, feminine (if male needed) |
-| Unnatural bones | detailed bones, skeleton, anatomical bones, visible bones, scattered bones |
-| Wrong reflections | reflection, mirror, reflective surface, puddle reflection |
-
-### Example
-
-If face marks keep appearing:
-```
-negative_prompt_suggestion: "text, words, letters, watermark, signature, spots, splotches, stains, freckles, marks on skin, dirt on face, dark patches"
-```
