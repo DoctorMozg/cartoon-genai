@@ -11,6 +11,7 @@ from cartoon_genai.audio.constants import (
     AMBIENT_DURATION_BUFFER,
     AMBIENT_FILENAME_PATTERN,
     AUDIO_DIR,
+    BASE_SUFFIX,
     DEFAULT_ESTABLISHING_DURATION_S,
     DEFAULT_SCENE_END_SILENCE_MS,
     DIALOGUE_SUFFIX,
@@ -159,7 +160,7 @@ def generate_scene_audio(ctx: SceneAudioContext) -> int:
             text=ctx.scene.text, voice_id=voice_id
         )
         dialogue = _bytes_to_audio(dialogue_bytes)
-        dialogue = normalize_to_target(dialogue, ctx.project.mix.dialogue_target_db)
+        dialogue = normalize_to_target(dialogue, ctx.project.mix.normalize_target_db)
     else:
         dialogue = None
         timing = None
@@ -180,7 +181,7 @@ def generate_scene_audio(ctx: SceneAudioContext) -> int:
     sfx_duration = sfx_target_ms / 1000.0
     sfx_prompt = ctx.audio_prompt or DEFAULT_AUDIO_PROMPT
     sfx = _generate_sfx(sfx_prompt, sfx_duration, client)
-    sfx = normalize_to_target(sfx, ctx.project.mix.sfx_target_db)
+    sfx = normalize_to_target(sfx, ctx.project.mix.normalize_target_db)
 
     sfx_path = ctx.audio_dir / f"{base_name}{SFX_SUFFIX}.wav"
     sfx.export(str(sfx_path), format="wav")
@@ -193,8 +194,7 @@ def generate_scene_audio(ctx: SceneAudioContext) -> int:
         mixer = AudioMixer(
             dialogue_volume_db=ctx.project.mix.dialogue_volume_db,
             sfx_volume_db=ctx.project.mix.sfx_volume_db,
-            dialogue_target_db=ctx.project.mix.dialogue_target_db,
-            sfx_target_db=ctx.project.mix.sfx_target_db,
+            normalize_target_db=ctx.project.mix.normalize_target_db,
             mix_target_db=ctx.project.mix.mix_target_db,
             max_peak_db=ctx.project.mix.max_peak_db,
         )
@@ -205,9 +205,9 @@ def generate_scene_audio(ctx: SceneAudioContext) -> int:
         silence = AudioSegment.silent(duration=silence_ms)
         mixed = sfx_for_mix + silence
 
-    mixed_path = ctx.audio_dir / f"{base_name}.wav"
-    mixed.export(str(mixed_path), format="wav")
-    logger.info("Saved mixed audio: %s (%d ms)", mixed_path, len(mixed))
+    base_path = ctx.audio_dir / f"{base_name}{BASE_SUFFIX}.wav"
+    mixed.export(str(base_path), format="wav")
+    logger.info("Saved base audio: %s (%d ms)", base_path, len(mixed))
 
     return len(mixed)
 
@@ -230,7 +230,7 @@ def generate_effect_audio(
 
     sfx_prompt = audio_prompt or DEFAULT_AUDIO_PROMPT
     sfx = _generate_sfx(sfx_prompt, scene.duration + 0.5, client)
-    sfx = normalize_to_target(sfx, project.mix.sfx_target_db)
+    sfx = normalize_to_target(sfx, project.mix.normalize_target_db)
 
     sfx_path = audio_dir / f"{base_name}{SFX_SUFFIX}.wav"
     sfx.export(str(sfx_path), format="wav")
@@ -242,9 +242,9 @@ def generate_effect_audio(
     silence = AudioSegment.silent(duration=silence_ms)
     final = sfx_trimmed + silence
 
-    final_path = audio_dir / f"{base_name}.wav"
-    final.export(str(final_path), format="wav")
-    logger.info("Saved effect audio: %s (%d ms)", final_path, len(final))
+    base_path = audio_dir / f"{base_name}{BASE_SUFFIX}.wav"
+    final.export(str(base_path), format="wav")
+    logger.info("Saved base audio: %s (%d ms)", base_path, len(final))
 
     return len(final)
 
@@ -269,7 +269,7 @@ def generate_location_ambient(
         duration_seconds=MAX_SFX_DURATION_SECONDS,
     )
     ambient_chunk = _bytes_to_audio(ambient_bytes)
-    ambient_chunk = normalize_to_target(ambient_chunk, project.mix.sfx_target_db)
+    ambient_chunk = normalize_to_target(ambient_chunk, project.mix.normalize_target_db)
 
     total_duration_ms = int((duration_seconds + AMBIENT_DURATION_BUFFER) * 1000)
     loops_needed = (total_duration_ms // len(ambient_chunk)) + 1
@@ -332,9 +332,11 @@ def _calculate_location_duration(
     total_ms = 0
     for scene in script_scenes:
         if scene.location == location_id:
-            scene_path = audio_dir / f"{SCENE_FILE_PATTERN.format(scene.id)}.wav"
-            if scene_path.exists():
-                total_ms += get_duration_ms(scene_path)
+            base_path = (
+                audio_dir / f"{SCENE_FILE_PATTERN.format(scene.id)}{BASE_SUFFIX}.wav"
+            )
+            if base_path.exists():
+                total_ms += get_duration_ms(base_path)
     return total_ms / 1000.0
 
 
@@ -356,7 +358,7 @@ def generate_episode_music(
         duration_seconds=MAX_SFX_DURATION_SECONDS,
     )
     music_chunk = _bytes_to_audio(music_bytes)
-    music_chunk = normalize_to_target(music_chunk, project.mix.sfx_target_db)
+    music_chunk = normalize_to_target(music_chunk, project.mix.normalize_target_db)
 
     total_duration_ms = int((duration_seconds + MUSIC_DURATION_BUFFER) * 1000)
     loops_needed = (total_duration_ms // len(music_chunk)) + 1
@@ -386,28 +388,34 @@ def _mix_scene_with_layers(  # noqa: PLR0913
     mixer = AudioMixer(
         ambient_volume_db=project.mix.ambient_volume_db,
         music_volume_db=project.mix.music_volume_db,
-        sfx_target_db=project.mix.sfx_target_db,
+        normalize_target_db=project.mix.normalize_target_db,
     )
 
     if ambient_path and ambient_path.exists():
         full_ambient = normalize_to_target(
-            AudioSegment.from_wav(str(ambient_path)), project.mix.sfx_target_db
+            AudioSegment.from_wav(str(ambient_path)), project.mix.normalize_target_db
         )
-        ambient = full_ambient[ambient_offset_ms : ambient_offset_ms + target_length]
-        ambient = mixer.fit_to_length(ambient, target_length)
-        ambient = ambient.fade_in(FADE_IN_MS).fade_out(FADE_OUT_MS)
-        ambient = ambient + project.mix.ambient_volume_db
-        scene = scene.overlay(ambient)
+        ambient_len = len(full_ambient)
+        if ambient_len > 0:
+            wrapped_offset = ambient_offset_ms % ambient_len
+            ambient = full_ambient[wrapped_offset : wrapped_offset + target_length]
+            ambient = mixer.fit_to_length(ambient, target_length)
+            ambient = ambient.fade_in(FADE_IN_MS).fade_out(FADE_OUT_MS)
+            ambient = ambient + project.mix.ambient_volume_db
+            scene = scene.overlay(ambient)
 
     if music_path and music_path.exists():
         full_music = normalize_to_target(
-            AudioSegment.from_wav(str(music_path)), project.mix.sfx_target_db
+            AudioSegment.from_wav(str(music_path)), project.mix.normalize_target_db
         )
-        music = full_music[music_offset_ms : music_offset_ms + target_length]
-        music = mixer.fit_to_length(music, target_length)
-        music = music.fade_in(FADE_IN_MS).fade_out(FADE_OUT_MS)
-        music = music + project.mix.music_volume_db
-        scene = scene.overlay(music)
+        music_len = len(full_music)
+        if music_len > 0:
+            wrapped_offset = music_offset_ms % music_len
+            music = full_music[wrapped_offset : wrapped_offset + target_length]
+            music = mixer.fit_to_length(music, target_length)
+            music = music.fade_in(FADE_IN_MS).fade_out(FADE_OUT_MS)
+            music = music + project.mix.music_volume_db
+            scene = scene.overlay(music)
 
     mixed = normalize_to_target(scene, project.mix.mix_target_db)
     return limit_peaks(mixed, project.mix.max_peak_db)
@@ -418,9 +426,11 @@ def _calculate_total_duration(
 ) -> float:
     total_ms = 0
     for scene in script_scenes:
-        scene_path = audio_dir / f"{SCENE_FILE_PATTERN.format(scene.id)}.wav"
-        if scene_path.exists():
-            total_ms += get_duration_ms(scene_path)
+        base_path = (
+            audio_dir / f"{SCENE_FILE_PATTERN.format(scene.id)}{BASE_SUFFIX}.wav"
+        )
+        if base_path.exists():
+            total_ms += get_duration_ms(base_path)
     return total_ms / 1000.0 + 10.0
 
 
@@ -441,15 +451,18 @@ def _apply_ambient_and_music_to_scenes(
     location_offsets: dict[str, int] = {}
 
     for scene in script_scenes:
-        scene_path = audio_dir / f"{SCENE_FILE_PATTERN.format(scene.id)}.wav"
-        if not scene_path.exists():
+        base_name = SCENE_FILE_PATTERN.format(scene.id)
+        base_path = audio_dir / f"{base_name}{BASE_SUFFIX}.wav"
+        final_path = audio_dir / f"{base_name}.wav"
+
+        if not base_path.exists():
             continue
 
         ambient_path = ambient_paths.get(scene.location)
         ambient_offset = location_offsets.get(scene.location, 0)
 
         mixed = _mix_scene_with_layers(
-            scene_audio_path=scene_path,
+            scene_audio_path=base_path,
             ambient_path=ambient_path,
             ambient_offset_ms=ambient_offset,
             music_path=music_path,
@@ -457,7 +470,7 @@ def _apply_ambient_and_music_to_scenes(
             project=project,
         )
 
-        mixed.export(str(scene_path), format="wav")
+        mixed.export(str(final_path), format="wav")
         music_offset_ms += len(mixed)
         location_offsets[scene.location] = ambient_offset + len(mixed)
         logger.debug("Applied layers to scene %d", scene.id)

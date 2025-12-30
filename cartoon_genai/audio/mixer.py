@@ -5,25 +5,18 @@ from pathlib import Path
 
 from pydub import AudioSegment
 
-from cartoon_genai.audio.constants import (
-    DEFAULT_AMBIENT_VOLUME_DB,
-    DEFAULT_DIALOGUE_VOLUME_DB,
-    DEFAULT_MUSIC_VOLUME_DB,
-    DEFAULT_SFX_VOLUME_DB,
-    DIALOGUE_TARGET_DB,
-    FADE_IN_MS,
-    FADE_OUT_MS,
-    MAX_PEAK_DB,
-    MIX_TARGET_DB,
-    SFX_TARGET_DB,
-)
-
-DEFAULT_DIALOGUE_TARGET_DB = DIALOGUE_TARGET_DB
-DEFAULT_SFX_TARGET_DB = SFX_TARGET_DB
-DEFAULT_MIX_TARGET_DB = MIX_TARGET_DB
-DEFAULT_MAX_PEAK_DB = MAX_PEAK_DB
+from cartoon_genai.audio.constants import FADE_IN_MS, FADE_OUT_MS
 
 logger = logging.getLogger(__name__)
+
+DEFAULT_DIALOGUE_VOLUME_DB = 0.0
+DEFAULT_SFX_VOLUME_DB = -6.0
+DEFAULT_AMBIENT_VOLUME_DB = -14.0
+DEFAULT_MUSIC_VOLUME_DB = -12.0
+
+DEFAULT_NORMALIZE_TARGET_DB = -14.0
+DEFAULT_MIX_TARGET_DB = -14.0
+DEFAULT_MAX_PEAK_DB = -3.0
 
 
 def normalize_to_target(audio: AudioSegment, target_db: float) -> AudioSegment:
@@ -33,7 +26,9 @@ def normalize_to_target(audio: AudioSegment, target_db: float) -> AudioSegment:
     return audio.apply_gain(change)
 
 
-def limit_peaks(audio: AudioSegment, max_db: float = MAX_PEAK_DB) -> AudioSegment:
+def limit_peaks(
+    audio: AudioSegment, max_db: float = DEFAULT_MAX_PEAK_DB
+) -> AudioSegment:
     if audio.max_dBFS > max_db:
         return audio.apply_gain(max_db - audio.max_dBFS)
     return audio
@@ -50,8 +45,7 @@ class AudioMixer:
         sfx_volume_db: float = DEFAULT_SFX_VOLUME_DB,
         ambient_volume_db: float = DEFAULT_AMBIENT_VOLUME_DB,
         music_volume_db: float = DEFAULT_MUSIC_VOLUME_DB,
-        dialogue_target_db: float = DEFAULT_DIALOGUE_TARGET_DB,
-        sfx_target_db: float = DEFAULT_SFX_TARGET_DB,
+        normalize_target_db: float = DEFAULT_NORMALIZE_TARGET_DB,
         mix_target_db: float = DEFAULT_MIX_TARGET_DB,
         max_peak_db: float = DEFAULT_MAX_PEAK_DB,
     ) -> None:
@@ -59,8 +53,7 @@ class AudioMixer:
         self.sfx_volume_db = sfx_volume_db
         self.ambient_volume_db = ambient_volume_db
         self.music_volume_db = music_volume_db
-        self.dialogue_target_db = dialogue_target_db
-        self.sfx_target_db = sfx_target_db
+        self.normalize_target_db = normalize_target_db
         self.mix_target_db = mix_target_db
         self.max_peak_db = max_peak_db
 
@@ -73,25 +66,25 @@ class AudioMixer:
     ) -> AudioSegment:
         target_length = len(dialogue)
 
-        dialogue_adj = normalize_to_target(dialogue, self.dialogue_target_db)
+        dialogue_adj = normalize_to_target(dialogue, self.normalize_target_db)
         dialogue_adj = dialogue_adj + self.dialogue_volume_db
         layers = [dialogue_adj]
 
         if sfx is not None:
-            sfx_adj = normalize_to_target(sfx, self.sfx_target_db)
+            sfx_adj = normalize_to_target(sfx, self.normalize_target_db)
             sfx_adj = sfx_adj + self.sfx_volume_db
             sfx_adj = self.fit_to_length(sfx_adj, target_length)
             layers.append(sfx_adj)
 
         if ambient is not None:
-            ambient_adj = normalize_to_target(ambient, self.sfx_target_db)
+            ambient_adj = normalize_to_target(ambient, self.normalize_target_db)
             ambient_adj = ambient_adj + self.ambient_volume_db
             ambient_adj = self.fit_to_length(ambient_adj, target_length)
             ambient_adj = ambient_adj.fade_in(FADE_IN_MS).fade_out(FADE_OUT_MS)
             layers.append(ambient_adj)
 
         if music is not None:
-            music_adj = normalize_to_target(music, self.sfx_target_db)
+            music_adj = normalize_to_target(music, self.normalize_target_db)
             music_adj = music_adj + self.music_volume_db
             music_adj = self.fit_to_length(music_adj, target_length)
             music_adj = music_adj.fade_in(FADE_IN_MS).fade_out(FADE_OUT_MS)
@@ -105,6 +98,10 @@ class AudioMixer:
         return limit_peaks(mixed, self.max_peak_db)
 
     def fit_to_length(self, audio: AudioSegment, target_ms: int) -> AudioSegment:
+        if len(audio) == 0:
+            logger.warning("Cannot fit empty audio to length %d ms", target_ms)
+            return AudioSegment.silent(duration=target_ms)
+
         if len(audio) >= target_ms:
             return audio[:target_ms]
 
@@ -135,12 +132,16 @@ def mix_layers_for_scene(  # noqa: PLR0913
     ambient = None
     if ambient_path and ambient_path.exists():
         full_ambient = load_audio(ambient_path)
-        ambient = full_ambient[ambient_offset_ms : ambient_offset_ms + target_length]
+        if len(full_ambient) > 0:
+            wrapped_offset = ambient_offset_ms % len(full_ambient)
+            ambient = full_ambient[wrapped_offset : wrapped_offset + target_length]
 
     music = None
     if music_path and music_path.exists():
         full_music = load_audio(music_path)
-        music = full_music[music_offset_ms : music_offset_ms + target_length]
+        if len(full_music) > 0:
+            wrapped_offset = music_offset_ms % len(full_music)
+            music = full_music[wrapped_offset : wrapped_offset + target_length]
 
     mixer = AudioMixer(
         dialogue_volume_db=dialogue_volume_db,
