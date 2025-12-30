@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import shutil
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 from cartoon_genai.agents.cameraman_agent import (
@@ -29,59 +30,91 @@ logger = logging.getLogger(__name__)
 ImageGeneratorFn = Callable[[str, str, ShotType, bool, ScriptScene], Awaitable[bytes]]
 
 
-def _is_better_score(new: MatchScore, old: MatchScore) -> bool:
-    order = [
-        MatchScore.SCORE_1, MatchScore.SCORE_2, MatchScore.SCORE_3,
-        MatchScore.SCORE_4, MatchScore.SCORE_5, MatchScore.SCORE_6,
-        MatchScore.SCORE_7, MatchScore.SCORE_8, MatchScore.SCORE_9,
-        MatchScore.SCORE_10,
-    ]
-    return order.index(new) > order.index(old)
+def _get_character_description(
+    scene: ScriptScene,
+    group: Group,
+    guests: list[GuestCharacter] | None,
+) -> tuple[str | None, bool]:
+    if not hasattr(scene, "character"):
+        return None, False
+
+    char_id = scene.character
+    if char_id == "narrator":
+        descriptions = [f"[{c.id}] {c.name}: {c.description}" for c in group.characters]
+        if guests:
+            descriptions.extend(f"[{g.id}] {g.name}: {g.description}" for g in guests)
+        return "\n".join(descriptions), True
+
+    for char in group.characters:
+        if char.id == char_id:
+            return f"[{char.id}] {char.name}: {char.description}", False
+
+    if guests:
+        for guest in guests:
+            if guest.id == char_id:
+                return f"[{guest.id}] {guest.name}: {guest.description}", False
+
+    return None, False
+
+
+@dataclass
+class GenerationAttempt:
+    visuals: SceneVisuals
+    path: Path
+    score: MatchScore
+
+
+@dataclass
+class SceneGenerationContext:
+    scene: ScriptScene
+    group: Group
+    all_scenes: list[ScriptScene]
+    generate_image_fn: ImageGeneratorFn
+    output_path: Path
+    guests: list[GuestCharacter] | None = None
+    previous_visuals: list[SceneVisuals] | None = None
+    max_retries: int = MAX_GENERATION_RETRIES
 
 
 async def generate_scene_with_cameraman(
-    scene: ScriptScene,
-    group: Group,
-    all_scenes: list[ScriptScene],
-    generate_image_fn: ImageGeneratorFn,
-    output_path: Path,
-    guests: list[GuestCharacter] | None = None,
-    previous_visuals: list[SceneVisuals] | None = None,
-    max_retries: int = MAX_GENERATION_RETRIES,
+    ctx: SceneGenerationContext,
 ) -> tuple[SceneVisuals, Path]:
+    scene = ctx.scene
     logger.info("Generating scene %d with cameraman", scene.id)
 
-    scene_idx = next(i for i, s in enumerate(all_scenes) if s.id == scene.id)
-    previous_scenes = all_scenes[max(0, scene_idx - 3) : scene_idx]
-    next_scenes = all_scenes[scene_idx + 1 : scene_idx + 3]
+    scene_idx = next(i for i, s in enumerate(ctx.all_scenes) if s.id == scene.id)
+    previous_scenes = ctx.all_scenes[max(0, scene_idx - 3) : scene_idx]
+    next_scenes = ctx.all_scenes[scene_idx + 1 : scene_idx + 3]
+
+    char_desc, is_narrator = _get_character_description(scene, ctx.group, ctx.guests)
 
     validation_feedback: ValidationFeedback | None = None
     previous_attempts: list[PreviousAttempt] = []
-    best_visuals: SceneVisuals | None = None
-    best_score: MatchScore = MatchScore.SCORE_1
-    best_path: Path | None = None
+    attempts: list[GenerationAttempt] = []
 
-    for attempt in range(1, max_retries + 1):
-        logger.info("Scene %d: attempt %d/%d", scene.id, attempt, max_retries)
+    for attempt in range(1, ctx.max_retries + 1):
+        logger.info("Scene %d: attempt %d/%d", scene.id, attempt, ctx.max_retries)
 
-        ctx = CameramanContext(
-            group=group,
+        cam_ctx = CameramanContext(
+            group=ctx.group,
             scene=scene,
             previous_scenes=previous_scenes,
             next_scenes=next_scenes,
-            guests=guests or [],
-            previous_visuals=previous_visuals or [],
+            guests=ctx.guests or [],
+            previous_visuals=ctx.previous_visuals or [],
             validation_feedback=validation_feedback,
         )
-        visuals = await generate_scene_visuals(ctx)
+        visuals = await generate_scene_visuals(cam_ctx)
 
-        expanded_prompt = expand_prompt(visuals.visual_prompt, group)
+        expanded_prompt = expand_prompt(visuals.visual_prompt, ctx.group)
         logger.debug("Expanded prompt: %s", expanded_prompt[:100])
         if visuals.negative_prompt:
             logger.debug("Negative prompt: %s", visuals.negative_prompt[:80])
 
-        candidate_path = output_path.parent / f"candidate_{attempt:02d}_{output_path.name}"
-        image_bytes = await generate_image_fn(
+        candidate_path = (
+            ctx.output_path.parent / f"candidate_{attempt:02d}_{ctx.output_path.name}"
+        )
+        image_bytes = await ctx.generate_image_fn(
             expanded_prompt,
             visuals.negative_prompt,
             visuals.shot_type,
@@ -96,7 +129,9 @@ async def generate_scene_with_cameraman(
             expanded_prompt=expanded_prompt,
             scene_description=scene.description,
             surroundings=scene.surroundings if scene.surroundings else None,
+            character_description=char_desc,
             previous_attempts=previous_attempts if previous_attempts else None,
+            is_narrator_scene=is_narrator,
         )
         result = await validate_scene(val_ctx)
 
@@ -107,21 +142,11 @@ async def generate_scene_with_cameraman(
             result.match_score.value,
         )
 
-        if _is_better_score(result.match_score, best_score):
-            best_visuals = visuals
-            best_score = result.match_score
-            if best_path and best_path.exists():
-                best_path.unlink()
-            best_path = candidate_path
-        else:
-            candidate_path.unlink()
+        attempts.append(GenerationAttempt(visuals, candidate_path, result.match_score))
 
         if is_acceptable(result.match_score):
-            if best_path:
-                shutil.copy(best_path, output_path)
-                best_path.unlink()
             logger.info("Scene %d validated successfully", scene.id)
-            return visuals, output_path
+            return _finalize_best(attempts, ctx.output_path)
 
         previous_attempts.append(
             PreviousAttempt(
@@ -139,45 +164,78 @@ async def generate_scene_with_cameraman(
         )
 
     logger.warning("Scene %d: max retries reached, using best attempt", scene.id)
-    if best_path and best_visuals:
-        shutil.copy(best_path, output_path)
-        best_path.unlink()
-        return best_visuals, output_path
-
-    msg = f"Scene {scene.id}: no valid image generated"
-    raise RuntimeError(msg)
+    return _finalize_best(attempts, ctx.output_path)
 
 
-async def generate_episode_visuals(
-    scenes: list[ScriptScene],
-    group: Group,
-    generate_image_fn: ImageGeneratorFn,
-    output_dir: Path,
-    guests: list[GuestCharacter] | None = None,
-    episode_number: int | None = None,
-) -> EpisodeVisuals:
-    logger.info("Generating visuals for %d scenes", len(scenes))
+def _finalize_best(
+    attempts: list[GenerationAttempt], output_path: Path
+) -> tuple[SceneVisuals, Path]:
+    if not attempts:
+        msg = "No generation attempts available"
+        raise RuntimeError(msg)
+
+    best = max(attempts, key=lambda a: SCORE_ORDER.index(a.score))
+    shutil.copy(best.path, output_path)
+
+    for attempt in attempts:
+        if attempt.path.exists():
+            attempt.path.unlink()
+
+    logger.info("Selected best attempt with score %s", best.score.value)
+    return best.visuals, output_path
+
+
+SCORE_ORDER = [
+    MatchScore.SCORE_1,
+    MatchScore.SCORE_2,
+    MatchScore.SCORE_3,
+    MatchScore.SCORE_4,
+    MatchScore.SCORE_5,
+    MatchScore.SCORE_6,
+    MatchScore.SCORE_7,
+    MatchScore.SCORE_8,
+    MatchScore.SCORE_9,
+    MatchScore.SCORE_10,
+]
+
+
+@dataclass
+class EpisodeGenerationContext:
+    scenes: list[ScriptScene]
+    group: Group
+    generate_image_fn: ImageGeneratorFn
+    output_dir: Path
+    guests: list[GuestCharacter] | None = None
+    episode_number: int | None = None
+
+
+async def generate_episode_visuals(ctx: EpisodeGenerationContext) -> EpisodeVisuals:
+    logger.info("Generating visuals for %d scenes", len(ctx.scenes))
 
     scene_visuals: list[SceneVisuals] = []
 
-    for scene in scenes:
-        output_path = output_dir / f"scene_{scene.id:03d}.png"
+    for scene in ctx.scenes:
+        output_path = ctx.output_dir / f"scene_{scene.id:03d}.png"
         if output_path.exists():
             logger.info("Scene %d image exists, skipping", scene.id)
             continue
 
-        visuals, _ = await generate_scene_with_cameraman(
+        gen_ctx = SceneGenerationContext(
             scene=scene,
-            group=group,
-            all_scenes=scenes,
-            generate_image_fn=generate_image_fn,
+            group=ctx.group,
+            all_scenes=ctx.scenes,
+            generate_image_fn=ctx.generate_image_fn,
             output_path=output_path,
-            guests=guests,
+            guests=ctx.guests,
             previous_visuals=scene_visuals,
         )
+        visuals, _ = await generate_scene_with_cameraman(gen_ctx)
         scene_visuals.append(visuals)
 
+        if not output_path.exists():
+            logger.error("Scene %d: image file missing after generation", scene.id)
+
     return EpisodeVisuals(
-        episode_number=episode_number,
+        episode_number=ctx.episode_number,
         scenes=scene_visuals,
     )

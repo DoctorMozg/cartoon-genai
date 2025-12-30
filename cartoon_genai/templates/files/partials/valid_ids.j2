@@ -1,6 +1,8 @@
 ## Valid IDs
 
-Characters: narrator, {{ character_ids | join(", ") }}
+Characters: narrator, {{ character_ids | join(", ") }}{% if guest_ids %}, {{ guest_ids | join(", ") }}{% endif %}
+
 Locations: {{ location_ids | join(", ") }}
 
 Note: "narrator" is always valid — it's a predefined voice-over character, not a story character.
+{% if guest_ids %}Guest characters ({{ guest_ids | join(", ") }}) are temporary characters for this episode.{% endif %}

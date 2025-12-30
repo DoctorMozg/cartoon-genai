@@ -35,6 +35,7 @@ class LorekeeperContext:
     story_bible: StoryBible
     character_ids: list[str]
     location_ids: list[str]
+    guest_ids: list[str] | None = None
 
 
 def _create_lorekeeper_agent() -> Agent[None, ContinuityReport]:
@@ -59,6 +60,7 @@ async def validate_continuity(ctx: LorekeeperContext) -> ContinuityReport:
         episode_events=ctx.story_bible.episode_events,
         character_ids=ctx.character_ids,
         location_ids=ctx.location_ids,
+        guest_ids=ctx.guest_ids,
     )
 
     agent = _create_lorekeeper_agent()

@@ -14,7 +14,7 @@ from cartoon_genai.project.schemas import (
     GuestCharacter,
     IronyGap,
 )
-from cartoon_genai.script.schemas import ScriptSpec
+from cartoon_genai.script.schemas import ScriptScene, ScriptSpec
 from cartoon_genai.templates import render_template
 
 logger = logging.getLogger(__name__)
@@ -28,6 +28,7 @@ class ScriptContext:
     episode_plan: EpisodePlan | None = None
     guest_characters: list[GuestCharacter] = field(default_factory=list)
     previous_events: list[str] = field(default_factory=list)
+    previous_ending: list[ScriptScene] = field(default_factory=list)
     genre: Genre | None = None
     face_slap: FaceSlap | None = None
     irony_gaps: list[IronyGap] = field(default_factory=list)
@@ -55,6 +56,7 @@ async def generate_script(ctx: ScriptContext) -> ScriptSpec:
         episode_plan=ctx.episode_plan,
         guest_characters=ctx.guest_characters,
         previous_events=ctx.previous_events,
+        previous_ending=ctx.previous_ending,
         genre=ctx.genre,
         face_slap=ctx.face_slap,
         irony_gaps=ctx.irony_gaps,

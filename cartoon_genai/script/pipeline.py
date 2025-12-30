@@ -26,9 +26,13 @@ async def run_script_pipeline(
     story_bible: StoryBible | None = None,
     character_ids: list[str] | None = None,
     location_ids: list[str] | None = None,
+    guest_ids: list[str] | None = None,
 ) -> ScriptSpec:
     character_ids = character_ids or [c.id for c in ctx.group.characters]
     location_ids = location_ids or [loc.id for loc in ctx.group.locations]
+    guest_ids = guest_ids or (
+        [g.id for g in ctx.guest_characters] if ctx.guest_characters else None
+    )
 
     script: ScriptSpec | None = None
 
@@ -54,6 +58,7 @@ async def run_script_pipeline(
                 story_bible=story_bible,
                 character_ids=character_ids,
                 location_ids=location_ids,
+                guest_ids=guest_ids,
             )
             continuity = await validate_continuity(lorekeeper_ctx)
 

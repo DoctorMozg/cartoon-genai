@@ -6,7 +6,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from cartoon_genai.cameraman.schemas import SceneVisuals, ShotType
-from cartoon_genai.cameraman.service import generate_scene_with_cameraman
+from cartoon_genai.cameraman.service import (
+    SceneGenerationContext,
+    generate_scene_with_cameraman,
+)
 from cartoon_genai.cameraman.storage import load_visuals, save_scene_visuals
 from cartoon_genai.commons.leonardo import get_leonardo_client
 from cartoon_genai.groups import Group, load_group
@@ -284,7 +287,7 @@ async def generate_scene_image(ctx: SceneImageContext) -> tuple[SceneVisuals, Pa
         ctx.group, ctx.guests, ctx.guests_dir, style_image_id, style_uuid
     )
 
-    visuals, path = await generate_scene_with_cameraman(
+    gen_ctx = SceneGenerationContext(
         scene=ctx.scene,
         group=ctx.group,
         all_scenes=ctx.all_scenes,
@@ -293,6 +296,7 @@ async def generate_scene_image(ctx: SceneImageContext) -> tuple[SceneVisuals, Pa
         guests=ctx.guests,
         previous_visuals=ctx.previous_visuals,
     )
+    visuals, path = await generate_scene_with_cameraman(gen_ctx)
 
     save_scene_visuals(visuals, ctx.project_id, ctx.episode_num, ctx.title)
     logger.info("Scene %d complete: %s", ctx.scene.id, visuals.shot_type)

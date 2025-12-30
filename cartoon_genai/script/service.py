@@ -28,9 +28,10 @@ from cartoon_genai.script.schemas.script import (
     DialogueScene,
     EffectScene,
     EstablishingScene,
+    ScriptScene,
 )
 from cartoon_genai.script.schemas.script_spec import SceneSpec, ScriptSpec
-from cartoon_genai.script.storage import save_script
+from cartoon_genai.script.storage import load_script, save_script, script_exists
 
 logger = logging.getLogger(__name__)
 
@@ -121,6 +122,34 @@ def _get_previous_events(
     return events
 
 
+ENDING_SCENE_COUNT = 5
+
+
+def _get_previous_ending(
+    project_id: str,
+    current_episode: int,
+) -> list[ScriptScene]:
+    if current_episode <= 1:
+        return []
+
+    prev_episode = current_episode - 1
+    if not script_exists(project_id, prev_episode):
+        logger.debug("Previous episode %d script not found", prev_episode)
+        return []
+
+    try:
+        prev_script = load_script(project_id, prev_episode)
+    except (FileNotFoundError, ValueError, OSError):
+        logger.warning("Failed to load previous episode script", exc_info=True)
+        return []
+
+    ending_scenes = prev_script.scenes[-ENDING_SCENE_COUNT:]
+    logger.info(
+        "Loaded %d ending scenes from episode %d", len(ending_scenes), prev_episode
+    )
+    return ending_scenes
+
+
 def _get_or_create_story_bible(project_id: str, genre_id: str | None) -> StoryBible:
     story_bible = load_story_bible(project_id)
     if story_bible is None:
@@ -172,6 +201,7 @@ async def generate_serial_episode(
 
     guest_characters = _get_episode_guests(episode, series.guest_characters)
     previous_events = _get_previous_events(series.episodes, episode_num)
+    previous_ending = _get_previous_ending(project_id, episode_num)
 
     prompt = user_prompt or f"Generate episode {episode_num}: {episode.title}"
 
@@ -182,6 +212,7 @@ async def generate_serial_episode(
         episode_plan=episode,
         guest_characters=guest_characters,
         previous_events=previous_events,
+        previous_ending=previous_ending,
         genre=genre,
         face_slap=story_bible.get_face_slap(episode_num),
         irony_gaps=story_bible.get_active_irony_gaps(),

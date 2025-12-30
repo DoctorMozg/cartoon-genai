@@ -8,13 +8,17 @@ from cartoon_genai.cameraman.schemas import (
     TransitionType,
 )
 from cartoon_genai.cameraman.service import (
+    EpisodeGenerationContext,
+    SceneGenerationContext,
     generate_episode_visuals,
     generate_scene_with_cameraman,
 )
 
 __all__ = [
+    "EpisodeGenerationContext",
     "EpisodeVisuals",
     "MotionType",
+    "SceneGenerationContext",
     "SceneVisuals",
     "ShotType",
     "TransitionType",

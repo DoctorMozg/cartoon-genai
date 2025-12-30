@@ -1,0 +1,35 @@
+{% if previous_ending %}
+## Previous Episode Ending (CRITICAL for Continuity)
+
+The previous episode ended with these scenes. Your episode MUST pick up from this point:
+
+{% for scene in previous_ending %}
+**Scene {{ scene.id }}** ({{ scene.scene_type }}):
+- Location: {{ scene.location }}
+{% if scene.description %}- Description: {{ scene.description }}{% endif %}
+{% if scene.text %}- Text: "{{ scene.text }}"{% endif %}
+{% if scene.character is defined %}- Character: {{ scene.character }}{% endif %}
+{% endfor %}
+
+### Episode Transition Rules (CRITICAL)
+
+1. **Opening must acknowledge previous ending** — If previous episode ended mid-action, your first scene continues that action
+2. **No unexplained jumps** — Don't skip to a new situation without showing how characters got there
+3. **Time gap disclosure** — If time has passed, establish it clearly ("Hours later...", "The next morning...")
+4. **Same location = same scene** — If characters were in location X, either continue there or show the transition
+5. **Cliffhanger resolution** — Previous episode's tension must be addressed in first 2-3 scenes
+
+### Common Continuity Mistakes to AVOID
+
+- ❌ Characters suddenly in new location with no explanation
+- ❌ Ignoring imminent danger established in previous ending
+- ❌ Skipping confrontations that were about to happen
+- ❌ Characters already resolved situation "off-screen"
+
+### Good Continuity Example
+
+Previous ending: Characters surrounded by enemies in building
+Good opening: Scene 1 shows escape/confrontation, Scene 2-3 shows immediate aftermath
+Bad opening: Characters already safe somewhere else
+
+{% endif %}
