@@ -4,7 +4,6 @@ from functools import lru_cache
 
 from PIL import Image, ImageDraw, ImageFont
 
-from cartoon_genai.groups.schemas.group import SubtitleStyle
 from cartoon_genai.subtitles.box_types import BoxType, draw_box
 from cartoon_genai.subtitles.constants import (
     BOLD_FONT,
@@ -170,7 +169,6 @@ def render_caption_frame(  # noqa: PLR0913
     words: list[str],
     word_opacities: list[float],
     box_type: BoxType,
-    style: SubtitleStyle,
     character_name: str | None = None,
     box_opacity: float = 1.0,
     override_width: int | None = None,
@@ -338,7 +336,6 @@ def _wrap_text(text: str, font: ImageFont.FreeTypeFont, max_width: int) -> list[
 
 def render_effect_frame(
     text: str,
-    style: SubtitleStyle,
     opacity: float = 1.0,
 ) -> Image.Image:
     s = SUPERSAMPLE_SCALE

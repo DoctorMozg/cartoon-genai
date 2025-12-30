@@ -8,17 +8,14 @@ from pathlib import Path
 
 from moviepy import VideoFileClip
 
+from cartoon_genai.audio.constants import AUDIO_EXT, DIALOGUE_SUFFIX, SCENE_FILE_PATTERN
 from cartoon_genai.audio.timing import SpeechTiming, load_timing
-from cartoon_genai.groups.schemas.group import Group, SubtitleStyle
-from cartoon_genai.script.schemas.script import DialogueScene, EffectScene
+from cartoon_genai.groups.schemas.group import Group
+from cartoon_genai.script.schemas.script import DialogueScene, EffectScene, EstablishingScene
 from cartoon_genai.subtitles.box_types import BoxType
 from cartoon_genai.subtitles.generator import (
     generate_effect_frames,
     generate_subtitle_frames,
-)
-from cartoon_genai.subtitles.schemas import (
-    EFFECT_SUBTITLE_STYLE,
-    NARRATOR_SUBTITLE_STYLE,
 )
 
 logger = logging.getLogger(__name__)
@@ -39,28 +36,25 @@ def _clean_timing(timing: SpeechTiming) -> SpeechTiming:
     )
 
 
-def _get_character_style(
-    character_id: str, group: Group
-) -> tuple[SubtitleStyle, str | None]:
+def _get_character_name(character_id: str, group: Group) -> str | None:
     if character_id == "narrator":
-        return NARRATOR_SUBTITLE_STYLE, None
-
+        return None
     for char in group.characters:
         if char.id == character_id:
-            return char.subtitle_style, char.name
-
-    return group.guest_subtitle_style, character_id.replace("_", " ").title()
+            return char.name
+    return character_id.replace("_", " ").title()
 
 
 def add_subtitles_to_clip(  # noqa: PLR0913
     clip_path: Path,
-    scene: DialogueScene,
+    scene: DialogueScene | EstablishingScene,
     group: Group,
     audio_dir: Path,
     output_path: Path,
     fps: float = DEFAULT_FPS,
 ) -> Path:
-    dialogue_audio = audio_dir / f"scene_{scene.id:03d}_dialogue.mp3"
+    base_name = SCENE_FILE_PATTERN.format(scene.id)
+    dialogue_audio = audio_dir / f"{base_name}{DIALOGUE_SUFFIX}{AUDIO_EXT}"
     timing = load_timing(dialogue_audio)
 
     if not timing or not timing.words:
@@ -80,8 +74,12 @@ def add_subtitles_to_clip(  # noqa: PLR0913
         shutil.copy(clip_path, output_path)
         return output_path
 
-    style, character_name = _get_character_style(scene.character, group)
-    box_type = BoxType(scene.box_type)
+    if isinstance(scene, DialogueScene):
+        character_name = _get_character_name(scene.character, group)
+        box_type = BoxType(scene.box_type)
+    else:
+        character_name = None
+        box_type = BoxType.SPEECH
 
     clip = VideoFileClip(str(clip_path))
     clip_duration = clip.duration
@@ -92,7 +90,6 @@ def add_subtitles_to_clip(  # noqa: PLR0913
         frame_paths = generate_subtitle_frames(
             timing=timing,
             box_type=box_type,
-            style=style,
             output_dir=frames_dir,
             fps=fps,
             character_name=character_name,
@@ -166,7 +163,6 @@ def add_effect_text_to_clip(
         frames_dir = Path(temp_dir) / "frames"
         frame_paths = generate_effect_frames(
             text=scene.text,
-            style=EFFECT_SUBTITLE_STYLE,
             output_dir=frames_dir,
             total_duration=clip_duration,
             effect_duration=scene.duration,

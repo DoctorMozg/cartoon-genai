@@ -5,7 +5,6 @@ import re
 from pathlib import Path
 
 from cartoon_genai.audio.timing import SpeechTiming
-from cartoon_genai.groups.schemas.group import SubtitleStyle
 from cartoon_genai.subtitles.box_types import BoxType
 from cartoon_genai.subtitles.constants import (
     FADE_IN_DURATION,
@@ -82,7 +81,6 @@ def _lerp(a: float, b: float, t: float) -> float:
 def generate_subtitle_frames(  # noqa: PLR0913
     timing: SpeechTiming,
     box_type: BoxType,
-    style: SubtitleStyle,
     output_dir: Path,
     fps: float = 30.0,
     character_name: str | None = None,
@@ -193,7 +191,6 @@ def generate_subtitle_frames(  # noqa: PLR0913
             words=window_words,
             word_opacities=word_opacities,
             box_type=box_type,
-            style=style,
             character_name=character_name,
             box_opacity=max(0.0, box_opacity),
             override_width=target_w if layout_targets else None,
@@ -209,7 +206,6 @@ def generate_subtitle_frames(  # noqa: PLR0913
 
 def generate_effect_frames(
     text: str,
-    style: SubtitleStyle,
     output_dir: Path,
     total_duration: float,
     effect_duration: float,
@@ -226,7 +222,6 @@ def generate_effect_frames(
 
         frame = render_effect_frame(
             text=text,
-            style=style,
             opacity=max(0.0, opacity),
         )
 

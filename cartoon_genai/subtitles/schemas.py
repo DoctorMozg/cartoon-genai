@@ -1,6 +1,13 @@
 from __future__ import annotations
 
-from cartoon_genai.groups.schemas.group import SubtitleStyle
+from pydantic import BaseModel, Field
+
+
+class SubtitleStyle(BaseModel):
+    background: str = Field(default="#1E1E1ECC")
+    text_color: str = Field(default="#FFFFFF")
+    name_color: str = Field(default="#888888")
+
 
 GUEST_SUBTITLE_STYLE = SubtitleStyle(
     background="#2E2E2E99",

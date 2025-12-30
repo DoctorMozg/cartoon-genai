@@ -9,7 +9,7 @@ from cartoon_genai.groups.schemas.group import Group
 from cartoon_genai.groups.storage import load_group
 from cartoon_genai.project import load_project
 from cartoon_genai.project.storage import get_episode_path, get_project_path
-from cartoon_genai.script.schemas.script import DialogueScene, EffectScene
+from cartoon_genai.script.schemas.script import DialogueScene, EffectScene, EstablishingScene
 from cartoon_genai.script.storage import load_script
 from cartoon_genai.subtitles.service import (
     add_effect_text_to_clip,
@@ -83,6 +83,39 @@ def _process_effect_subtitles(
     )
 
 
+def _process_establishing_subtitles(
+    base_path: Path,
+    scene: EstablishingScene,
+    group: Group,
+) -> None:
+    clips_dir = base_path / CLIPS_DIR
+    subtitled_dir = base_path / SUBTITLED_DIR
+    audio_dir = base_path / AUDIO_DIR
+
+    subtitled_dir.mkdir(parents=True, exist_ok=True)
+
+    clip_name = CLIP_FILE_PATTERN.format(scene.id)
+    clip_path = clips_dir / clip_name
+    output_path = subtitled_dir / clip_name
+
+    if output_path.exists():
+        logger.info("Subtitled clip exists, skipping scene %d", scene.id)
+        return
+
+    if not clip_path.exists():
+        logger.warning("Clip not found for scene %d: %s", scene.id, clip_path)
+        return
+
+    logger.info("Adding narration to scene %d", scene.id)
+    add_subtitles_to_clip(
+        clip_path=clip_path,
+        scene=scene,
+        group=group,
+        audio_dir=audio_dir,
+        output_path=output_path,
+    )
+
+
 def generate_episode_subtitles(project_id: str, episode_num: int) -> None:
     logger.info("Generating subtitles for episode %d of %s", episode_num, project_id)
 
@@ -95,6 +128,9 @@ def generate_episode_subtitles(project_id: str, episode_num: int) -> None:
     for scene in script.scenes:
         if isinstance(scene, DialogueScene):
             _process_dialogue_subtitles(base_path, scene, group)
+            processed += 1
+        elif isinstance(scene, EstablishingScene):
+            _process_establishing_subtitles(base_path, scene, group)
             processed += 1
         elif isinstance(scene, EffectScene) and scene.text:
             _process_effect_subtitles(base_path, scene)
@@ -115,6 +151,9 @@ def generate_standalone_subtitles(project_id: str) -> None:
     for scene in script.scenes:
         if isinstance(scene, DialogueScene):
             _process_dialogue_subtitles(base_path, scene, group)
+            processed += 1
+        elif isinstance(scene, EstablishingScene):
+            _process_establishing_subtitles(base_path, scene, group)
             processed += 1
         elif isinstance(scene, EffectScene) and scene.text:
             _process_effect_subtitles(base_path, scene)
