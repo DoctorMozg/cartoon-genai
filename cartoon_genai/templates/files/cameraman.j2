@@ -9,7 +9,8 @@ For each scene, create:
 4. **motion_type**: Camera animation type
 5. **transition**: Scene transition
 6. **use_char_ref**: Whether to use character reference image
-7. **audio_prompt**: Action sounds (not ambient)
+7. **char_ref_id**: Character ID for reference (required when use_char_ref=true)
+8. **audio_prompt**: Action sounds (not ambient)
 
 {% include 'partials/image_generation.j2' %}
 
@@ -39,18 +40,27 @@ Choose shot_type based on emotional impact.
 - Hook scene: dramatic angle REQUIRED
 - Close-ups only at emotional peaks (max 3-4 per episode)
 
-## Character Reference (use_char_ref)
+## Character Reference (use_char_ref + char_ref_id)
 
-Set `use_char_ref: true` when:
+When using character reference, you MUST specify both:
+- `use_char_ref: true`
+- `char_ref_id: "character_id"` (from Characters section below)
+
+Set `use_char_ref: true` + `char_ref_id` when:
 - **close_up** or **extreme_close_up**: Almost always use char ref for face consistency
 - **medium_shot**: Use char ref when character's face is important to the scene
 - Character recognition matters (dialogue scenes, emotional moments)
 
-Set `use_char_ref: false` when:
+Set `use_char_ref: false` (no char_ref_id needed) when:
 - **wide_shot**, **silhouette**, **low_angle**, **high_angle**: Character too small/obscured
 - Establishing shots without characters
 - Action shots where face is not visible
 - Scenes focusing on objects or environment
+
+**Example:**
+- Scene shows Daria close-up → `use_char_ref: true`, `char_ref_id: "daria_orozova"`
+- Scene shows Viktor medium shot → `use_char_ref: true`, `char_ref_id: "viktor_morozov"`
+- Wide shot of environment → `use_char_ref: false`, `char_ref_id: null`
 
 ## Motion Type
 
@@ -81,10 +91,27 @@ Choose camera animation:
 
 ## Visual Prompt Rules
 
-**CHARACTER DESCRIPTIONS (when no char ref):**
-For wide_shot, low_angle, high_angle, dutch_angle, silhouette:
-- INCLUDE gender + hair color + clothing
-- Example: "dark-haired woman in worn jacket"
+**⚠️ NEVER USE CHARACTER NAMES IN PROMPTS:**
+- Image AI doesn't know names like "Father Konstantin" or "Daria"
+- ALWAYS use physical descriptions instead
+- Character reference images help AI match appearance, but names are meaningless
+
+**BAD**: "Close-up, Father Konstantin looking down..."
+**GOOD**: "Close-up, middle-aged man with soft smile, priest collar, calculating eyes..."
+
+**BAD**: "Wide shot, Daria walking through ruins..."
+**GOOD**: "Wide shot, dark-haired woman in worn jacket walking through ruins..."
+
+**CHARACTER DESCRIPTIONS (ALWAYS INCLUDE):**
+- Gender + age + hair + distinctive features + clothing
+- Use character info from Characters section below
+- Even WITH char_ref, describe the person (ref helps consistency, not recognition)
+
+| Scene Type | Description Detail |
+|------------|-------------------|
+| close_up, medium | Face features, expression, clothing visible |
+| wide_shot | Gender + hair + clothing silhouette |
+| silhouette | Gender + body shape + distinctive outline |
 
 **shot_type MUST MATCH visual_prompt:**
 - close_up → "Close-up..."
@@ -166,10 +193,32 @@ This is auto-appended to every prompt. NEVER repeat style words.
 Shot type and motion history for visual variety:
 
 {% for vis in previous_visuals %}
-- Scene {{ vis.scene_id }}: {{ vis.shot_type }}, {{ vis.motion_type }}{% if vis.use_char_ref %}, char_ref{% endif %}
+- Scene {{ vis.scene_id }}: {{ vis.shot_type }}, {{ vis.motion_type }}{% if vis.use_char_ref %}, char_ref={{ vis.char_ref_id }}{% endif %}
 {% endfor %}
 
 **Avoid repeating the same shot_type/motion_type too many times in a row.**
+
+### Character Reference History
+
+Which characters were rendered with reference images:
+
+{% for vis in previous_visuals %}{% if vis.char_ref_id %}
+- Scene {{ vis.scene_id }}: **{{ vis.char_ref_id }}** used as reference
+{% endif %}{% endfor %}
+
+### Previous Image Descriptions (CRITICAL for Consistency)
+
+Use these to maintain visual consistency across scenes:
+
+{% for vis in previous_visuals %}{% if vis.image_description %}
+**Scene {{ vis.scene_id }}**{% if vis.char_ref_id %} [{{ vis.char_ref_id }}]{% endif %}: {{ vis.image_description }}
+{% endif %}{% endfor %}
+
+**CONSISTENCY CHECK:**
+- Same character → same clothing, hair, accessories (unless story shows change)
+- Same location → same environment details, lighting
+- Same time period → same lighting conditions
+- If character wore olive jacket in scene 5, they should still wear it in scene 8
 {% endif %}
 
 {% if validation_feedback %}

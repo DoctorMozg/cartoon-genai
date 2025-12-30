@@ -58,6 +58,10 @@ class ValidationResult(BaseModel):
         default=None,
         description="Character ID to use for reference if wrong person is shown",
     )
+    image_description: str = Field(
+        default="",
+        description="Detailed description of what appears in the image",
+    )
 
 
 def _create_validator_agent() -> Agent[None, ValidationResult]:
@@ -107,6 +111,13 @@ class PreviousAttempt:
 
 
 @dataclass
+class PreviousImageDescription:
+    scene_id: int
+    description: str
+    char_ref_id: str | None = None
+
+
+@dataclass
 class ValidationContext:
     image_path: Path
     expanded_prompt: str
@@ -115,6 +126,7 @@ class ValidationContext:
     character_description: str | None = None
     previous_attempts: list[PreviousAttempt] | None = None
     is_narrator_scene: bool = False
+    previous_images: list[PreviousImageDescription] | None = None
 
 
 async def validate_scene(ctx: ValidationContext) -> ValidationResult:
@@ -132,6 +144,17 @@ async def validate_scene(ctx: ValidationContext) -> ValidationResult:
             for a in ctx.previous_attempts
         ]
 
+    previous_images_data = None
+    if ctx.previous_images:
+        previous_images_data = [
+            {
+                "scene_id": p.scene_id,
+                "description": p.description,
+                "char_ref_id": p.char_ref_id,
+            }
+            for p in ctx.previous_images
+        ]
+
     prompt = render_template(
         "scene_validator.j2",
         visual_prompt=ctx.expanded_prompt,
@@ -140,6 +163,7 @@ async def validate_scene(ctx: ValidationContext) -> ValidationResult:
         previous_attempts=attempts_data,
         character_description=ctx.character_description,
         is_narrator_scene=ctx.is_narrator_scene,
+        previous_images=previous_images_data,
     )
 
     image_bytes, media_type = _compress_for_validation(ctx.image_path)

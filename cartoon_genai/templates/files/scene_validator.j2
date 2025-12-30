@@ -26,6 +26,17 @@ Your task is to verify if a generated image matches the expected scene AND has n
 
 {{ visual_prompt }}
 
+### ⚠️ Prompt Quality Check
+
+**Character names in prompts are INVALID.** Image AI doesn't understand names.
+
+If prompt contains character names (e.g., "Father Konstantin", "Daria", "Viktor"):
+- Include "character name used instead of description" in issues
+- Score ≤7 regardless of image quality (prompt needs fixing)
+
+**Good prompt**: "middle-aged man with soft smile, priest collar" (description)
+**Bad prompt**: "Father Konstantin looking down" (name)
+
 {% if character_description %}
 ## ⚠️ CHARACTER CONTEXT - CHECK THIS FIRST
 
@@ -55,6 +66,28 @@ Your task is to verify if a generated image matches the expected scene AND has n
 5. **CLOTHING**: Style must match survivalist vs fashion (score ≤7 if wrong)
 
 **If the face in the image does not match the character's ethnicity = score ≤5**
+{% endif %}
+
+{% if previous_images %}
+## Previous Images (Visual Consistency Check)
+
+These are descriptions of what appeared in previous scenes. Check for INCONSISTENCIES:
+
+{% for img in previous_images %}
+**Scene {{ img.scene_id }}**{% if img.char_ref_id %} [{{ img.char_ref_id }}]{% endif %}: {{ img.description }}
+{% endfor %}
+
+**Character ID Reference**: The [character_id] in brackets shows which character reference was used.
+Use this to match the current image against the correct character's appearance.
+
+**CONSISTENCY ISSUES TO FLAG (score ≤7):**
+- Character wearing different clothing than previous scenes (unless change is shown)
+- Character's hair style/color changed
+- Same location looks completely different
+- Time of day inconsistent (was night, now suddenly day)
+- Same character ID but different person shown
+
+Add consistency issues to the `issues` list if found.
 {% endif %}
 
 ## ⚠️ FIRST: Understand the Intent
@@ -580,7 +613,28 @@ You MUST provide:
 1. `match_score`: A number from 1 to 10
 2. `issues`: List of specific problems found (be precise - describe exactly what's wrong)
 3. `recommended_character_id`: (Narrator scenes only) If wrong person is shown, provide the character ID (from brackets) that SHOULD be shown based on scene description
+4. `image_description`: Detailed description of what appears in the image (for consistency tracking)
 
 **Be specific in issues.** Instead of "wrong pose", say "character is standing but should be sitting". Instead of "face marks", say "dark spots on left cheek and forehead".
+
+### Image Description (CRITICAL for Consistency)
+
+Describe what you SEE in the image. This will be used to maintain visual consistency across scenes.
+
+**Include ALL of these if visible:**
+
+| Element | What to Describe |
+|---------|------------------|
+| **Character appearance** | Gender, age, hair color/style, facial features, ethnicity |
+| **Clothing** | Type (jacket, hoodie, dress), color, condition (worn, clean), style |
+| **Pose/action** | Standing, sitting, running, holding object |
+| **Expression** | Emotion visible on face |
+| **Environment** | Interior/exterior, lighting, key objects visible |
+| **Notable objects** | Weapons, bags, vehicles, furniture |
+
+**Example image_description:**
+"Dark-haired woman in her late 20s, wearing a faded olive military jacket over grey hoodie. Hair pulled back in messy ponytail. Tense expression, eyes narrowed. Standing in dimly lit concrete corridor with fluorescent light overhead. Holding tactical flashlight in right hand, knife visible on belt."
+
+**Keep descriptions factual** - describe what IS shown, not what should be.
 
 {% include 'partials/content_safety.j2' %}

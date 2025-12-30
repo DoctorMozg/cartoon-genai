@@ -34,6 +34,9 @@ class SceneVisualsSpec(BaseModel):
     use_char_ref: bool = Field(
         default=False, description="Use character reference for face consistency"
     )
+    char_ref_id: str | None = Field(
+        default=None, description="Character ID for reference (when use_char_ref=true)"
+    )
     audio_prompt: str = Field(description="Action sounds for the scene")
 
 
@@ -100,5 +103,6 @@ async def generate_scene_visuals(ctx: CameramanContext) -> SceneVisuals:
         motion_type=spec.motion_type,
         transition=spec.transition,
         use_char_ref=spec.use_char_ref,
+        char_ref_id=spec.char_ref_id,
         audio_prompt=spec.audio_prompt,
     )

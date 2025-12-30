@@ -32,7 +32,9 @@ class SceneVisuals(BaseModel):
     motion_type: MotionType = "drift"
     transition: TransitionType = "cut"
     use_char_ref: bool = False
+    char_ref_id: str | None = None
     audio_prompt: str = ""
+    image_description: str = ""
 
 
 class TitleCardVisuals(BaseModel):

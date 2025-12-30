@@ -14,6 +14,7 @@ from cartoon_genai.agents.cameraman_agent import (
 from cartoon_genai.agents.scene_validator_agent import (
     MatchScore,
     PreviousAttempt,
+    PreviousImageDescription,
     ValidationContext,
     is_acceptable,
     validate_scene,
@@ -57,11 +58,26 @@ def _get_character_description(
     return None, False
 
 
+def _get_previous_images(
+    previous_visuals: list[SceneVisuals] | None,
+) -> list[PreviousImageDescription] | None:
+    if not previous_visuals:
+        return None
+
+    result = [
+        PreviousImageDescription(vis.scene_id, vis.image_description, vis.char_ref_id)
+        for vis in previous_visuals
+        if vis.image_description
+    ]
+    return result if result else None
+
+
 @dataclass
 class GenerationAttempt:
     visuals: SceneVisuals
     path: Path
     score: MatchScore
+    image_description: str = ""
 
 
 @dataclass
@@ -124,6 +140,7 @@ async def generate_scene_with_cameraman(
         candidate_path.write_bytes(image_bytes)
         logger.debug("Saved candidate: %s", candidate_path.name)
 
+        previous_images = _get_previous_images(ctx.previous_visuals)
         val_ctx = ValidationContext(
             image_path=candidate_path,
             expanded_prompt=expanded_prompt,
@@ -132,6 +149,7 @@ async def generate_scene_with_cameraman(
             character_description=char_desc,
             previous_attempts=previous_attempts if previous_attempts else None,
             is_narrator_scene=is_narrator,
+            previous_images=previous_images,
         )
         result = await validate_scene(val_ctx)
 
@@ -142,7 +160,11 @@ async def generate_scene_with_cameraman(
             result.match_score.value,
         )
 
-        attempts.append(GenerationAttempt(visuals, candidate_path, result.match_score))
+        attempts.append(
+            GenerationAttempt(
+                visuals, candidate_path, result.match_score, result.image_description
+            )
+        )
 
         if is_acceptable(result.match_score):
             logger.info("Scene %d validated successfully", scene.id)
@@ -181,8 +203,11 @@ def _finalize_best(
         if attempt.path.exists():
             attempt.path.unlink()
 
+    visuals = best.visuals.model_copy(
+        update={"image_description": best.image_description}
+    )
     logger.info("Selected best attempt with score %s", best.score.value)
-    return best.visuals, output_path
+    return visuals, output_path
 
 
 SCORE_ORDER = [
