@@ -4,7 +4,7 @@ import logging
 from pathlib import Path
 
 from cartoon_genai.agents import generate_group
-from cartoon_genai.flux import get_flux_client
+from cartoon_genai.flux import ImageParams, get_flux_client
 from cartoon_genai.groups.constants import (
     CHARACTER_NEGATIVE_PROMPT,
     CHARACTER_PROMPT_SUFFIX,
@@ -102,15 +102,15 @@ async def _generate_entity_image(
     filename = f"{entity_id}.png"
     output_path = group_path / filename
 
-    async def generate_fn(prompt: str, negative: str | None) -> bytes:
+    async def generate_fn(prompt: str, _negative: str | None) -> bytes:
         client = get_flux_client()
-        return await client.generate_image(
+        params = ImageParams(
             prompt=prompt,
             width=SCENE_WIDTH,
             height=SCENE_HEIGHT,
             style_image_id=style_image_id,
-            negative_prompt=negative,
         )
+        return await client.generate_image(params)
 
     gen_ctx = GenerationContext(
         output_path=output_path,
@@ -140,15 +140,15 @@ async def _generate_style_image(
     group_path = get_group_path(group.id)
     output_path = group_path / filename
 
-    async def generate_fn(gen_prompt: str, negative: str | None) -> bytes:
+    async def generate_fn(gen_prompt: str, _negative: str | None) -> bytes:
         client = get_flux_client()
-        return await client.generate_image(
+        params = ImageParams(
             prompt=gen_prompt,
             width=SCENE_WIDTH,
             height=SCENE_HEIGHT,
             style_image_id=style_image_id,
-            negative_prompt=negative,
         )
+        return await client.generate_image(params)
 
     gen_ctx = GenerationContext(
         output_path=output_path,

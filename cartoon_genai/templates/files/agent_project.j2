@@ -11,16 +11,16 @@ Plan a series with three phases:
 
 {{ group.central_question }}
 
-{% include 'partials/theme.j2' %}
+{% include 'partials/model_theme.j2' %}
 
-{% include 'partials/narrative_craft.j2' %}
+{% include 'partials/static_script_narrative_craft.j2' %}
 
-{% include 'partials/tension_structure.j2' %}
+{% include 'partials/static_script_tension_structure.j2' %}
 
-{% include 'partials/visual_storytelling.j2' %}
+{% include 'partials/static_script_visual_storytelling.j2' %}
 
 {% if genre %}
-{% include 'partials/genre.j2' %}
+{% include 'partials/model_genre.j2' %}
 Plan episodes that leverage this genre's core loop and tropes naturally.
 {% elif genre_ids %}
 ## Available Genres
@@ -31,9 +31,9 @@ Pick one genre that best fits the story (or leave null):
 {% endfor %}
 {% endif %}
 
-{% include 'partials/characters.j2' %}
+{% include 'partials/model_characters.j2' %}
 
-{% include 'partials/locations.j2' %}
+{% include 'partials/model_locations.j2' %}
 
 ## Character Arc Planning
 

@@ -8,13 +8,15 @@ IP_ADAPTER_WEIGHT = "ip-adapter.bin"
 IP_ADAPTER_IMAGE_ENCODER = "google/siglip-so400m-patch14-384"
 IP_ADAPTER_NUM_TOKENS = 128
 
-NUM_INFERENCE_STEPS = 28
-GUIDANCE_SCALE = 3.5
+# Higher steps = better quality (diminishing returns after 40)
+NUM_INFERENCE_STEPS = 35
+# Higher guidance = stricter prompt following (3.5-7 recommended for Flux)
+GUIDANCE_SCALE = 5.5
 
 # Separate scales for style and character references
 # Character is stronger to maintain identity, style is subtle for mood/colors
 IP_ADAPTER_STYLE_SCALE = 0.2
-IP_ADAPTER_CHARACTER_SCALE = 0.65
+IP_ADAPTER_CHARACTER_SCALE = 0.4
 
 DEFAULT_WIDTH = 832
 DEFAULT_HEIGHT = 1472

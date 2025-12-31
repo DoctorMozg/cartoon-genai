@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import logging
+from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
@@ -21,6 +22,15 @@ from cartoon_genai.flux.pipeline import get_pipeline
 logger = logging.getLogger(__name__)
 
 _image_cache: dict[str, Image.Image] = {}
+
+
+@dataclass
+class ImageParams:
+    prompt: str
+    width: int
+    height: int
+    style_image_id: str | None = None
+    character_image_id: str | None = None
 
 
 class FluxClient:
@@ -55,7 +65,9 @@ class FluxClient:
             style_emb = ip_adapter.get_image_embeds(pil_image=style_image)
             embeddings.append(style_emb)
             weights.append(IP_ADAPTER_STYLE_SCALE)
-            logger.debug("Added style embedding with scale %.2f", IP_ADAPTER_STYLE_SCALE)
+            logger.debug(
+                "Added style embedding with scale %.2f", IP_ADAPTER_STYLE_SCALE
+            )
 
         if character_image is not None:
             char_emb = ip_adapter.get_image_embeds(pil_image=character_image)
@@ -82,25 +94,19 @@ class FluxClient:
 
         return combined  # type: ignore[return-value]
 
-    async def generate_image(
-        self,
-        prompt: str,
-        width: int,
-        height: int,
-        style_image_id: str | None = None,
-        character_image_id: str | None = None,
-        negative_prompt: str | None = None,
-    ) -> bytes:
-        logger.info("Generating image: %s...", prompt[:50])
+    async def generate_image(self, params: ImageParams) -> bytes:
+        logger.info("Generating image: %s...", params.prompt[:50])
 
-        # Get reference images
-        style_image = _image_cache.get(style_image_id) if style_image_id else None
+        style_image = (
+            _image_cache.get(params.style_image_id) if params.style_image_id else None
+        )
         character_image = (
-            _image_cache.get(character_image_id) if character_image_id else None
+            _image_cache.get(params.character_image_id)
+            if params.character_image_id
+            else None
         )
 
         if style_image is not None or character_image is not None:
-            # Use IP-Adapter with combined embeddings
             ip_adapter = self._ensure_ip_adapter()
             combined_emb = self._get_combined_embeddings(
                 ip_adapter, style_image, character_image
@@ -108,23 +114,22 @@ class FluxClient:
 
             generator = torch.Generator(ip_adapter.device).manual_seed(42)
             images = ip_adapter.pipe(
-                prompt=prompt,
+                prompt=params.prompt,
                 image_emb=combined_emb,
                 guidance_scale=GUIDANCE_SCALE,
                 num_inference_steps=NUM_INFERENCE_STEPS,
                 generator=generator,
-                width=width,
-                height=height,
+                width=params.width,
+                height=params.height,
             ).images
             image = images[0]
         else:
-            # Text-only generation
             pipe = get_pipeline()
             with torch.inference_mode():
                 image = pipe(
-                    prompt=prompt,
-                    width=width,
-                    height=height,
+                    prompt=params.prompt,
+                    width=params.width,
+                    height=params.height,
                     num_inference_steps=NUM_INFERENCE_STEPS,
                     guidance_scale=GUIDANCE_SCALE,
                     generator=torch.Generator(device="cuda").manual_seed(42),

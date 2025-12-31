@@ -41,7 +41,7 @@ async def review_script(ctx: CriticContext) -> CriticReport:
     logger.info("Reviewing script pacing: %s", ctx.script.title)
 
     prompt = render_template(
-        "critic.j2",
+        "agent_critic.j2",
         script=ctx.script,
         mode=ctx.mode,
         target_duration_sec=ctx.target_duration_sec,

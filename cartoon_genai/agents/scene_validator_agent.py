@@ -156,7 +156,7 @@ async def validate_scene(ctx: ValidationContext) -> ValidationResult:
         ]
 
     prompt = render_template(
-        "scene_validator.j2",
+        "agent_scene_validator.j2",
         visual_prompt=ctx.expanded_prompt,
         scene_description=ctx.scene_description,
         surroundings=ctx.surroundings,

@@ -38,7 +38,7 @@ async def generate_title_card_visual(ctx: TitleCardContext) -> str:
     logger.info("Generating title card visual prompt")
 
     system_prompt = render_template(
-        "title_card.j2",
+        "agent_title_card.j2",
         group=ctx.group,
         title_card=ctx.title_card,
         episode_summary=ctx.episode_summary,

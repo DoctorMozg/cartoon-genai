@@ -7,7 +7,7 @@ from cartoon_genai.agents.title_card_agent import (
     TitleCardContext,
     generate_title_card_visual,
 )
-from cartoon_genai.flux import get_flux_client
+from cartoon_genai.flux import ImageParams, get_flux_client
 from cartoon_genai.groups import Group
 from cartoon_genai.groups.storage import get_group_path
 from cartoon_genai.scenes.constants import (
@@ -50,14 +50,14 @@ async def generate_title_card_image(
     client = get_flux_client()
     style_image_id = client.upload_image(style_path)
 
-    async def generate_fn(gen_prompt: str, negative: str | None) -> bytes:
-        return await client.generate_image(
+    async def generate_fn(gen_prompt: str, _negative: str | None) -> bytes:
+        params = ImageParams(
             prompt=gen_prompt,
             width=SCENE_WIDTH,
             height=SCENE_HEIGHT,
             style_image_id=style_image_id,
-            negative_prompt=negative,
         )
+        return await client.generate_image(params)
 
     gen_ctx = GenerationContext(
         output_path=output_path,

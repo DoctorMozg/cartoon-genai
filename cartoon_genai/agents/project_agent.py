@@ -33,7 +33,7 @@ async def generate_series_plan(
 
     genre_ids = list_genre_ids() if genre is None else None
     system_prompt = render_template(
-        "project.j2",
+        "agent_project.j2",
         group=group,
         user_prompt=user_prompt,
         voices=voices,

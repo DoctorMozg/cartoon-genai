@@ -63,7 +63,7 @@ async def analyze_episode(ctx: BibleUpdaterContext) -> EpisodeAnalysis:
     logger.info("Analyzing episode %d for story bible update", ctx.episode_num)
 
     prompt = render_template(
-        "bible_updater.j2",
+        "agent_bible_updater.j2",
         script=ctx.script,
         episode_num=ctx.episode_num,
         open_loops=ctx.story_bible.get_open_loops(),

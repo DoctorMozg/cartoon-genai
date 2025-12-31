@@ -50,7 +50,7 @@ async def validate_continuity(ctx: LorekeeperContext) -> ContinuityReport:
     logger.info("Validating continuity for script: %s", ctx.script.title)
 
     prompt = render_template(
-        "lorekeeper.j2",
+        "agent_lorekeeper.j2",
         script=ctx.script,
         current_episode=ctx.story_bible.current_episode,
         genre=ctx.story_bible.genre,

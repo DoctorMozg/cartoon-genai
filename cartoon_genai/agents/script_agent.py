@@ -49,7 +49,7 @@ async def generate_script(ctx: ScriptContext) -> ScriptSpec:
     logger.info("Generating script for group: %s", ctx.group.id)
 
     system_prompt = render_template(
-        "script.j2",
+        "agent_script.j2",
         group=ctx.group,
         mode=ctx.mode,
         user_prompt=ctx.user_prompt,

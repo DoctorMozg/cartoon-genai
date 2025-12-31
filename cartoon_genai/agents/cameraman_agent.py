@@ -72,7 +72,7 @@ async def generate_scene_visuals(ctx: CameramanContext) -> SceneVisuals:
     logger.info("Generating visuals for scene %d", ctx.scene.id)
 
     system_prompt = render_template(
-        "cameraman.j2",
+        "agent_cameraman.j2",
         group=ctx.group,
         scene=ctx.scene,
         previous_scenes=ctx.previous_scenes,

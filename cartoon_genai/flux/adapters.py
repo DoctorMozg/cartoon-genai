@@ -3,7 +3,6 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-import torch
 from diffusers.utils import load_image
 from huggingface_hub import hf_hub_download
 from PIL import Image

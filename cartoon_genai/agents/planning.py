@@ -11,7 +11,7 @@ from cartoon_genai.templates import render_template
 
 logger = logging.getLogger(__name__)
 
-TEMPLATE_NAME = "planning.j2"
+TEMPLATE_NAME = "agent_planning.j2"
 
 
 class CharacterConcept(BaseModel):

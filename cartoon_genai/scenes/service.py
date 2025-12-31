@@ -11,7 +11,7 @@ from cartoon_genai.cameraman.service import (
     generate_scene_with_cameraman,
 )
 from cartoon_genai.cameraman.storage import load_visuals, save_scene_visuals
-from cartoon_genai.flux import get_flux_client
+from cartoon_genai.flux import ImageParams, get_flux_client
 from cartoon_genai.groups import Group, load_group
 from cartoon_genai.groups.schemas import Character
 from cartoon_genai.groups.storage import get_group_path
@@ -25,7 +25,6 @@ from cartoon_genai.scenes.constants import (
     GUESTS_DIR,
     SCENE_FILE_PATTERN,
     SCENE_HEIGHT,
-    SCENE_NEGATIVE_PROMPT,
     SCENE_WIDTH,
     SCENES_DIR,
 )
@@ -229,7 +228,7 @@ def _create_image_generator(
 ) -> Callable[[str, str, ShotType, bool, ScriptScene], Awaitable[bytes]]:
     async def generate_image(
         prompt: str,
-        negative_prompt: str,
+        _negative_prompt: str,
         _shot_type: ShotType,
         use_char_ref: bool,
         scene: ScriptScene,
@@ -241,19 +240,15 @@ def _create_image_generator(
             if char_path:
                 char_image_id = _ensure_uploaded(char_path)
 
-        full_negative = SCENE_NEGATIVE_PROMPT
-        if negative_prompt:
-            full_negative = f"{SCENE_NEGATIVE_PROMPT}, {negative_prompt}"
-
         client = get_flux_client()
-        return await client.generate_image(
+        params = ImageParams(
             prompt=prompt,
             width=SCENE_WIDTH,
             height=SCENE_HEIGHT,
             style_image_id=style_image_id,
             character_image_id=char_image_id,
-            negative_prompt=full_negative,
         )
+        return await client.generate_image(params)
 
     return generate_image
 
@@ -325,15 +320,15 @@ async def _generate_guest_image(
     filename = GUEST_FILE_PATTERN.format(guest.id)
     output_path = guests_dir / filename
 
-    async def generate_fn(gen_prompt: str, negative: str | None) -> bytes:
+    async def generate_fn(gen_prompt: str, _negative: str | None) -> bytes:
         client = get_flux_client()
-        return await client.generate_image(
+        params = ImageParams(
             prompt=gen_prompt,
             width=SCENE_WIDTH,
             height=SCENE_HEIGHT,
             style_image_id=style_image_id,
-            negative_prompt=negative,
         )
+        return await client.generate_image(params)
 
     gen_ctx = GenerationContext(
         output_path=output_path,

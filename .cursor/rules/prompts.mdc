@@ -1,0 +1,208 @@
+---
+globs: *.j2
+alwaysApply: false
+---
+# Jinja2 Prompt Templates
+
+Standards for AI prompt templates in `cartoon_genai/templates/files/`.
+
+## Naming Conventions
+
+### Main Templates (`templates/files/`)
+
+Use `agent_<name>.j2` for main agent prompts:
+- `agent_script.j2` - Script generation agent
+- `agent_cameraman.j2` - Visual prompt generation
+- `agent_critic.j2` - Script review agent
+- `agent_lorekeeper.j2` - Continuity validation
+- `agent_validator.j2` - Image validation
+
+### Partials (`templates/files/partials/`)
+
+**Model injection partials** - Use `model_<name>.j2`:
+- `model_characters.j2` - Character data injection
+- `model_locations.j2` - Location data injection
+- `model_story_bible.j2` - Story bible display
+- `model_guests.j2` - Guest character injection
+
+**Static content partials** - Use `static_<agent_type>_<name>.j2`:
+- `static_script_dialogue_rules.j2` - Dialogue rules for script agent
+- `static_validator_artifacts.j2` - AI artifact detection rules
+- `static_shared_shot_types.j2` - Shot type reference (shared)
+
+**Note:** All partials now follow a prefix naming convention for clarity.
+
+### Complete Partial List
+
+**Model partials** (`model_*` - inject data):
+- `model_characters.j2`, `model_locations.j2`, `model_guests.j2`
+- `model_guest_characters.j2`, `model_story_bible.j2`
+- `model_script_display.j2`, `model_valid_ids.j2`, `model_episode_plan.j2`
+- `model_theme.j2`, `model_genre.j2`
+
+**Static shared partials** (`static_shared_*` - used by multiple agents):
+- `static_shared_dialogue_rules.j2`
+- `static_shared_shot_types.j2`
+- `static_shared_image_generation.j2`
+
+**Static script partials** (`static_script_*` - script agent only):
+- `static_script_revision.j2`, `static_script_previous_events.j2`
+- `static_script_previous_ending.j2`, `static_script_face_slap.j2`
+- `static_script_irony_gaps.j2`, `static_script_narrative_craft.j2`
+- `static_script_tension_structure.j2`, `static_script_visual_storytelling.j2`
+
+**Static validator partials** (`static_validator_*` - validator agent only):
+- `static_validator_artifacts.j2`
+- `static_validator_character_checks.j2`
+
+## Token Optimization
+
+- **Condense aggressively**: AI models don't need verbose prose
+- **Use tables over paragraphs**: Faster to parse, fewer tokens
+- **Remove redundant examples**: 1-2 examples max per concept
+- **No filler words**: "Please note that" → just state the rule
+
+## Structure
+
+```jinja2
+{# Brief role statement #}
+You are a [role] for [purpose].
+
+{# Include shared partials first - Anthropic caches static content #}
+{% include 'partials/shared_rules.j2' %}
+
+{# Dynamic context sections #}
+{% if context %}
+## Context
+{{ context }}
+{% endif %}
+
+{# Task-specific instructions #}
+## Your Task
+[Concise instructions]
+
+## Output
+[Expected format]
+```
+
+## Partials (`partials/` directory)
+
+### When to Create a Partial
+
+- Content used in 2+ templates
+- Reusable reference tables (shot types, audio tags)
+- Content safety rules
+
+### Including Partials
+
+```jinja2
+{# Model data #}
+{% include 'partials/model_characters.j2' %}
+{% include 'partials/model_locations.j2' %}
+{% include 'partials/model_genre.j2' %}
+
+{# Static rules #}
+{% include 'partials/static_shared_dialogue_rules.j2' %}
+{% include 'partials/static_shared_shot_types.j2' %}
+```
+
+## Tables Over Prose
+
+**Bad (verbose):**
+```
+When you want to create tension, use a push_in motion type which slowly zooms
+toward the subject. For reveals and endings, use pull_out which zooms away.
+For dialogue scenes, drift is the default with subtle diagonal movement.
+```
+
+**Good (table):**
+```
+| Type | Effect | Use For |
+|------|--------|---------|
+| push_in | Zoom in | Tension |
+| pull_out | Zoom out | Reveals |
+| drift | Subtle diagonal | Dialogue |
+```
+
+## Examples: Quality Over Quantity
+
+**Bad (redundant):**
+```yaml
+# Example 1
+text: "[fearful] Don't move."
+# Example 2
+text: "[tense] Stay still."
+# Example 3
+text: "[cold] Freeze there."
+# Example 4
+text: "[desperate] Don't move now."
+```
+
+**Good (one clear example):**
+```yaml
+text: "[fearful] Don't move."  # 3 words with emotion tag
+```
+
+## Conditional Sections
+
+Only include content when relevant:
+
+```jinja2
+{% if validation_feedback %}
+## Previous Attempt Failed
+Score: {{ validation_feedback.score }}
+Issues: {{ validation_feedback.issues | join(", ") }}
+{% endif %}
+
+{% if previous_scenes %}
+## Previous Scenes
+{% for prev in previous_scenes %}
+- Scene {{ prev.id }}: {{ prev.description }}
+{% endfor %}
+{% endif %}
+```
+
+## AI-Friendly Formatting
+
+1. **Headers for sections**: `## Section Name`
+2. **Bold for emphasis**: `**CRITICAL**`, `**RULE**`
+3. **Bullet points for lists**: Easier to parse than paragraphs
+4. **Consistent field names**: Use same terminology across templates
+
+## Common Anti-Patterns
+
+| Anti-Pattern | Problem | Fix |
+|--------------|---------|-----|
+| Long prose explanations | Wastes tokens | Use tables, bullets |
+| 4+ examples per concept | Redundant | 1-2 examples max |
+| Duplicate content across files | Maintenance hell | Extract to partial |
+| Nested conditionals | Hard to read | Flatten or extract |
+| Color adjectives in prompts | Art direction handles this | Remove, use style field |
+
+## Template Size Guidelines
+
+| Template Type | Target Lines | Max Lines |
+|---------------|--------------|-----------|
+| Agent prompt | 50-100 | 200 |
+| Partial | 10-40 | 60 |
+| Validator | 80-120 | 150 |
+
+If template exceeds max, extract sections to partials.
+
+## Prompt Caching (Anthropic)
+
+Anthropic automatically caches static prompt content. To maximize cache hits:
+
+1. Put static content (partials, rules) FIRST in template
+2. Put dynamic content (scene data, context) LAST
+3. Use consistent partial order across templates
+
+```jinja2
+{# STATIC - will be cached #}
+{% include 'partials/rules.j2' %}
+{% include 'partials/characters.j2' %}
+
+{# DYNAMIC - changes per request #}
+## Current Scene
+{{ scene.description }}
+```
