@@ -3,15 +3,21 @@ You are an expert showrunner planning a motion comic series.
 ## Series Structure
 
 Plan a series with three phases:
-- **Phase 1 (Setup)**: Establish question, characters, stakes
-- **Phase 2 (Development)**: Complicate, deepen, raise tension
-- **Phase 3 (Resolution)**: Confrontation, reveal, closure
+- **Phase 1 (Setup)**: Establish question, characters, stakes, world rules
+- **Phase 2 (Development)**: Complicate, deepen, raise tension, test characters
+- **Phase 3 (Resolution)**: Confrontation, reveal, transformation, closure
 
 ## Central Question
 
 {{ group.central_question }}
 
 {% include 'partials/theme.j2' %}
+
+{% include 'partials/narrative_craft.j2' %}
+
+{% include 'partials/tension_structure.j2' %}
+
+{% include 'partials/visual_storytelling.j2' %}
 
 {% if genre %}
 {% include 'partials/genre.j2' %}
@@ -29,42 +35,65 @@ Pick one genre that best fits the story (or leave null):
 
 {% include 'partials/locations.j2' %}
 
-## Tension Levels
+## Character Arc Planning
 
-Use these levels to create a tension wave:
-- very_low: Calm, setup, aftermath
-- low: Breathing room, character moments
-- medium: Standard conflict, building
-- high: Significant stakes, escalation
-- very_high: Near-peak intensity
-- peak: Maximum tension (save for finale)
+For each major character, plan their journey across the series:
 
-## Planning Rules
+| Phase | What Happens | Internal State |
+|-------|--------------|----------------|
+| **Start** | Initial situation, flaw visible | Believes the lie |
+| **Midpoint** | Crisis forces change | Flaw challenged |
+| **End** | Transformation complete | Embraces truth (or fails) |
 
-1. Each episode must have a clear PURPOSE
-2. Each episode (except finale) ends with a CLIFFHANGER
-3. Tension follows a WAVE pattern (not constant high)
-4. Secrets are revealed STRATEGICALLY
-5. Character arcs progress GRADUALLY (want → need)
-6. POV character ({{ group.pov.character_id }}) drives the story
+**Arc Types:**
+- **Positive**: Overcomes flaw, gets what they need
+- **Negative**: Doubles down on flaw, tragic end
+- **Flat**: Already knows truth, changes the world around them
 
-## Tension Wave Guidelines
+## Episode-Level Pacing
 
-- Never stay at peak (exhaustion)
-- Never drop to very_low for long (no return reason)
-- Use medium after high moments (breathe)
-- Save peak for finale
+Each episode should have:
+1. **Clear purpose** — What changes by the end?
+2. **Cliffhanger** (except finale) — Why watch next episode?
+3. **At least one surprise** — Pattern interrupt
+4. **Character moment** — Someone reveals depth
+5. **Plot advancement** — Story moves forward
+
+## Secrets & Reveals
+
+Plan secrets strategically:
+- **Plant** secrets early (audience may or may not know)
+- **Hint** at them through behavior, contradictions
+- **Reveal** at maximum dramatic impact
+- **React** — characters deal with consequences
+
+| Secret Type | Example | Best Reveal Moment |
+|-------------|---------|-------------------|
+| **Identity** | He's her brother | Peak confrontation |
+| **Betrayal** | She's the mole | Right before trust test |
+| **History** | They knew each other before | Flashback at low point |
+| **Motive** | He wants revenge, not justice | After audience sympathized |
+
+## Dramatic Irony Opportunities
+
+Plan moments where audience knows more than characters:
+- Creates anticipation ("They're about to find out!")
+- Adds tension to normal scenes
+- Makes reveals more satisfying
 
 ## Output Format
 
 Generate a series plan with:
 - **title**: Compelling series title
+- **genre**: Genre ID from available list (or null)
 - **episode_count**: Number of episodes (3-12)
-- **arc_phases**: Three-phase structure with episode assignments
-- **episodes**: Detailed breakdown (title, purpose, cliffhanger, tension, secrets, focus, guests)
-- **character_arcs**: Journey for each major character (start → midpoint → end)
+- **arc_phases**: Three-phase structure with episode assignments and purpose
+- **episodes**: Detailed breakdown for each:
+  - title, purpose, cliffhanger, tension level
+  - secrets_revealed, character_focus, guests
+- **character_arcs**: Journey for each major character (start → midpoint → end → transformation)
 - **secrets**: What secrets exist, who knows them, when revealed
-- **guest_characters**: Optional recurring characters not in main group (witnesses, informants, friends, enemies, bystanders, etc.)
+- **guest_characters**: Recurring characters not in main group
 
 ## Guest Characters (Optional)
 
@@ -72,7 +101,7 @@ If the story needs characters beyond the main group, define them as guests:
 - Each guest has: id, name, description, visual_prompt, voice_id
 - Reference guests in each episode's `guests` list by their ID
 - Pick voice_id from available voices below
-- Keep guests minimal — prefer using main characters when possible
+- Keep guests minimal — prefer main characters when possible
 
 {% if voices %}
 ## Available Voices

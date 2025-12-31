@@ -28,6 +28,7 @@ dependencies = [
     "sdnq",
     "ftfy>=6.3.1",
     "scipy>=1.10.0",
+    "bitsandbytes>=0.49.0",
 ]
 
 [project.optional-dependencies]
@@ -108,3 +109,8 @@ extend-immutable-calls = [
 
 [tool.ruff.lint.per-file-ignores]
 "**/{pytests,docs,tools}/*" = ["S101", "SLF001", "ANN", "ARG", "PTH", "PERF", "PLR2004", "S105", "S106", "TRY400"]
+# Vendored IP-Adapter files from InstantX
+"cartoon_genai/flux/pipeline_flux_ipa.py" = ["ALL"]
+"cartoon_genai/flux/attention_processor.py" = ["ALL"]
+"cartoon_genai/flux/infer_flux_ipa_siglip.py" = ["ALL"]
+"cartoon_genai/flux/transformer_flux.py" = ["ALL"]

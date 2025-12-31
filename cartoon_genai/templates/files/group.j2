@@ -73,7 +73,6 @@ Generate a structured group with:
 - **style**:
   - art_direction: Visual style (AUTO-APPENDED to every prompt — see rules below)
   - color_palette: Color scheme
-  - phoenix_style_uuid: Pick ONE from the Phoenix Preset Styles table below
   - mood_reference: Abstract atmospheric scene, NO subjects, 20-30 words
   - character_reference: Full body shot with VISIBLE FACE and CLEAN SKIN on neutral background, 20-30 words
   - location_reference: Generic environment mood, 20-30 words
@@ -98,8 +97,6 @@ BAD examples:
 - "Cinematic lens flare through clouds" — doesn't apply indoors
 - "Golden warm tones" — conflicts with night/dark scenes
 - "Gritty realism with heavy ink textures on weathered faces" — causes artifacts
-
-{% include 'partials/phoenix_styles.j2' %}
 
 {% include 'partials/image_generation.j2' %}
 

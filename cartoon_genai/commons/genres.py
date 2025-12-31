@@ -13,8 +13,11 @@ GENRES_FILE = Path("knowledge/genres.yaml")
 
 class Genre(BaseModel):
     name: str
+    description: str = ""
     mechanism: str
     core_loop: str
+    emotional_beats: list[str] = []
+    visual_style: str = ""
     tropes: list[str]
 
 

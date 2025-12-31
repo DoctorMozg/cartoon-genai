@@ -4,7 +4,7 @@ import logging
 from pathlib import Path
 
 from cartoon_genai.agents import generate_group
-from cartoon_genai.commons.leonardo import get_leonardo_client
+from cartoon_genai.flux import get_flux_client
 from cartoon_genai.groups.constants import (
     CHARACTER_NEGATIVE_PROMPT,
     CHARACTER_PROMPT_SUFFIX,
@@ -101,17 +101,15 @@ async def _generate_entity_image(
     group_path = get_group_path(group.id)
     filename = f"{entity_id}.png"
     output_path = group_path / filename
-    style_uuid = group.style.phoenix_style_uuid
 
     async def generate_fn(prompt: str, negative: str | None) -> bytes:
-        client = get_leonardo_client()
+        client = get_flux_client()
         return await client.generate_image(
             prompt=prompt,
             width=SCENE_WIDTH,
             height=SCENE_HEIGHT,
             style_image_id=style_image_id,
             negative_prompt=negative,
-            style_uuid=style_uuid,
         )
 
     gen_ctx = GenerationContext(
@@ -141,17 +139,15 @@ async def _generate_style_image(
 
     group_path = get_group_path(group.id)
     output_path = group_path / filename
-    style_uuid = group.style.phoenix_style_uuid
 
     async def generate_fn(gen_prompt: str, negative: str | None) -> bytes:
-        client = get_leonardo_client()
+        client = get_flux_client()
         return await client.generate_image(
             prompt=gen_prompt,
             width=SCENE_WIDTH,
             height=SCENE_HEIGHT,
             style_image_id=style_image_id,
             negative_prompt=negative,
-            style_uuid=style_uuid,
         )
 
     gen_ctx = GenerationContext(
@@ -168,8 +164,8 @@ async def _generate_style_image(
         result.attempt,
     )
 
-    client = get_leonardo_client()
-    uploaded_id = await client.upload_image(output_path)
+    client = get_flux_client()
+    uploaded_id = client.upload_image(output_path)
     logger.info("Style uploaded: %s -> %s", filename, uploaded_id)
 
     return uploaded_id
@@ -245,14 +241,14 @@ def read_prompt_file(prompt_path: Path) -> str:
     return content
 
 
-async def _get_style_image_id(group_path: Path, filename: str) -> str | None:
+def _get_style_image_id(group_path: Path, filename: str) -> str | None:
     ref_image = group_path / filename
     if not ref_image.exists():
         logger.warning("Style image not found: %s", filename)
         return None
 
-    client = get_leonardo_client()
-    uploaded_id = await client.upload_image(ref_image)
+    client = get_flux_client()
+    uploaded_id = client.upload_image(ref_image)
     logger.info("Style uploaded from %s: %s", filename, uploaded_id)
     return uploaded_id
 
@@ -271,9 +267,7 @@ async def regenerate_entity(
     if character:
         style_image_id = None
         if use_style:
-            style_image_id = await _get_style_image_id(
-                group_path, CHARACTER_STYLE_IMAGE
-            )
+            style_image_id = _get_style_image_id(group_path, CHARACTER_STYLE_IMAGE)
         char_prompt = f"{character.visual_prompt}, {CHARACTER_PROMPT_SUFFIX}"
         return await _generate_entity_image(
             group,
@@ -287,7 +281,7 @@ async def regenerate_entity(
     if location:
         style_image_id = None
         if use_style:
-            style_image_id = await _get_style_image_id(group_path, LOCATION_STYLE_IMAGE)
+            style_image_id = _get_style_image_id(group_path, LOCATION_STYLE_IMAGE)
         loc_prompt = f"{location.visual_prompt}, {LOCATION_PROMPT_SUFFIX}"
         return await _generate_entity_image(
             group,
@@ -297,7 +291,7 @@ async def regenerate_entity(
             style_image_id=style_image_id,
         )
 
-    mood_style_id = await _get_style_image_id(group_path, MOOD_STYLE_IMAGE)
+    mood_style_id = _get_style_image_id(group_path, MOOD_STYLE_IMAGE)
 
     if entity_id == "mood_style":
         await _generate_style_image(

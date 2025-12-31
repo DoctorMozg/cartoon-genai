@@ -27,7 +27,9 @@ from cartoon_genai.project.storage import (
 logger = logging.getLogger(__name__)
 
 
-def _spec_to_series(spec: SeriesPlanSpec, group_id: str) -> SeriesPlan:
+def _spec_to_series(
+    spec: SeriesPlanSpec, group_id: str, initial_prompt: str
+) -> SeriesPlan:
     arc = {
         phase.name: ArcPhase(purpose=phase.purpose, episodes=phase.episodes)
         for phase in spec.arc_phases
@@ -85,6 +87,7 @@ def _spec_to_series(spec: SeriesPlanSpec, group_id: str) -> SeriesPlan:
         group=group_id,
         title=spec.title,
         genre=spec.genre,
+        initial_prompt=initial_prompt,
         episode_count=spec.episode_count,
         arc=arc,
         episodes=episodes,
@@ -101,7 +104,7 @@ async def create_serial_project(group_id: str, user_prompt: str) -> tuple[Projec
     group: Group = load_group(group_id)
 
     spec = await generate_series_plan(group, user_prompt)
-    series = _spec_to_series(spec, group_id)
+    series = _spec_to_series(spec, group_id, user_prompt)
 
     project_id = slugify(series.title)
     project = Project(

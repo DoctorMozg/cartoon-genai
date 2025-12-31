@@ -7,7 +7,7 @@ from cartoon_genai.agents.title_card_agent import (
     TitleCardContext,
     generate_title_card_visual,
 )
-from cartoon_genai.commons.leonardo import get_leonardo_client
+from cartoon_genai.flux import get_flux_client
 from cartoon_genai.groups import Group
 from cartoon_genai.groups.storage import get_group_path
 from cartoon_genai.scenes.constants import (
@@ -47,18 +47,16 @@ async def generate_title_card_image(
     group_path = get_group_path(group.id)
     style_path = group_path / (group.style.mood_style_image or "mood_style.png")
 
-    style_image_id = await _upload_style(style_path)
-    style_uuid = group.style.phoenix_style_uuid
+    client = get_flux_client()
+    style_image_id = client.upload_image(style_path)
 
     async def generate_fn(gen_prompt: str, negative: str | None) -> bytes:
-        client = get_leonardo_client()
         return await client.generate_image(
             prompt=gen_prompt,
             width=SCENE_WIDTH,
             height=SCENE_HEIGHT,
             style_image_id=style_image_id,
             negative_prompt=negative,
-            style_uuid=style_uuid,
         )
 
     gen_ctx = GenerationContext(
@@ -72,8 +70,3 @@ async def generate_title_card_image(
     logger.info("Title card: score=%s, attempt=%d", result.score.value, result.attempt)
 
     return result.path
-
-
-async def _upload_style(style_path: Path) -> str:
-    client = get_leonardo_client()
-    return await client.upload_image(style_path)

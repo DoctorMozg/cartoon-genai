@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 
 class Backstory(BaseModel):
@@ -15,10 +15,6 @@ class Backstory(BaseModel):
 class Style(BaseModel):
     art_direction: str
     color_palette: str
-    phoenix_style_uuid: str = Field(
-        default="a5632c7c-ddbb-4e2f-ba34-8456ab3ac436",
-        description="Phoenix preset style UUID for consistent visual style",
-    )
     mood_reference: str
     character_reference: str
     location_reference: str

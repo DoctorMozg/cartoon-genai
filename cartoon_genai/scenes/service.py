@@ -11,7 +11,7 @@ from cartoon_genai.cameraman.service import (
     generate_scene_with_cameraman,
 )
 from cartoon_genai.cameraman.storage import load_visuals, save_scene_visuals
-from cartoon_genai.commons.leonardo import get_leonardo_client
+from cartoon_genai.flux import get_flux_client
 from cartoon_genai.groups import Group, load_group
 from cartoon_genai.groups.schemas import Character
 from cartoon_genai.groups.storage import get_group_path
@@ -74,14 +74,14 @@ def _get_scenes_dir(project_id: str, episode_num: int | None) -> Path:
     return scenes_dir
 
 
-async def _ensure_uploaded(image_path: Path) -> str:
+def _ensure_uploaded(image_path: Path) -> str:
     key = str(image_path)
     if key in _uploaded_images:
         logger.debug("Using cached upload: %s", image_path.name)
         return _uploaded_images[key]
 
-    client = get_leonardo_client()
-    image_id = await client.upload_image(image_path)
+    client = get_flux_client()
+    image_id = client.upload_image(image_path)
     _uploaded_images[key] = image_id
     return image_id
 
@@ -226,7 +226,6 @@ def _create_image_generator(
     guests: list[GuestCharacter] | None,
     guests_dir: Path | None,
     style_image_id: str,
-    style_uuid: str | None,
 ) -> Callable[[str, str, ShotType, bool, ScriptScene], Awaitable[bytes]]:
     async def generate_image(
         prompt: str,
@@ -240,13 +239,13 @@ def _create_image_generator(
         if use_char_ref:
             char_path = _get_character_image_path(group, scene, guests, guests_dir)
             if char_path:
-                char_image_id = await _ensure_uploaded(char_path)
+                char_image_id = _ensure_uploaded(char_path)
 
         full_negative = SCENE_NEGATIVE_PROMPT
         if negative_prompt:
             full_negative = f"{SCENE_NEGATIVE_PROMPT}, {negative_prompt}"
 
-        client = get_leonardo_client()
+        client = get_flux_client()
         return await client.generate_image(
             prompt=prompt,
             width=SCENE_WIDTH,
@@ -254,7 +253,6 @@ def _create_image_generator(
             style_image_id=style_image_id,
             character_image_id=char_image_id,
             negative_prompt=full_negative,
-            style_uuid=style_uuid,
         )
 
     return generate_image
@@ -280,11 +278,10 @@ async def generate_scene_image(ctx: SceneImageContext) -> tuple[SceneVisuals, Pa
     logger.info("Generating image for scene %d", ctx.scene.id)
 
     style_path = _get_style_image_path(ctx.group)
-    style_image_id = await _ensure_uploaded(style_path)
-    style_uuid = ctx.group.style.phoenix_style_uuid
+    style_image_id = _ensure_uploaded(style_path)
 
     generate_image_fn = _create_image_generator(
-        ctx.group, ctx.guests, ctx.guests_dir, style_image_id, style_uuid
+        ctx.group, ctx.guests, ctx.guests_dir, style_image_id
     )
 
     gen_ctx = SceneGenerationContext(
@@ -323,22 +320,19 @@ async def _generate_guest_image(
         group.style.character_style_image or "character_style.png"
     )
 
-    style_image_id = await _ensure_uploaded(style_path)
+    style_image_id = _ensure_uploaded(style_path)
 
     filename = GUEST_FILE_PATTERN.format(guest.id)
     output_path = guests_dir / filename
 
-    style_uuid = group.style.phoenix_style_uuid
-
     async def generate_fn(gen_prompt: str, negative: str | None) -> bytes:
-        client = get_leonardo_client()
+        client = get_flux_client()
         return await client.generate_image(
             prompt=gen_prompt,
             width=SCENE_WIDTH,
             height=SCENE_HEIGHT,
             style_image_id=style_image_id,
             negative_prompt=negative,
-            style_uuid=style_uuid,
         )
 
     gen_ctx = GenerationContext(

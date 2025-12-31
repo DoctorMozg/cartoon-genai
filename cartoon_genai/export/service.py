@@ -20,6 +20,7 @@ from cartoon_genai.export.constants import (
     DEFAULT_CODEC,
     DEFAULT_FPS,
     DEFAULT_PRESET,
+    ENDING_HOLD_DURATION,
     FINAL_FILENAME,
     OUTPUT_HEIGHT,
     OUTPUT_WIDTH,
@@ -76,6 +77,13 @@ def _sync_clip_to_audio(clip: VideoClip, audio: AudioFileClip) -> VideoClip:
         )
 
     return clip.with_audio(audio)
+
+
+def _apply_ending_hold(clip: VideoClip) -> VideoClip:
+    logger.debug("Applying %.1fs ending hold to last scene", ENDING_HOLD_DURATION)
+    return clip.with_effects(
+        [Freeze(t="end", freeze_duration=ENDING_HOLD_DURATION, total_duration=None)]
+    )
 
 
 def _get_clip_path(base_path: Path, scene_id: int) -> Path:
@@ -136,6 +144,7 @@ def export_episode(project_id: str, episode_num: int) -> Path:
 
     clips_with_transitions = []
     temp_files: list[Path] = []
+    total_scenes = len(script.scenes)
 
     for i, scene in enumerate(script.scenes):
         clip = _load_clip(base_path, scene)
@@ -154,6 +163,10 @@ def export_episode(project_id: str, episode_num: int) -> Path:
             temp_files.append(temp_path)
 
         synced = _sync_clip_to_audio(clip, audio)
+
+        if i == total_scenes - 1:
+            synced = _apply_ending_hold(synced)
+
         clips_with_transitions.append((synced, scene.transition))
 
     logger.info("Assembling %d clips with transitions", len(clips_with_transitions))
@@ -175,6 +188,7 @@ def export_standalone(project_id: str) -> Path:
 
     clips_with_transitions = []
     temp_files: list[Path] = []
+    total_scenes = len(script.scenes)
 
     for i, scene in enumerate(script.scenes):
         clip = _load_clip(base_path, scene)
@@ -193,6 +207,10 @@ def export_standalone(project_id: str) -> Path:
             temp_files.append(temp_path)
 
         synced = _sync_clip_to_audio(clip, audio)
+
+        if i == total_scenes - 1:
+            synced = _apply_ending_hold(synced)
+
         clips_with_transitions.append((synced, scene.transition))
 
     logger.info("Assembling %d clips with transitions", len(clips_with_transitions))

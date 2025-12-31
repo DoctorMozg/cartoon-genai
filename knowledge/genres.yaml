@@ -1,7 +1,13 @@
 status_reversal:
   name: "Hidden Billionaire"
+  description: "Protagonist has secret power/wealth unknown to antagonists who humiliate them"
   mechanism: "Gap between audience knowledge and antagonist ignorance"
   core_loop: "Humiliation → Reveal → Face-slap"
+  emotional_beats:
+    - "Public humiliation that audience knows is undeserved"
+    - "Building tension as reveal approaches"
+    - "Cathartic moment when truth exposed"
+  visual_style: "Contrast between humble appearance and hidden luxury"
   tropes:
     - "The Black Card Reveal"
     - "Buying the whole store"
@@ -9,8 +15,14 @@ status_reversal:
 
 contract_romance:
   name: "CEO Contract Marriage"
+  description: "Fake relationship bound by contract evolves into real feelings"
   mechanism: "Contractual constraints vs biological attraction"
   core_loop: "Fake → Feelings → Forced proximity → Real"
+  emotional_beats:
+    - "Awkward first meeting under contract"
+    - "Unexpected jealousy reveals true feelings"
+    - "Contract threatens what became real"
+  visual_style: "Corporate luxury, intimate close quarters, tension in shared spaces"
   tropes:
     - "Jealous ex appears"
     - "Evil mother-in-law"
@@ -18,8 +30,14 @@ contract_romance:
 
 fated_bond:
   name: "Werewolf/Alpha"
+  description: "Supernatural destiny brings together unlikely mates"
   mechanism: "Destiny vs circumstance tension"
   core_loop: "Rejection → Recognition → Bond acceptance"
+  emotional_beats:
+    - "Initial rejection despite pull"
+    - "Physical/emotional pain from fighting the bond"
+    - "Surrender to destiny"
+  visual_style: "Dark forests, moonlit transformations, primal intensity"
   tropes:
     - "Mate bond pain"
     - "Secret heir"
@@ -27,8 +45,14 @@ fated_bond:
 
 revenge_rebirth:
   name: "Second Chance Revenge"
+  description: "Protagonist returns from defeat/death with knowledge to destroy enemies"
   mechanism: "Systematic dismantling of enemies"
   core_loop: "Memory → Target → Takedown → Next"
+  emotional_beats:
+    - "Flashback to original betrayal"
+    - "Satisfaction of each revenge step"
+    - "Confronting the mastermind"
+  visual_style: "Before/after transformation, cold calculating eyes, enemies falling"
   tropes:
     - "The checklist"
     - "Makeover montage"
@@ -36,8 +60,14 @@ revenge_rebirth:
 
 mafia_romance:
   name: "Mafia/Crime Romance"
+  description: "Dangerous criminal falls for innocent, must protect them from his world"
   mechanism: "Power imbalance and forbidden attraction"
   core_loop: "Danger → Protection → Possession"
+  emotional_beats:
+    - "Innocent enters dangerous world"
+    - "Protection becomes obsession"
+    - "Choice between love and empire"
+  visual_style: "Dark luxury, suits and shadows, intimate danger"
   tropes:
     - "Kidnapping turned love"
     - "Rival family"
@@ -45,8 +75,14 @@ mafia_romance:
 
 inheritance_battle:
   name: "Inheritance Battle"
+  description: "Family members fight over fortune, hidden truths emerge"
   mechanism: "Family betrayal and hidden claims"
   core_loop: "Claim → Sabotage → Victory"
+  emotional_beats:
+    - "Discovery of unexpected inheritance"
+    - "Betrayal by trusted family"
+    - "Truth reveals the worthy heir"
+  visual_style: "Wealthy estates, family gatherings with tension, legal documents"
   tropes:
     - "Hidden will"
     - "DNA reveal"
@@ -54,8 +90,14 @@ inheritance_battle:
 
 office_romance:
   name: "Office Romance"
+  description: "Boss and employee navigate forbidden attraction"
   mechanism: "Boss/employee power dynamic"
   core_loop: "Conflict → Proximity → Surrender"
+  emotional_beats:
+    - "Professional conflict masks attraction"
+    - "Forced closeness breaks barriers"
+    - "Public/private identity collision"
+  visual_style: "Corporate offices, elevator tension, after-hours vulnerability"
   tropes:
     - "Secret identity CEO"
     - "Workplace rival"
@@ -63,9 +105,30 @@ office_romance:
 
 transmigration:
   name: "Transmigration/Rebirth"
+  description: "Protagonist dies and wakes in past/another body with future knowledge"
   mechanism: "Past life knowledge advantage"
   core_loop: "Death → Rebirth → Mastery"
+  emotional_beats:
+    - "Shock of waking in new life"
+    - "Using knowledge to change fate"
+    - "Confronting those who caused original death"
+  visual_style: "Before/after timelines, knowing glances, preventing disasters"
   tropes:
     - "Prevent past mistakes"
     - "Expose future villains early"
     - "Investment foreknowledge"
+
+survival_horror:
+  name: "Survival Horror"
+  description: "Characters survive in post-apocalyptic or dangerous world, forming bonds"
+  mechanism: "External threat forces internal growth"
+  core_loop: "Threat → Survival → Trust → Loss/Growth"
+  emotional_beats:
+    - "Initial survival struggle alone"
+    - "Reluctant alliance becomes bond"
+    - "Sacrifice reveals true character"
+  visual_style: "Desolate landscapes, makeshift shelters, moments of beauty in ruin"
+  tropes:
+    - "Trust is earned slowly"
+    - "Past trauma surfaces under pressure"
+    - "The one who seems weak proves strong"

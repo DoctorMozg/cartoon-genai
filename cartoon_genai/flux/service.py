@@ -1,0 +1,143 @@
+from __future__ import annotations
+
+import io
+import logging
+from functools import cache
+from pathlib import Path
+
+import torch
+from PIL import Image
+
+from cartoon_genai.flux.adapters import create_ip_adapter, load_reference_image
+from cartoon_genai.flux.constants import (
+    GUIDANCE_SCALE,
+    IP_ADAPTER_CHARACTER_SCALE,
+    IP_ADAPTER_STYLE_SCALE,
+    NUM_INFERENCE_STEPS,
+)
+from cartoon_genai.flux.infer_flux_ipa_siglip import IPAdapter, resize_img
+from cartoon_genai.flux.pipeline import get_pipeline
+
+logger = logging.getLogger(__name__)
+
+_image_cache: dict[str, Image.Image] = {}
+
+
+class FluxClient:
+    def __init__(self) -> None:
+        self._ip_adapter: IPAdapter | None = None
+
+    def _ensure_ip_adapter(self) -> IPAdapter:
+        if self._ip_adapter is None:
+            pipe = get_pipeline()
+            self._ip_adapter = create_ip_adapter(pipe)
+        return self._ip_adapter
+
+    def upload_image(self, image_path: Path) -> str:
+        key = str(image_path)
+        if key not in _image_cache:
+            logger.debug("Caching image: %s", image_path.name)
+            img = load_reference_image(image_path)
+            _image_cache[key] = resize_img(img)  # type: ignore[no-untyped-call]
+        return key
+
+    def _get_combined_embeddings(
+        self,
+        ip_adapter: IPAdapter,
+        style_image: Image.Image | None,
+        character_image: Image.Image | None,
+    ) -> torch.Tensor:
+        """Combine style and character embeddings with their respective weights."""
+        embeddings = []
+        weights = []
+
+        if style_image is not None:
+            style_emb = ip_adapter.get_image_embeds(pil_image=style_image)
+            embeddings.append(style_emb)
+            weights.append(IP_ADAPTER_STYLE_SCALE)
+            logger.debug("Added style embedding with scale %.2f", IP_ADAPTER_STYLE_SCALE)
+
+        if character_image is not None:
+            char_emb = ip_adapter.get_image_embeds(pil_image=character_image)
+            embeddings.append(char_emb)
+            weights.append(IP_ADAPTER_CHARACTER_SCALE)
+            logger.debug(
+                "Added character embedding with scale %.2f", IP_ADAPTER_CHARACTER_SCALE
+            )
+
+        if not embeddings:
+            msg = "At least one reference image required"
+            raise ValueError(msg)
+
+        # Weighted combination of embeddings
+        total_weight = sum(weights)
+        combined = sum(
+            emb * (w / total_weight) for emb, w in zip(embeddings, weights, strict=True)
+        )
+
+        # Use the stronger of the two scales for the overall IP-Adapter influence
+        effective_scale = max(weights)
+        ip_adapter.set_scale(effective_scale)  # type: ignore[no-untyped-call]
+        logger.debug("Effective IP-Adapter scale: %.2f", effective_scale)
+
+        return combined  # type: ignore[return-value]
+
+    async def generate_image(
+        self,
+        prompt: str,
+        width: int,
+        height: int,
+        style_image_id: str | None = None,
+        character_image_id: str | None = None,
+        negative_prompt: str | None = None,
+    ) -> bytes:
+        logger.info("Generating image: %s...", prompt[:50])
+
+        # Get reference images
+        style_image = _image_cache.get(style_image_id) if style_image_id else None
+        character_image = (
+            _image_cache.get(character_image_id) if character_image_id else None
+        )
+
+        if style_image is not None or character_image is not None:
+            # Use IP-Adapter with combined embeddings
+            ip_adapter = self._ensure_ip_adapter()
+            combined_emb = self._get_combined_embeddings(
+                ip_adapter, style_image, character_image
+            )
+
+            generator = torch.Generator(ip_adapter.device).manual_seed(42)
+            images = ip_adapter.pipe(
+                prompt=prompt,
+                image_emb=combined_emb,
+                guidance_scale=GUIDANCE_SCALE,
+                num_inference_steps=NUM_INFERENCE_STEPS,
+                generator=generator,
+                width=width,
+                height=height,
+            ).images
+            image = images[0]
+        else:
+            # Text-only generation
+            pipe = get_pipeline()
+            with torch.inference_mode():
+                image = pipe(
+                    prompt=prompt,
+                    width=width,
+                    height=height,
+                    num_inference_steps=NUM_INFERENCE_STEPS,
+                    guidance_scale=GUIDANCE_SCALE,
+                    generator=torch.Generator(device="cuda").manual_seed(42),
+                ).images[0]
+
+        buffer = io.BytesIO()
+        image.save(buffer, format="PNG")
+        image_bytes = buffer.getvalue()
+
+        logger.info("Image generated: %d bytes", len(image_bytes))
+        return image_bytes
+
+
+@cache
+def get_flux_client() -> FluxClient:
+    return FluxClient()

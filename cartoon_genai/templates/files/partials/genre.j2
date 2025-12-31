@@ -1,10 +1,21 @@
 {% if genre %}
 ## Genre Engine: {{ genre.name }}
 
+{{ genre.description }}
+
 - **Mechanism**: {{ genre.mechanism }}
 - **Core Loop**: {{ genre.core_loop }}
-- **Tropes to use naturally**:
+{% if genre.visual_style %}- **Visual Style**: {{ genre.visual_style }}{% endif %}
+
+{% if genre.emotional_beats %}
+**Emotional Beats to Hit:**
+{% for beat in genre.emotional_beats %}
+- {{ beat }}
+{% endfor %}
+{% endif %}
+
+**Tropes to use naturally:**
 {% for trope in genre.tropes %}
-  - {{ trope }}
+- {{ trope }}
 {% endfor %}
 {% endif %}

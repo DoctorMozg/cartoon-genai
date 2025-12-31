@@ -19,6 +19,9 @@ class LoopUpdate(BaseModel):
     id: str = Field(description="Unique ID for the loop")
     description: str = Field(description="What question/mystery is opened")
     is_major: bool = Field(default=False, description="Major (arc) or minor (scene)?")
+    closes_in: int | None = Field(
+        default=None, description="Estimated episode when loop closes (null if unknown)"
+    )
 
 
 class EpisodeAnalysis(BaseModel):
@@ -91,12 +94,13 @@ def update_story_bible(
             id=loop.id,
             description=loop.description,
             opened_in=episode_num,
+            closes_in=loop.closes_in,
         )
         if loop.is_major:
             story_bible.open_loops.major.append(new_loop)
         else:
             story_bible.open_loops.minor.append(new_loop)
-        logger.debug("Opened loop: %s", loop.id)
+        logger.debug("Opened loop: %s (closes ep %s)", loop.id, loop.closes_in)
 
     for loop_id in analysis.loops_closed:
         for existing_loop in (

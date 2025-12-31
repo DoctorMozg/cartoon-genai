@@ -16,10 +16,10 @@ class Settings(BaseSettings):
     anthropic_model: str = "claude-opus-4-5-20251101"
     anthropic_base_model: str = "claude-sonnet-4-5-20250929"
 
-    leonardo_api_key: str
-
     elevenlabs_api_key: str
     elevenlabs_model: str = "eleven_v3"
+
+    hf_token: str | None = None
 
     library_path: str = "./library"
     output_path: str = "./output"

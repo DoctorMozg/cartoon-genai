@@ -33,6 +33,10 @@ Analyze the script and identify:
 - Major loops: Arc-level questions (will take multiple episodes to resolve)
 - Minor loops: Scene-level hooks (can resolve within 1-2 episodes)
 - Create unique IDs like: `who_is_viktor`, `ring_meaning`, `sanctuary_location`
+- **closes_in**: Estimate when loop should close (episode number). Examples:
+  - Minor loop opened in ep 3 → closes_in: 4 or 5
+  - Major loop (mystery) → closes_in: null (unknown) or finale episode
+  - Setup for next episode → closes_in: {{ episode_num + 1 }}
 
 ### 2. Loops Closed (Questions Answered)
 - Which existing open loops (listed above) are resolved in this episode?

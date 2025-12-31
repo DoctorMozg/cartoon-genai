@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from pydantic_ai import Agent
 
 from cartoon_genai.commons.anthropic import get_anthropic_model
+from cartoon_genai.commons.genres import load_genres
 from cartoon_genai.templates import render_template
 
 logger = logging.getLogger(__name__)
@@ -41,6 +42,9 @@ class CreativePlan(BaseModel):
         description="Visual style, lighting, color palette direction"
     )
     story_mode: str = Field(description="'serial' or 'standalone'")
+    recommended_genre: str | None = Field(
+        default=None, description="Genre ID from available list, or null"
+    )
 
 
 def _create_planning_agent() -> Agent[None, CreativePlan]:
@@ -54,15 +58,19 @@ async def create_plan(user_prompt: str) -> CreativePlan:
     logger.info("Creating creative plan for prompt")
     logger.debug("User prompt: %s", user_prompt[:100])
 
-    system_prompt = render_template(TEMPLATE_NAME, user_prompt=user_prompt)
+    genres = load_genres()
+    system_prompt = render_template(
+        TEMPLATE_NAME, user_prompt=user_prompt, genres=genres
+    )
     agent = _create_planning_agent()
     result = await agent.run(system_prompt)
     plan: CreativePlan = result.output
 
     logger.info(
-        "Plan created: theme=%s, characters=%d, mode=%s",
+        "Plan created: theme=%s, characters=%d, mode=%s, genre=%s",
         plan.thematic_question[:50],
         len(plan.character_concepts),
         plan.story_mode,
+        plan.recommended_genre,
     )
     return plan
