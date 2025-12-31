@@ -9,9 +9,6 @@ GUEST_FILE_PATTERN = "{}.png"
 SCENE_WIDTH = 832
 SCENE_HEIGHT = 1472
 
-SCENE_NEGATIVE_PROMPT = "text, words, letters, watermark, signature, UI, frame"
 GUEST_PROMPT_SUFFIX = "cinematic lighting, dramatic shadows, portrait"
-GUEST_NEGATIVE_PROMPT = "background, scenery, environment, landscape, room"
 
 TITLE_CARD_FILENAME = "title_card.png"
-TITLE_CARD_NEGATIVE_PROMPT = "text, words, letters, UI, watermark, signature"

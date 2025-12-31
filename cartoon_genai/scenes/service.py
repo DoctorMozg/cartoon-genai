@@ -20,7 +20,6 @@ from cartoon_genai.project.schemas import GuestCharacter
 from cartoon_genai.project.storage import get_episode_path, get_project_path
 from cartoon_genai.scenes.constants import (
     GUEST_FILE_PATTERN,
-    GUEST_NEGATIVE_PROMPT,
     GUEST_PROMPT_SUFFIX,
     GUESTS_DIR,
     SCENE_FILE_PATTERN,
@@ -225,10 +224,9 @@ def _create_image_generator(
     guests: list[GuestCharacter] | None,
     guests_dir: Path | None,
     style_image_id: str,
-) -> Callable[[str, str, ShotType, bool, ScriptScene], Awaitable[bytes]]:
+) -> Callable[[str, ShotType, bool, ScriptScene], Awaitable[bytes]]:
     async def generate_image(
         prompt: str,
-        _negative_prompt: str,
         _shot_type: ShotType,
         use_char_ref: bool,
         scene: ScriptScene,
@@ -320,7 +318,7 @@ async def _generate_guest_image(
     filename = GUEST_FILE_PATTERN.format(guest.id)
     output_path = guests_dir / filename
 
-    async def generate_fn(gen_prompt: str, _negative: str | None) -> bytes:
+    async def generate_fn(gen_prompt: str) -> bytes:
         client = get_flux_client()
         params = ImageParams(
             prompt=gen_prompt,
@@ -334,7 +332,6 @@ async def _generate_guest_image(
         output_path=output_path,
         expanded_prompt=prompt,
         generate_fn=generate_fn,
-        negative_prompt=GUEST_NEGATIVE_PROMPT,
     )
     result = await generate_with_validation(gen_ctx)
     logger.info(

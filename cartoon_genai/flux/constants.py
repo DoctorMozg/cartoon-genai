@@ -16,7 +16,7 @@ GUIDANCE_SCALE = 5.5
 # Separate scales for style and character references
 # Character is stronger to maintain identity, style is subtle for mood/colors
 IP_ADAPTER_STYLE_SCALE = 0.2
-IP_ADAPTER_CHARACTER_SCALE = 0.4
+IP_ADAPTER_CHARACTER_SCALE = 0.55
 
 DEFAULT_WIDTH = 832
 DEFAULT_HEIGHT = 1472

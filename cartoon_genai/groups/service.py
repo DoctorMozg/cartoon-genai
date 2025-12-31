@@ -6,10 +6,8 @@ from pathlib import Path
 from cartoon_genai.agents import generate_group
 from cartoon_genai.flux import ImageParams, get_flux_client
 from cartoon_genai.groups.constants import (
-    CHARACTER_NEGATIVE_PROMPT,
     CHARACTER_PROMPT_SUFFIX,
     CHARACTER_STYLE_IMAGE,
-    LOCATION_NEGATIVE_PROMPT,
     LOCATION_PROMPT_SUFFIX,
     LOCATION_STYLE_IMAGE,
     MOOD_STYLE_IMAGE,
@@ -90,7 +88,6 @@ async def _generate_entity_image(
     group: Group,
     entity_id: str,
     visual_prompt: str,
-    negative_prompt: str | None = None,
     style_image_id: str | None = None,
 ) -> str:
     logger.info("Generating image for: %s", entity_id)
@@ -102,7 +99,7 @@ async def _generate_entity_image(
     filename = f"{entity_id}.png"
     output_path = group_path / filename
 
-    async def generate_fn(prompt: str, _negative: str | None) -> bytes:
+    async def generate_fn(prompt: str) -> bytes:
         client = get_flux_client()
         params = ImageParams(
             prompt=prompt,
@@ -116,7 +113,6 @@ async def _generate_entity_image(
         output_path=output_path,
         expanded_prompt=full_prompt,
         generate_fn=generate_fn,
-        negative_prompt=negative_prompt,
     )
     result = await generate_with_validation(gen_ctx)
 
@@ -140,7 +136,7 @@ async def _generate_style_image(
     group_path = get_group_path(group.id)
     output_path = group_path / filename
 
-    async def generate_fn(gen_prompt: str, _negative: str | None) -> bytes:
+    async def generate_fn(gen_prompt: str) -> bytes:
         client = get_flux_client()
         params = ImageParams(
             prompt=gen_prompt,
@@ -210,7 +206,6 @@ async def create_group(user_prompt: str) -> Group:
             group,
             character.id,
             char_prompt,
-            negative_prompt=CHARACTER_NEGATIVE_PROMPT,
             style_image_id=character_style_id,
         )
         character.image = filename
@@ -221,7 +216,6 @@ async def create_group(user_prompt: str) -> Group:
             group,
             location.id,
             loc_prompt,
-            negative_prompt=LOCATION_NEGATIVE_PROMPT,
             style_image_id=location_style_id,
         )
         location.image = filename
@@ -273,7 +267,6 @@ async def regenerate_entity(
             group,
             character.id,
             char_prompt,
-            negative_prompt=CHARACTER_NEGATIVE_PROMPT,
             style_image_id=style_image_id,
         )
 
@@ -287,7 +280,6 @@ async def regenerate_entity(
             group,
             location.id,
             loc_prompt,
-            negative_prompt=LOCATION_NEGATIVE_PROMPT,
             style_image_id=style_image_id,
         )
 

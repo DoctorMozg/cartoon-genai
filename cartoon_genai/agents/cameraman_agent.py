@@ -23,9 +23,6 @@ logger = logging.getLogger(__name__)
 
 class SceneVisualsSpec(BaseModel):
     visual_prompt: str = Field(description="Image generation prompt, 15-20 words")
-    negative_prompt: str = Field(
-        default="", description="Words to avoid in image generation"
-    )
     shot_type: ShotType = Field(description="Camera framing type")
     motion_type: MotionType = Field(
         default="drift", description="Camera animation type"
@@ -45,7 +42,6 @@ class ValidationFeedback:
     score: str
     issues: list[str]
     previous_prompt: str
-    previous_negative_prompt: str = ""
 
 
 @dataclass
@@ -98,7 +94,6 @@ async def generate_scene_visuals(ctx: CameramanContext) -> SceneVisuals:
     return SceneVisuals(
         scene_id=ctx.scene.id,
         visual_prompt=spec.visual_prompt,
-        negative_prompt=spec.negative_prompt,
         shot_type=spec.shot_type,
         motion_type=spec.motion_type,
         transition=spec.transition,

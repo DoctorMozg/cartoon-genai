@@ -27,7 +27,6 @@ TransitionType = Literal["cut", "fade", "dissolve"]
 class SceneVisuals(BaseModel):
     scene_id: int
     visual_prompt: str
-    negative_prompt: str = ""
     shot_type: ShotType = "medium_shot"
     motion_type: MotionType = "drift"
     transition: TransitionType = "cut"

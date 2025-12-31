@@ -29,7 +29,7 @@ from cartoon_genai.script.schemas import ScriptScene
 
 logger = logging.getLogger(__name__)
 
-ImageGeneratorFn = Callable[[str, str, ShotType, bool, ScriptScene], Awaitable[bytes]]
+ImageGeneratorFn = Callable[[str, ShotType, bool, ScriptScene], Awaitable[bytes]]
 
 
 def _get_character_description(
@@ -126,15 +126,12 @@ async def generate_scene_with_cameraman(
 
         expanded_prompt = expand_prompt(visuals.visual_prompt, ctx.group)
         logger.debug("Expanded prompt: %s", expanded_prompt[:100])
-        if visuals.negative_prompt:
-            logger.debug("Negative prompt: %s", visuals.negative_prompt[:80])
 
         candidate_path = (
             ctx.output_path.parent / f"candidate_{attempt:02d}_{ctx.output_path.name}"
         )
         image_bytes = await ctx.generate_image_fn(
             expanded_prompt,
-            visuals.negative_prompt,
             visuals.shot_type,
             visuals.use_char_ref,
             scene,
@@ -193,7 +190,6 @@ async def generate_scene_with_cameraman(
             score=result.match_score.value,
             issues=result.issues,
             previous_prompt=visuals.visual_prompt,
-            previous_negative_prompt=visuals.negative_prompt,
         )
 
     logger.warning("Scene %d: max retries reached, using best attempt", scene.id)

@@ -25,7 +25,7 @@ UPSCALE_MODEL = "eugenesiow/edsr-base"
 UPSCALE_FACTOR = 4
 
 # Film grain (applied after upscale)
-GRAIN_INTENSITY = 12
+GRAIN_INTENSITY = 16
 GRAIN_BLEND = 0.4
 
 # Vignette (subtle edge darkening)

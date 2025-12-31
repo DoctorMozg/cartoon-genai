@@ -30,7 +30,6 @@ class GenerationResult:
     score: MatchScore
     attempt: int
     prompt_used: str
-    negative_prompt_used: str | None = None
 
 
 @dataclass
@@ -58,7 +57,6 @@ def _finalize_with_best(
     candidates: list[ValidationCandidate],
     ctx: GenerationContext,
     history: ValidationHistoryCollector,
-    current_negative: str | None,
 ) -> GenerationResult:
     best = _select_best_candidate(candidates)
     best_idx = candidates.index(best) + 1
@@ -73,21 +71,17 @@ def _finalize_with_best(
         score=best.result.match_score,
         attempt=best_idx,
         prompt_used=best.prompt_used,
-        negative_prompt_used=current_negative,
     )
 
 
-EscalateFn = Callable[
-    [str | None], Awaitable[Callable[[str, str | None], Awaitable[bytes]]]
-]
+EscalateFn = Callable[[str | None], Awaitable[Callable[[str], Awaitable[bytes]]]]
 
 
 @dataclass
 class GenerationContext:
     output_path: Path
     expanded_prompt: str
-    generate_fn: Callable[[str, str | None], Awaitable[bytes]]
-    negative_prompt: str | None = None
+    generate_fn: Callable[[str], Awaitable[bytes]]
     max_retries: int = MAX_VALIDATION_RETRIES
     scene_description: str | None = None
     character_description: str | None = None
@@ -101,7 +95,6 @@ async def generate_with_validation(ctx: GenerationContext) -> GenerationResult:
     candidates_dir = ctx.output_path.parent
     filename = ctx.output_path.name
     current_prompt = ctx.expanded_prompt
-    current_negative = ctx.negative_prompt
     candidates: list[ValidationCandidate] = []
     current_generate_fn = ctx.generate_fn
     escalated = False
@@ -116,7 +109,7 @@ async def generate_with_validation(ctx: GenerationContext) -> GenerationResult:
     for attempt_num in range(1, ctx.max_retries + 1):
         logger.info("Generation attempt %d/%d", attempt_num, ctx.max_retries)
 
-        image_bytes = await current_generate_fn(current_prompt, current_negative)
+        image_bytes = await current_generate_fn(current_prompt)
 
         candidate_name = CANDIDATE_PATTERN.format(attempt_num, filename)
         candidate_path = candidates_dir / candidate_name
@@ -172,7 +165,6 @@ async def generate_with_validation(ctx: GenerationContext) -> GenerationResult:
                 score=result.match_score,
                 attempt=attempt_num,
                 prompt_used=current_prompt,
-                negative_prompt_used=current_negative,
             )
 
         logger.warning(
@@ -187,7 +179,7 @@ async def generate_with_validation(ctx: GenerationContext) -> GenerationResult:
             current_generate_fn, escalated = await ctx.escalate_fn(char_id), True
 
     logger.warning("Max retries (%d) exhausted, selecting best", ctx.max_retries)
-    return _finalize_with_best(candidates, ctx, history, current_negative)
+    return _finalize_with_best(candidates, ctx, history)
 
 
 def _cleanup_candidates(candidates: list[ValidationCandidate], keep: Path) -> None:

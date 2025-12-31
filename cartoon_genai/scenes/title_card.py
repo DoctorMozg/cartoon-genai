@@ -14,7 +14,6 @@ from cartoon_genai.scenes.constants import (
     SCENE_HEIGHT,
     SCENE_WIDTH,
     TITLE_CARD_FILENAME,
-    TITLE_CARD_NEGATIVE_PROMPT,
 )
 from cartoon_genai.scenes.validator import GenerationContext, generate_with_validation
 from cartoon_genai.script.schemas import TitleCard
@@ -50,7 +49,7 @@ async def generate_title_card_image(
     client = get_flux_client()
     style_image_id = client.upload_image(style_path)
 
-    async def generate_fn(gen_prompt: str, _negative: str | None) -> bytes:
+    async def generate_fn(gen_prompt: str) -> bytes:
         params = ImageParams(
             prompt=gen_prompt,
             width=SCENE_WIDTH,
@@ -63,7 +62,6 @@ async def generate_title_card_image(
         output_path=output_path,
         expanded_prompt=prompt,
         generate_fn=generate_fn,
-        negative_prompt=TITLE_CARD_NEGATIVE_PROMPT,
     )
     result = await generate_with_validation(gen_ctx)
 

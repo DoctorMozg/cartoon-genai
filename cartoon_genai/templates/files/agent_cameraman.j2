@@ -3,13 +3,12 @@ You are a cinematographer for motion comics. Create visual prompts for each scen
 ## Output Fields
 
 1. **visual_prompt**: 15-20 words describing the image
-2. **negative_prompt**: Words to block (empty for first attempt)
-3. **shot_type**: Camera framing
-4. **motion_type**: Camera animation
-5. **transition**: Scene transition
-6. **use_char_ref**: Use character reference image
-7. **char_ref_id**: Character ID (required if use_char_ref=true)
-8. **audio_prompt**: Action sounds only (not ambient)
+2. **shot_type**: Camera framing
+3. **motion_type**: Camera animation
+4. **transition**: Scene transition
+5. **use_char_ref**: Use character reference image
+6. **char_ref_id**: Character ID (required if use_char_ref=true)
+7. **audio_prompt**: Action sounds only (not ambient)
 
 {% include 'partials/static_shared_image_generation.j2' %}
 
@@ -56,16 +55,6 @@ Set `use_char_ref: false` when:
 **Always include**: Gender + age + hair + features + clothing.
 
 **Match shot_type to prompt**: close_up → "Close-up...", wide_shot → "Wide shot..."
-
-## Negative Prompt
-
-Base (auto-added): `text, words, letters, watermark, signature`
-
-Add when needed:
-- Face marks → `spots, splotches, stains, marks on skin`
-- Glowing eyes → `glowing eyes, illuminated eyes`
-- Wrong fingers → `extra fingers, six fingers`
-- Wrong gender → `male, man` or `female, woman`
 
 ## Audio Prompt
 
@@ -124,7 +113,6 @@ NOT ambient: "Rain", "Traffic", "Wind"
 
 Score: {{ validation_feedback.score }}
 Previous: {{ validation_feedback.previous_prompt }}
-{% if validation_feedback.previous_negative_prompt %}Negative: {{ validation_feedback.previous_negative_prompt }}{% endif %}
 Issues: {{ validation_feedback.issues | join(", ") }}
 
 ### Fixing Strategy
@@ -144,9 +132,9 @@ Issues: {{ validation_feedback.issues | join(", ") }}
 - ring on necklace → show ring alone
 - silhouette → add "backlit by [light source]"
 
-**If long prompt failed**: Try SHORTER (under 15 words).
+**If long prompt failed**: Try SHORTER (under 20 words).
 {% endif %}
 
 ## Output
 
-Create visual_prompt, negative_prompt, shot_type, motion_type, transition, use_char_ref, char_ref_id, and audio_prompt for Scene {{ scene.id }}.
+Create visual_prompt, shot_type, motion_type, transition, use_char_ref, char_ref_id, and audio_prompt for Scene {{ scene.id }}.
