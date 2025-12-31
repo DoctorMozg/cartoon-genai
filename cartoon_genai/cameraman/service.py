@@ -24,6 +24,7 @@ from cartoon_genai.cameraman.schemas import EpisodeVisuals, SceneVisuals, ShotTy
 from cartoon_genai.groups import Group
 from cartoon_genai.project.schemas import GuestCharacter
 from cartoon_genai.scenes.prompt import expand_prompt
+from cartoon_genai.scenes.validation_history import ValidationHistoryCollector
 from cartoon_genai.script.schemas import ScriptScene
 
 logger = logging.getLogger(__name__)
@@ -107,6 +108,7 @@ async def generate_scene_with_cameraman(
     validation_feedback: ValidationFeedback | None = None
     previous_attempts: list[PreviousAttempt] = []
     attempts: list[GenerationAttempt] = []
+    history = ValidationHistoryCollector(str(ctx.output_path), "cameraman")
 
     for attempt in range(1, ctx.max_retries + 1):
         logger.info("Scene %d: attempt %d/%d", scene.id, attempt, ctx.max_retries)
@@ -166,8 +168,17 @@ async def generate_scene_with_cameraman(
             )
         )
 
+        history.add_attempt(
+            attempt=attempt,
+            prompt_used=visuals.visual_prompt,
+            score=result.match_score,
+            issues=result.issues,
+            candidate_file=str(candidate_path),
+        )
+
         if is_acceptable(result.match_score):
             logger.info("Scene %d validated successfully", scene.id)
+            history.finalize(result.match_score, attempt, accepted=True)
             return _finalize_best(attempts, ctx.output_path)
 
         previous_attempts.append(
@@ -186,6 +197,9 @@ async def generate_scene_with_cameraman(
         )
 
     logger.warning("Scene %d: max retries reached, using best attempt", scene.id)
+    best = max(attempts, key=lambda a: SCORE_ORDER.index(a.score))
+    best_idx = attempts.index(best) + 1
+    history.finalize(best.score, best_idx, accepted=False)
     return _finalize_best(attempts, ctx.output_path)
 
 
