@@ -4,8 +4,6 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 
-from pydub import AudioSegment
-
 from cartoon_genai.animate.constants import (
     CLIP_FILE_PATTERN,
     CLIPS_DIR,
@@ -13,11 +11,9 @@ from cartoon_genai.animate.constants import (
     MOTION_NEGATIVE,
     MOTION_PROMPTS,
 )
-from cartoon_genai.audio.constants import AUDIO_DIR
-from cartoon_genai.audio.constants import SCENE_FILE_PATTERN as AUDIO_PATTERN
 from cartoon_genai.cameraman.schemas import MotionType
 from cartoon_genai.cameraman.storage import load_visuals
-from cartoon_genai.diffusion import generate_video
+from cartoon_genai.diffusion import VideoParams, clear_diffusion_cache, generate_video
 from cartoon_genai.project import load_project
 from cartoon_genai.project.storage import get_episode_path, get_project_path
 from cartoon_genai.scenes.constants import SCENE_FILE_PATTERN, SCENES_DIR
@@ -53,15 +49,6 @@ def _get_scene_image_path(base_path: Path, scene_id: int) -> Path:
     return base_path / SCENES_DIR / SCENE_FILE_PATTERN.format(scene_id)
 
 
-def _get_audio_duration(base_path: Path, scene_id: int) -> float | None:
-    audio_path = base_path / AUDIO_DIR / f"{AUDIO_PATTERN.format(scene_id)}.wav"
-    if not audio_path.exists():
-        logger.warning("Audio not found for scene %d, using default duration", scene_id)
-        return None
-    audio = AudioSegment.from_wav(audio_path)
-    return len(audio) / 1000.0
-
-
 def generate_scene_clip(ctx: ClipContext) -> Path:
     clip_filename = CLIP_FILE_PATTERN.format(ctx.scene.id)
     clip_path = ctx.clips_dir / clip_filename
@@ -83,21 +70,18 @@ def generate_scene_clip(ctx: ClipContext) -> Path:
         ctx.motion_type, MOTION_PROMPTS[DEFAULT_MOTION_TYPE]
     )
 
-    target_duration = _get_audio_duration(ctx.base_path, ctx.scene.id)
-
-    params: dict[str, object] = {
-        "image_path": image_path,
-        "prompt": motion_prompt,
-        "negative_prompt": MOTION_NEGATIVE,
-        "output_path": clip_path,
-        "target_duration": target_duration,
-        "seed": ctx.scene.id,
-        "draft_mode": ctx.draft_mode,
-    }
+    video_params = VideoParams(
+        image_path=image_path,
+        prompt=motion_prompt,
+        negative_prompt=MOTION_NEGATIVE,
+        output_path=clip_path,
+        seed=ctx.scene.id,
+        draft_mode=ctx.draft_mode,
+    )
     if ctx.inference_steps is not None:
-        params["inference_steps"] = ctx.inference_steps
+        video_params.inference_steps = ctx.inference_steps
 
-    generate_video(**params)  # type: ignore[arg-type]
+    generate_video(video_params)
 
     logger.info("Saved clip: %s", clip_path)
     return clip_path
@@ -109,6 +93,8 @@ def generate_episode_clips(
     scene_id: int | None = None,
 ) -> None:
     logger.info("Generating clips for episode %d of %s", episode_num, project_id)
+
+    clear_diffusion_cache()
 
     project = load_project(project_id)
     script = load_script(project_id, episode_num)
@@ -151,6 +137,8 @@ def generate_standalone_clips(
     scene_id: int | None = None,
 ) -> None:
     logger.info("Generating clips for standalone project: %s", project_id)
+
+    clear_diffusion_cache()
 
     project = load_project(project_id)
     script = load_script(project_id)

@@ -3,8 +3,7 @@ from __future__ import annotations
 import gc
 import logging
 import os
-import subprocess
-import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -21,13 +20,12 @@ from sdnq import SDNQConfig  # noqa: F401 - registers SDNQ with diffusers
 from super_image import EdsrModel, ImageLoader
 
 from cartoon_genai.diffusion.constants import (
+    FIXED_FRAMES,
+    FIXED_INTERPOLATION_FACTOR,
     GRAIN_BLEND,
     GRAIN_INTENSITY,
     GUIDANCE_SCALE,
     HEIGHT,
-    MAX_FRAMES,
-    MAX_INTERPOLATION_FACTOR,
-    MIN_FRAMES,
     MODEL_ID,
     NUM_INFERENCE_STEPS,
     OUTPUT_FPS,
@@ -44,6 +42,18 @@ from cartoon_genai.diffusion.constants import (
 
 logger = logging.getLogger(__name__)
 
+
+@dataclass
+class VideoParams:
+    image_path: Path
+    prompt: str
+    output_path: Path
+    seed: int = 42
+    inference_steps: int = NUM_INFERENCE_STEPS
+    draft_mode: bool = False
+    negative_prompt: str | None = None
+
+
 _pipeline: WanImageToVideoPipeline | None = None
 _rife: Rife | None = None
 _upscaler: Any | None = None
@@ -54,6 +64,12 @@ def _clear_cuda_cache() -> None:
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
         torch.cuda.synchronize()
+
+
+def clear_diffusion_cache() -> None:
+    """Clear CUDA memory after diffusion operations."""
+    _clear_cuda_cache()
+    logger.debug("Cleared CUDA cache")
 
 
 def _is_model_cached() -> bool:
@@ -199,98 +215,64 @@ def _ensure_pil(frame: Image.Image | np.ndarray) -> Image.Image:
     return frame
 
 
-def _loop_video(input_path: Path, output_path: Path, target_duration: float) -> None:
-    logger.info("Looping video to %.1fs: %s", target_duration, input_path.name)
-    cmd = [
-        "ffmpeg",
-        "-y",
-        "-stream_loop",
-        "-1",
-        "-i",
-        str(input_path),
-        "-t",
-        str(target_duration),
-        "-c",
-        "copy",
-        str(output_path),
-    ]
-    subprocess.run(cmd, check=True, capture_output=True)  # noqa: S603
-
-
-def _calculate_num_frames(target_duration: float | None) -> int:
-    if target_duration is None:
-        return MAX_FRAMES
-
-    needed_frames = int(target_duration * OUTPUT_FPS)
-    return max(MIN_FRAMES, min(needed_frames, MAX_FRAMES))
-
-
 def _create_static_video(
     image_path: Path,
     output_path: Path,
-    target_duration: float | None = None,
 ) -> Path:
     logger.info("Creating static video (draft mode): %s", image_path.name)
 
     image = load_image(str(image_path))
     image = image.resize((OUTPUT_WIDTH, OUTPUT_HEIGHT), Image.LANCZOS)
 
-    duration = target_duration or (MAX_FRAMES / OUTPUT_FPS)
-    num_frames = int(duration * OUTPUT_FPS)
+    base_duration = FIXED_FRAMES / OUTPUT_FPS
+    final_duration = base_duration * FIXED_INTERPOLATION_FACTOR
+    num_frames = int(final_duration * OUTPUT_FPS)
 
     logger.info(
-        "Creating %d static frames (%.1fs at %dfps)", num_frames, duration, OUTPUT_FPS
+        "Creating %d static frames (%.1fs at %dfps)",
+        num_frames,
+        final_duration,
+        OUTPUT_FPS,
     )
 
     frames = [image] * num_frames
     export_to_video(frames, str(output_path), fps=OUTPUT_FPS)
 
-    logger.info("Draft video complete: %s (%.1fs)", output_path, duration)
+    logger.info("Draft video complete: %s (%.1fs)", output_path, final_duration)
     return output_path
 
 
-def generate_video(  # noqa: PLR0913
-    image_path: Path,
-    prompt: str,
-    output_path: Path,
-    target_duration: float | None = None,
-    seed: int = 42,
-    inference_steps: int = NUM_INFERENCE_STEPS,
-    draft_mode: bool = False,
-    negative_prompt: str | None = None,
-) -> Path:
-    if draft_mode:
-        return _create_static_video(image_path, output_path, target_duration)
+def generate_video(params: VideoParams) -> Path:
+    if params.draft_mode:
+        return _create_static_video(params.image_path, params.output_path)
 
-    logger.info("Generating video for: %s", image_path.name)
-    logger.debug("Motion prompt: %s", prompt)
-    if negative_prompt:
-        logger.debug("Negative prompt: %s", negative_prompt)
+    logger.info("Generating video for: %s", params.image_path.name)
+    logger.debug("Motion prompt: %s", params.prompt)
+    if params.negative_prompt:
+        logger.debug("Negative prompt: %s", params.negative_prompt)
 
     pipe = _get_pipeline()
-    image = load_image(str(image_path))
+    image = load_image(str(params.image_path))
 
     image = _fit_to_target(image, WIDTH, HEIGHT)
     logger.debug("Fitted input image to %dx%d", WIDTH, HEIGHT)
 
-    num_frames = _calculate_num_frames(target_duration)
     logger.info(
-        "Generating %d frames for %.1fs target (%d inference steps)",
-        num_frames,
-        target_duration or 0,
-        inference_steps,
+        "Generating %d frames (2s base) → 4x RIFE → 8s final (%d inference steps)",
+        FIXED_FRAMES,
+        params.inference_steps,
     )
 
-    generator = torch.Generator(device="cuda").manual_seed(seed)
+    generator = torch.Generator(device="cuda").manual_seed(params.seed)
 
     raw_frames = pipe(
         image=image,
-        prompt=prompt,
-        negative_prompt=negative_prompt,
+        prompt=params.prompt,
+        negative_prompt=params.negative_prompt,
         height=HEIGHT,
         width=WIDTH,
-        num_frames=num_frames,
-        num_inference_steps=inference_steps,
+        num_frames=FIXED_FRAMES,
+        num_inference_steps=params.inference_steps,
         guidance_scale=GUIDANCE_SCALE,
         generator=generator,
     ).frames[0]
@@ -300,12 +282,10 @@ def generate_video(  # noqa: PLR0913
     raw_duration = len(raw_frames) / OUTPUT_FPS
     logger.debug("Raw video: %d frames (%.1fs)", len(raw_frames), raw_duration)
 
-    interp_factor = _calculate_interp_factor(raw_duration, target_duration)
-    interp_frames = _interpolate_frames(raw_frames, interp_factor)
+    interp_frames = _interpolate_frames(raw_frames, FIXED_INTERPOLATION_FACTOR)
     interp_duration = len(interp_frames) / OUTPUT_FPS
     logger.debug(
-        "RIFE %dx: %d frames (%.1fs)",
-        interp_factor,
+        "RIFE 4x: %d frames (%.1fs)",
         len(interp_frames),
         interp_duration,
     )
@@ -315,42 +295,19 @@ def generate_video(  # noqa: PLR0913
 
     _clear_cuda_cache()
 
-    with tempfile.TemporaryDirectory() as tmpdir:
-        interpolated_path = Path(tmpdir) / "interpolated.mp4"
-        export_to_video(
-            upscaled_frames,
-            str(interpolated_path),
-            fps=OUTPUT_FPS,
-            quality=OUTPUT_QUALITY,
-            bitrate="10M",
-        )
+    export_to_video(
+        upscaled_frames,
+        str(params.output_path),
+        fps=OUTPUT_FPS,
+        quality=OUTPUT_QUALITY,
+        bitrate="10M",
+    )
 
-        if target_duration and target_duration > interp_duration:
-            _loop_video(interpolated_path, output_path, target_duration)
-            logger.info(
-                "Final video: %s (%.1fs at %dfps, looped)",
-                output_path,
-                target_duration,
-                OUTPUT_FPS,
-            )
-        else:
-            interpolated_path.rename(output_path)
-            logger.info(
-                "Final video: %s (%.1fs at %dfps)",
-                output_path,
-                interp_duration,
-                OUTPUT_FPS,
-            )
+    logger.info(
+        "Final video: %s (%.1fs at %dfps)",
+        params.output_path,
+        interp_duration,
+        OUTPUT_FPS,
+    )
 
-    return output_path
-
-
-def _calculate_interp_factor(raw_duration: float, target_duration: float | None) -> int:
-    if target_duration is None or target_duration <= raw_duration:
-        return 1
-
-    needed_factor = target_duration / raw_duration
-    for factor in [1, 2, 4]:
-        if factor >= needed_factor or factor == MAX_INTERPOLATION_FACTOR:
-            return factor
-    return MAX_INTERPOLATION_FACTOR
+    return params.output_path
