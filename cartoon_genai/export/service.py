@@ -24,6 +24,7 @@ from cartoon_genai.export.constants import (
     FINAL_FILENAME,
     OUTPUT_HEIGHT,
     OUTPUT_WIDTH,
+    THREADS,
 )
 from cartoon_genai.export.transitions import assemble_clips
 from cartoon_genai.project.storage import get_episode_path, get_project_path
@@ -126,6 +127,7 @@ def _export_video(final: VideoClip, output_path: Path) -> None:
         fps=DEFAULT_FPS,
         preset=DEFAULT_PRESET,
         bitrate=DEFAULT_BITRATE,
+        threads=THREADS,
         logger=None,
     )
 
