@@ -4,6 +4,7 @@ import io
 import logging
 from dataclasses import dataclass
 from enum import Enum
+from functools import cache
 from pathlib import Path
 
 from PIL import Image
@@ -64,7 +65,8 @@ class ValidationResult(BaseModel):
     )
 
 
-def _create_validator_agent() -> Agent[None, ValidationResult]:
+@cache
+def _get_validator_agent() -> Agent[None, ValidationResult]:
     return Agent(
         model=basic_anthropic_model(),
         output_type=ValidationResult,
@@ -169,7 +171,7 @@ async def validate_scene(ctx: ValidationContext) -> ValidationResult:
     image_bytes, media_type = _compress_for_validation(ctx.image_path)
     image_content = BinaryContent(data=image_bytes, media_type=media_type)
 
-    agent = _create_validator_agent()
+    agent = _get_validator_agent()
     result = await agent.run([image_content, prompt])
     validation: ValidationResult = result.output
 

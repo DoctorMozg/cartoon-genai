@@ -29,7 +29,7 @@ from cartoon_genai.script.schemas import ScriptScene
 
 logger = logging.getLogger(__name__)
 
-ImageGeneratorFn = Callable[[str, ShotType, bool, ScriptScene], Awaitable[bytes]]
+ImageGeneratorFn = Callable[[str, ShotType, bool, float, ScriptScene], Awaitable[bytes]]
 
 
 def _get_character_description(
@@ -134,6 +134,7 @@ async def generate_scene_with_cameraman(
             expanded_prompt,
             visuals.shot_type,
             visuals.use_char_ref,
+            visuals.char_ref_power,
             scene,
         )
         candidate_path.write_bytes(image_bytes)

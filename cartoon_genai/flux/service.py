@@ -31,6 +31,7 @@ class ImageParams:
     height: int
     style_image_id: str | None = None
     character_image_id: str | None = None
+    character_scale: float = IP_ADAPTER_CHARACTER_SCALE
 
 
 class FluxClient:
@@ -56,8 +57,8 @@ class FluxClient:
         ip_adapter: IPAdapter,
         style_image: Image.Image | None,
         character_image: Image.Image | None,
+        character_scale: float = IP_ADAPTER_CHARACTER_SCALE,
     ) -> torch.Tensor:
-        """Combine style and character embeddings with their respective weights."""
         embeddings = []
         weights = []
 
@@ -72,10 +73,8 @@ class FluxClient:
         if character_image is not None:
             char_emb = ip_adapter.get_image_embeds(pil_image=character_image)
             embeddings.append(char_emb)
-            weights.append(IP_ADAPTER_CHARACTER_SCALE)
-            logger.debug(
-                "Added character embedding with scale %.2f", IP_ADAPTER_CHARACTER_SCALE
-            )
+            weights.append(character_scale)
+            logger.debug("Added character embedding with scale %.2f", character_scale)
 
         if not embeddings:
             msg = "At least one reference image required"
@@ -109,7 +108,7 @@ class FluxClient:
         if style_image is not None or character_image is not None:
             ip_adapter = self._ensure_ip_adapter()
             combined_emb = self._get_combined_embeddings(
-                ip_adapter, style_image, character_image
+                ip_adapter, style_image, character_image, params.character_scale
             )
 
             generator = torch.Generator(ip_adapter.device).manual_seed(42)

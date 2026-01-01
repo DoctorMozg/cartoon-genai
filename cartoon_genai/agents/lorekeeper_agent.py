@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from functools import cache
 
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent
@@ -38,7 +39,8 @@ class LorekeeperContext:
     guest_ids: list[str] | None = None
 
 
-def _create_lorekeeper_agent() -> Agent[None, ContinuityReport]:
+@cache
+def _get_lorekeeper_agent() -> Agent[None, ContinuityReport]:
     return Agent(
         model=basic_anthropic_model(),
         output_type=ContinuityReport,
@@ -63,7 +65,7 @@ async def validate_continuity(ctx: LorekeeperContext) -> ContinuityReport:
         guest_ids=ctx.guest_ids,
     )
 
-    agent = _create_lorekeeper_agent()
+    agent = _get_lorekeeper_agent()
     result = await agent.run(prompt)
     report: ContinuityReport = result.output
 

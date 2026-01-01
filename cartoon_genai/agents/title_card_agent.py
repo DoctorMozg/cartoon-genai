@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from functools import cache
 
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent
@@ -25,7 +26,8 @@ class TitleCardContext:
     episode_summary: str = ""
 
 
-def _create_title_card_agent() -> Agent[None, TitleCardVisualsSpec]:
+@cache
+def _get_title_card_agent() -> Agent[None, TitleCardVisualsSpec]:
     model = get_anthropic_model()
     return Agent(
         model=model,
@@ -44,7 +46,7 @@ async def generate_title_card_visual(ctx: TitleCardContext) -> str:
         episode_summary=ctx.episode_summary,
     )
 
-    agent = _create_title_card_agent()
+    agent = _get_title_card_agent()
     result = await agent.run(system_prompt)
     spec: TitleCardVisualsSpec = result.output
 

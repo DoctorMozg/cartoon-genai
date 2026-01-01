@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
+from functools import cache
 
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent
@@ -34,6 +35,10 @@ class SceneVisualsSpec(BaseModel):
     char_ref_id: str | None = Field(
         default=None, description="Character ID for reference (when use_char_ref=true)"
     )
+    char_ref_power: float = Field(
+        default=0.55,
+        description="Reference strength: 0.55=frontal, 0.35=angles, 0.2=subtle",
+    )
     audio_prompt: str = Field(description="Action sounds for the scene")
 
 
@@ -55,7 +60,8 @@ class CameramanContext:
     validation_feedback: ValidationFeedback | None = None
 
 
-def _create_cameraman_agent() -> Agent[None, SceneVisualsSpec]:
+@cache
+def _get_cameraman_agent() -> Agent[None, SceneVisualsSpec]:
     model = basic_anthropic_model()
     return Agent(
         model=model,
@@ -79,7 +85,7 @@ async def generate_scene_visuals(ctx: CameramanContext) -> SceneVisuals:
     )
     logger.debug("Cameraman prompt length: %d chars", len(system_prompt))
 
-    agent = _create_cameraman_agent()
+    agent = _get_cameraman_agent()
     result = await agent.run(system_prompt)
     spec: SceneVisualsSpec = result.output
 
@@ -99,5 +105,6 @@ async def generate_scene_visuals(ctx: CameramanContext) -> SceneVisuals:
         transition=spec.transition,
         use_char_ref=spec.use_char_ref,
         char_ref_id=spec.char_ref_id,
+        char_ref_power=spec.char_ref_power,
         audio_prompt=spec.audio_prompt,
     )

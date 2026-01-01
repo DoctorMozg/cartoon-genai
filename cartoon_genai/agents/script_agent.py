@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
+from functools import cache
 
 from pydantic_ai import Agent
 
@@ -36,7 +37,8 @@ class ScriptContext:
     revision_feedback: str | None = None
 
 
-def _create_script_agent() -> Agent[None, ScriptSpec]:
+@cache
+def _get_script_agent() -> Agent[None, ScriptSpec]:
     model = get_anthropic_model()
     return Agent(
         model=model,
@@ -65,7 +67,7 @@ async def generate_script(ctx: ScriptContext) -> ScriptSpec:
     )
     logger.debug("System prompt length: %d chars", len(system_prompt))
 
-    agent = _create_script_agent()
+    agent = _get_script_agent()
     result = await agent.run(system_prompt, model_settings={"max_tokens": 16384})
     script: ScriptSpec = result.output
 

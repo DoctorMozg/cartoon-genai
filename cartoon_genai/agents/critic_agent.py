@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from functools import cache
 
 from pydantic_ai import Agent
 
 from cartoon_genai.agents.schemas.critic import CriticReport, PacingIssue
-from cartoon_genai.commons.anthropic import get_anthropic_model
+from cartoon_genai.commons.anthropic import basic_anthropic_model
 from cartoon_genai.script.critic_history import save_critic_history
 from cartoon_genai.script.schemas import ScriptSpec
 from cartoon_genai.templates import render_template
@@ -28,8 +29,9 @@ class CriticContext:
     target_duration_sec: int = 75
 
 
-def _create_critic_agent() -> Agent[None, CriticReport]:
-    model = get_anthropic_model()
+@cache
+def _get_critic_agent() -> Agent[None, CriticReport]:
+    model = basic_anthropic_model()
     return Agent(
         model=model,
         output_type=CriticReport,
@@ -47,7 +49,7 @@ async def review_script(ctx: CriticContext) -> CriticReport:
         target_duration_sec=ctx.target_duration_sec,
     )
 
-    agent = _create_critic_agent()
+    agent = _get_critic_agent()
     result = await agent.run(prompt)
     report: CriticReport = result.output
 

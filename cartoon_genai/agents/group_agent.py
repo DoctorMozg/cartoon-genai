@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from functools import cache
 
 from pydantic_ai import Agent
 
@@ -15,7 +16,8 @@ logger = logging.getLogger(__name__)
 TEMPLATE_NAME = "agent_group.j2"
 
 
-def _create_group_agent() -> Agent[None, GroupSpec]:
+@cache
+def _get_group_agent() -> Agent[None, GroupSpec]:
     return Agent(
         model=get_anthropic_model(),
         output_type=GroupSpec,
@@ -42,7 +44,7 @@ async def generate_group(user_prompt: str) -> GroupSpec:
     )
     logger.debug("System prompt rendered, length: %d characters", len(system_prompt))
 
-    agent = _create_group_agent()
+    agent = _get_group_agent()
     result = await agent.run(system_prompt)
     group: GroupSpec = result.output
 
@@ -70,7 +72,7 @@ async def generate_group_with_plan(
         voices=voices,
     )
 
-    agent = _create_group_agent()
+    agent = _get_group_agent()
     result = await agent.run(system_prompt)
     group: GroupSpec = result.output
 

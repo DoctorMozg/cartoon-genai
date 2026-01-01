@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from functools import cache
 
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent
@@ -50,7 +51,8 @@ class BibleUpdaterContext:
     episode_num: int
 
 
-def _create_bible_updater_agent() -> Agent[None, EpisodeAnalysis]:
+@cache
+def _get_bible_updater_agent() -> Agent[None, EpisodeAnalysis]:
     model = get_anthropic_model()
     return Agent(
         model=model,
@@ -70,7 +72,7 @@ async def analyze_episode(ctx: BibleUpdaterContext) -> EpisodeAnalysis:
         irony_gaps=ctx.story_bible.get_active_irony_gaps(),
     )
 
-    agent = _create_bible_updater_agent()
+    agent = _get_bible_updater_agent()
     result = await agent.run(prompt)
     analysis: EpisodeAnalysis = result.output
 

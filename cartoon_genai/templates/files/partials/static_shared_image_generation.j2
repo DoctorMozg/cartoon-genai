@@ -19,6 +19,23 @@ Follow these rules when creating or fixing visual prompts.
 
 ## 2. WHAT WORKS vs WHAT FAILS
 
+### ⚠️ CRITICAL: One Character Per Scene
+
+**AI CANNOT reliably generate multiple people in one shot.**
+
+| Attempt | Result |
+|---------|--------|
+| "Two people talking" | Wrong faces, merged bodies, extra limbs |
+| "Man and woman arguing" | Face swap, wrong genders, anatomical errors |
+| "Three people in room" | 2-4 people shown, faces morph together |
+
+**ALWAYS split multi-character scenes:**
+- Scene A: Character 1 speaks (close-up)
+- Scene B: Character 2 responds (close-up)
+- Never: Both characters in same frame
+
+**Exception:** Silhouettes/distant figures only (no faces visible).
+
 ### Actions That Work
 
 | Action | Example |
@@ -46,7 +63,6 @@ Follow these rules when creating or fixing visual prompts.
 | "sharpening knife" | "holding knife" |
 | "pointing toward camera" | Causes giant hands - avoid |
 | "ring on necklace held" | Show ring alone on surface |
-| Two-person interaction | Use two separate shots |
 | "stepping on X" | "foot on X" or "boot crushing X" |
 | "foot crushing glass" | "boot sole on shattered glass, ground level" |
 | "boot on ground" | "boot pressing down on [surface]" |

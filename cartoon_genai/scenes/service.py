@@ -224,11 +224,12 @@ def _create_image_generator(
     guests: list[GuestCharacter] | None,
     guests_dir: Path | None,
     style_image_id: str,
-) -> Callable[[str, ShotType, bool, ScriptScene], Awaitable[bytes]]:
+) -> Callable[[str, ShotType, bool, float, ScriptScene], Awaitable[bytes]]:
     async def generate_image(
         prompt: str,
         _shot_type: ShotType,
         use_char_ref: bool,
+        char_ref_power: float,
         scene: ScriptScene,
     ) -> bytes:
         char_image_id = None
@@ -245,6 +246,7 @@ def _create_image_generator(
             height=SCENE_HEIGHT,
             style_image_id=style_image_id,
             character_image_id=char_image_id,
+            character_scale=char_ref_power,
         )
         return await client.generate_image(params)
 

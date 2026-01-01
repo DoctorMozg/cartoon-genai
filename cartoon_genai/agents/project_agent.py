@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from functools import cache
 
 from pydantic_ai import Agent
 
@@ -14,7 +15,8 @@ from cartoon_genai.templates import render_template
 logger = logging.getLogger(__name__)
 
 
-def _create_project_agent() -> Agent[None, SeriesPlanSpec]:
+@cache
+def _get_project_agent() -> Agent[None, SeriesPlanSpec]:
     model = get_anthropic_model()
     return Agent(
         model=model,
@@ -42,7 +44,7 @@ async def generate_series_plan(
     )
     logger.debug("System prompt length: %d chars", len(system_prompt))
 
-    agent = _create_project_agent()
+    agent = _get_project_agent()
     result = await agent.run(system_prompt)
     plan: SeriesPlanSpec = result.output
 

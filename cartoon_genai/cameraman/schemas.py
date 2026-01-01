@@ -32,6 +32,7 @@ class SceneVisuals(BaseModel):
     transition: TransitionType = "cut"
     use_char_ref: bool = False
     char_ref_id: str | None = None
+    char_ref_power: float = 0.55
     audio_prompt: str = ""
     image_description: str = ""
 

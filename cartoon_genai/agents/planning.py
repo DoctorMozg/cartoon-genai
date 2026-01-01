@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from functools import cache
 
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent
@@ -47,7 +48,8 @@ class CreativePlan(BaseModel):
     )
 
 
-def _create_planning_agent() -> Agent[None, CreativePlan]:
+@cache
+def _get_planning_agent() -> Agent[None, CreativePlan]:
     return Agent(
         model=get_anthropic_model(),
         output_type=CreativePlan,
@@ -62,7 +64,7 @@ async def create_plan(user_prompt: str) -> CreativePlan:
     system_prompt = render_template(
         TEMPLATE_NAME, user_prompt=user_prompt, genres=genres
     )
-    agent = _create_planning_agent()
+    agent = _get_planning_agent()
     result = await agent.run(system_prompt)
     plan: CreativePlan = result.output
 
