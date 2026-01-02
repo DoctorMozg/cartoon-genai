@@ -28,7 +28,9 @@ DEFAULT_FPS = 30.0
 
 
 def _is_tag_word(word: str) -> bool:
-    return word.startswith("[") or word.endswith("]")
+    if word.startswith("[") or word.endswith("]"):
+        return True
+    return not any(c.isalnum() for c in word)
 
 
 def _clean_timing(timing: SpeechTiming) -> SpeechTiming:

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import logging
 from pathlib import Path
 
@@ -28,7 +29,7 @@ from cartoon_genai.export.constants import (
 )
 from cartoon_genai.export.transitions import assemble_clips
 from cartoon_genai.project.storage import get_episode_path, get_project_path
-from cartoon_genai.script.schemas import ScriptScene
+from cartoon_genai.script.schemas import ScriptScene, TransitionType
 from cartoon_genai.script.storage import load_script
 from cartoon_genai.subtitles.pipeline import SUBTITLED_DIR
 
@@ -138,46 +139,64 @@ def _export_video(final: VideoClip, output_path: Path) -> None:
     )
 
 
+def _close_clips(
+    clips_with_transitions: list[tuple[VideoClip, TransitionType]],
+    audio_clips: list[AudioFileClip],
+) -> None:
+    for clip, _ in clips_with_transitions:
+        with contextlib.suppress(OSError):
+            clip.close()
+    for audio in audio_clips:
+        with contextlib.suppress(OSError):
+            audio.close()
+
+
 def export_episode(project_id: str, episode_num: int) -> Path:
     logger.info("Exporting episode %d of %s", episode_num, project_id)
 
     script = load_script(project_id, episode_num)
     base_path = get_episode_path(project_id, episode_num, script.title)
 
-    clips_with_transitions = []
+    clips_with_transitions: list[tuple[VideoClip, TransitionType]] = []
+    audio_clips: list[AudioFileClip] = []
     temp_files: list[Path] = []
     total_scenes = len(script.scenes)
 
-    for i, scene in enumerate(script.scenes):
-        clip = _load_clip(base_path, scene)
-        audio_path = _get_audio_path(base_path, scene.id)
+    try:
+        for i, scene in enumerate(script.scenes):
+            clip = _load_clip(base_path, scene)
+            audio_path = _get_audio_path(base_path, scene.id)
 
-        if not audio_path.exists():
-            msg = f"Audio not found: {audio_path}"
-            raise FileNotFoundError(msg)
+            if not audio_path.exists():
+                msg = f"Audio not found: {audio_path}"
+                raise FileNotFoundError(msg)
 
-        prev_sfx_path = None
-        if i > 0:
-            prev_sfx_path = _get_sfx_path(base_path, script.scenes[i - 1].id)
+            prev_sfx_path = None
+            if i > 0:
+                prev_sfx_path = _get_sfx_path(base_path, script.scenes[i - 1].id)
 
-        audio, temp_path = blend_with_prev_sfx(audio_path, prev_sfx_path)
-        if temp_path:
-            temp_files.append(temp_path)
+            audio, temp_path = blend_with_prev_sfx(audio_path, prev_sfx_path)
+            audio_clips.append(audio)
+            if temp_path:
+                temp_files.append(temp_path)
 
-        synced = _sync_clip_to_audio(clip, audio)
+            synced = _sync_clip_to_audio(clip, audio)
 
-        if i == total_scenes - 1:
-            synced = _apply_ending_hold(synced)
+            if i == total_scenes - 1:
+                synced = _apply_ending_hold(synced)
 
-        clips_with_transitions.append((synced, scene.transition))
+            clips_with_transitions.append((synced, scene.transition))
 
-    logger.info("Assembling %d clips with transitions", len(clips_with_transitions))
-    final = assemble_clips(clips_with_transitions)
+        logger.info("Assembling %d clips with transitions", len(clips_with_transitions))
+        final = assemble_clips(clips_with_transitions)
 
-    output_path = base_path / FINAL_FILENAME
-    _export_video(final, output_path)
+        output_path = base_path / FINAL_FILENAME
+        _export_video(final, output_path)
+        final.close()
 
-    cleanup_temp_files(temp_files)
+    finally:
+        _close_clips(clips_with_transitions, audio_clips)
+        cleanup_temp_files(temp_files)
 
     return output_path
 
@@ -188,39 +207,45 @@ def export_standalone(project_id: str) -> Path:
     script = load_script(project_id)
     base_path = get_project_path(project_id)
 
-    clips_with_transitions = []
+    clips_with_transitions: list[tuple[VideoClip, TransitionType]] = []
+    audio_clips: list[AudioFileClip] = []
     temp_files: list[Path] = []
     total_scenes = len(script.scenes)
 
-    for i, scene in enumerate(script.scenes):
-        clip = _load_clip(base_path, scene)
-        audio_path = _get_audio_path(base_path, scene.id)
+    try:
+        for i, scene in enumerate(script.scenes):
+            clip = _load_clip(base_path, scene)
+            audio_path = _get_audio_path(base_path, scene.id)
 
-        if not audio_path.exists():
-            msg = f"Audio not found: {audio_path}"
-            raise FileNotFoundError(msg)
+            if not audio_path.exists():
+                msg = f"Audio not found: {audio_path}"
+                raise FileNotFoundError(msg)
 
-        prev_sfx_path = None
-        if i > 0:
-            prev_sfx_path = _get_sfx_path(base_path, script.scenes[i - 1].id)
+            prev_sfx_path = None
+            if i > 0:
+                prev_sfx_path = _get_sfx_path(base_path, script.scenes[i - 1].id)
 
-        audio, temp_path = blend_with_prev_sfx(audio_path, prev_sfx_path)
-        if temp_path:
-            temp_files.append(temp_path)
+            audio, temp_path = blend_with_prev_sfx(audio_path, prev_sfx_path)
+            audio_clips.append(audio)
+            if temp_path:
+                temp_files.append(temp_path)
 
-        synced = _sync_clip_to_audio(clip, audio)
+            synced = _sync_clip_to_audio(clip, audio)
 
-        if i == total_scenes - 1:
-            synced = _apply_ending_hold(synced)
+            if i == total_scenes - 1:
+                synced = _apply_ending_hold(synced)
 
-        clips_with_transitions.append((synced, scene.transition))
+            clips_with_transitions.append((synced, scene.transition))
 
-    logger.info("Assembling %d clips with transitions", len(clips_with_transitions))
-    final = assemble_clips(clips_with_transitions)
+        logger.info("Assembling %d clips with transitions", len(clips_with_transitions))
+        final = assemble_clips(clips_with_transitions)
 
-    output_path = base_path / FINAL_FILENAME
-    _export_video(final, output_path)
+        output_path = base_path / FINAL_FILENAME
+        _export_video(final, output_path)
+        final.close()
 
-    cleanup_temp_files(temp_files)
+    finally:
+        _close_clips(clips_with_transitions, audio_clips)
+        cleanup_temp_files(temp_files)
 
     return output_path

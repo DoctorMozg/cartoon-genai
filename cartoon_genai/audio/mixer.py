@@ -10,7 +10,7 @@ from cartoon_genai.audio.constants import FADE_IN_MS, FADE_OUT_MS
 logger = logging.getLogger(__name__)
 
 DEFAULT_DIALOGUE_VOLUME_DB = 0.0
-DEFAULT_SFX_VOLUME_DB = -6.0
+DEFAULT_SFX_VOLUME_DB = -9.0
 DEFAULT_AMBIENT_VOLUME_DB = -14.0
 DEFAULT_MUSIC_VOLUME_DB = -12.0
 

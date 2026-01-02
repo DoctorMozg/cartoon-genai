@@ -47,7 +47,9 @@ def _get_box_opacity(t: float, speech_end: float, total_duration: float) -> floa
 
 
 def _is_bracket_tag(word: str) -> bool:
-    return bool(BRACKET_TAG_PATTERN.match(word))
+    if BRACKET_TAG_PATTERN.match(word):
+        return True
+    return not any(c.isalnum() for c in word)
 
 
 def _get_current_window(
