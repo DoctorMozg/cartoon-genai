@@ -2,7 +2,7 @@ from __future__ import annotations
 
 MODEL_ID = "Disty0/Wan2.2-I2V-A14B-SDNQ-uint4-svd-r32"
 
-FIXED_FRAMES = 48  # Always generate 48 frames (2s at 24fps)
+FIXED_FRAMES = 80  # Always generate 80 frames (3.33s at 24fps)
 OUTPUT_FPS = 24
 OUTPUT_QUALITY = 10
 NUM_INFERENCE_STEPS = 40
@@ -18,7 +18,7 @@ OUTPUT_HEIGHT = 3840
 
 # RIFE interpolation (always 4x to expand 2s → 8s)
 RIFE_MODEL = "rife-v3.1"
-FIXED_INTERPOLATION_FACTOR = 4  # Always 4x: 48 frames → 192 frames (2s → 8s)
+FIXED_INTERPOLATION_FACTOR = 2  # Always 2x: 80 frames → 160 frames (3.33s → 6.66s)
 
 # Upscaling (4x from 480x832 → 1920x3328, then Lanczos to 2160x3840)
 UPSCALE_MODEL = "eugenesiow/edsr-base"

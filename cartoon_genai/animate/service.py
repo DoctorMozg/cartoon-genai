@@ -13,7 +13,12 @@ from cartoon_genai.animate.constants import (
 )
 from cartoon_genai.cameraman.schemas import MotionType
 from cartoon_genai.cameraman.storage import load_visuals
-from cartoon_genai.diffusion import VideoParams, clear_diffusion_cache, generate_video
+from cartoon_genai.diffusion import (
+    VideoParams,
+    clear_diffusion_cache,
+    generate_video,
+    unload_diffusion_models,
+)
 from cartoon_genai.project import load_project
 from cartoon_genai.project.storage import get_episode_path, get_project_path
 from cartoon_genai.scenes.constants import SCENE_FILE_PATTERN, SCENES_DIR
@@ -129,6 +134,7 @@ def generate_episode_clips(
         )
         generate_scene_clip(ctx)
 
+    unload_diffusion_models()
     logger.info("Clip generation complete: %d clips", len(scenes))
 
 
@@ -173,4 +179,5 @@ def generate_standalone_clips(
         )
         generate_scene_clip(ctx)
 
+    unload_diffusion_models()
     logger.info("Clip generation complete: %d clips", len(scenes))

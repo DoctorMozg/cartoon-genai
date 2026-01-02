@@ -11,7 +11,7 @@ from cartoon_genai.cameraman.service import (
     generate_scene_with_cameraman,
 )
 from cartoon_genai.cameraman.storage import load_visuals, save_scene_visuals
-from cartoon_genai.flux import ImageParams, get_flux_client
+from cartoon_genai.flux import ImageParams, get_flux_client, unload_flux_models
 from cartoon_genai.groups import Group, load_group
 from cartoon_genai.groups.schemas import Character
 from cartoon_genai.groups.storage import get_group_path
@@ -426,6 +426,8 @@ async def generate_episode_scenes(
             previous_visuals.append(visuals)
 
     logger.info("Scene generation complete: %d scenes", len(scenes))
+    logger.info("Unloading Flux models and clearing CUDA memory")
+    unload_flux_models()
 
 
 async def generate_standalone_scenes(

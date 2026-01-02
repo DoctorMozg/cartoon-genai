@@ -17,7 +17,28 @@ Follow these rules when creating or fixing visual prompts.
 
 ---
 
-## 2. WHAT WORKS vs WHAT FAILS
+## 2. CHARACTER IDENTITY (CRITICAL ISSUES)
+
+### ⚠️ Ethnicity/Age/Gender Randomness
+
+**AI IGNORES ethnicity descriptors and randomly assigns features.**
+
+| What You Write | What AI Shows |
+|----------------|---------------|
+| "Slavic man" | East Asian, African, or Western European (random) |
+| "Eastern European woman" | Any ethnicity (AI doesn't understand) |
+| "middle-aged man" | 20s-40s (AI rarely shows 40+) |
+| "young woman" | Sometimes shows man instead |
+
+**Rules for character identity:**
+1. **Ethnicity words don't work:** "Russian", "Slavic", "Asian", "European" - all ignored
+2. **Age is unreliable:** "middle-aged" often shows 30s, "50s" shows 40s
+3. **Gender sometimes flips:** "young woman" can show young man
+
+**Fix strategy:**
+- Use character reference with adequate `char_ref_power` (0.55 default)
+- For background characters: accept whatever AI generates, don't specify ethnicity
+- If validation fails on ethnicity: switch to environment-only shot (no character)
 
 ### ⚠️ CRITICAL: One Character Per Scene
 
@@ -52,6 +73,9 @@ Follow these rules when creating or fixing visual prompts.
 
 | Failed Action | Use Instead |
 |---------------|-------------|
+| "mouth open shouting" | "intense expression" (mouth stays closed) |
+| "shouting, desperate expression" | "urgent expression" (mouth stays closed) |
+| "yelling" | AI shows neutral/closed mouth |
 | "crouched behind X" | "sitting" or just "crouching" |
 | "rising from crouch" | Final pose only: "sitting" or "standing" |
 | "crouching" | "sitting" works more reliably |
@@ -59,6 +83,7 @@ Follow these rules when creating or fixing visual prompts.
 | "touching back of neck" | Remove gesture entirely |
 | "hand in hair" | No hands near head |
 | "hand touching face/ear" | Face only, no hands |
+| "hand touching ring on necklace" | "hand on chest" (jewelry won't show) |
 | "fingers intertwined" | One hand only |
 | "sharpening knife" | "holding knife" |
 | "pointing toward camera" | Causes giant hands - avoid |
@@ -66,6 +91,8 @@ Follow these rules when creating or fixing visual prompts.
 | "stepping on X" | "foot on X" or "boot crushing X" |
 | "foot crushing glass" | "boot sole on shattered glass, ground level" |
 | "boot on ground" | "boot pressing down on [surface]" |
+
+**Open mouth = 90% failure rate.** AI defaults to neutral closed mouth even with "shouting" in prompt.
 
 ### Words AI Misinterprets
 
@@ -205,14 +232,32 @@ AI defaults to polished fashion style even when "post-apocalyptic" requested.
 
 ## 10. HIGH-RISK ELEMENTS
 
+### Jewelry & Small Objects (90% Failure Rate)
+
+**AI cannot show jewelry worn on characters.**
+
+| Attempt | Result |
+|---------|--------|
+| "woman touching ring on necklace" | Hand on chest, no ring/necklace visible |
+| "ring on necklace chain" | Shows industrial chain/shackle on floor |
+| "necklace visible" | Not visible 95% of time |
+
+**Solutions:**
+1. Extreme close-up of object alone on surface (no character)
+2. Accept that jewelry won't be visible in character shots
+3. Use "hand touching chest" (implies jewelry without showing it)
+
+**Ring on necklace is IMPOSSIBLE - never succeeds even after 10 attempts.**
+
 ### Hands (Avoid When Possible)
 
 | Instead of | Use |
 |------------|-----|
-| "hands holding ring" | "ring on surface" |
+| "hands holding ring" | "ring on surface" (extreme close-up, no hands) |
 | "hand gripping knife" | "knife in dramatic lighting" |
 | "hands clasped" | Skip or show silhouettes |
 | "hand reaching toward camera" | Causes giant hands - avoid |
+| "touching ring on necklace" | "hand on chest" (ring won't show anyway) |
 
 **Rules:**
 - Show objects alone, not hands holding them
@@ -254,7 +299,41 @@ AI confuses reflections with reality. Keep simple or avoid.
 
 ---
 
-## 11. LIGHTING OPTIONS
+## 11. LIGHTING & COLOR GRADING
+
+### Sepia Tones (Flashbacks) - FAILS 80% of the Time
+
+**"Sepia tones" in prompt = AI shows cool blue/grey tones instead.**
+
+| Attempt | Result |
+|---------|--------|
+| "Warm sepia tones" | Cool blue/cyan atmosphere |
+| "Sepia overlay" | Standard desaturated look |
+| "Sepia-toned flashback warmth" | Grey/neutral tones |
+
+**Why it fails:** AI training has very few sepia images, strongly prefers cool graphic novel palette.
+
+**Fix strategy:**
+1. Accept cool tones on first attempt if composition is correct
+2. Only retry sepia if score is otherwise 9+
+3. Use "warm golden hour light" instead (50% success rate vs 20% for sepia)
+4. Consider post-processing for consistent sepia flashbacks
+
+### Night Scenes - AI Defaults to Daytime
+
+**"Night" + "forest/outdoor" = AI shows daytime with fog.**
+
+| Prompt | Result |
+|--------|--------|
+| "Dense forest at night" | Daytime forest with fog |
+| "Night with flashlight beam" | Dusk/sunset lighting |
+| "Dark night forest" | Daytime fog with ambient light |
+
+**Fix:**
+- Add "darkness" + "single light source" (e.g., "flashlight beam cutting through darkness")
+- After 2 failed attempts, switch to "dusk" or accept daytime
+
+### Lighting Options That Work
 
 | Lighting | Effect | Example |
 |----------|--------|---------|
@@ -296,7 +375,33 @@ I2V models ALWAYS try to animate road moving or car driving.
 
 ---
 
-## 13. FIXING COMMON FAILURES
+## 13. CHARACTER POSITIONING & OBJECT VISIBILITY
+
+### "Beside" / "Next to" Object = Character Blocks Object
+
+**AI centers character in frame, even if you say "beside".**
+
+| Prompt | Result |
+|--------|--------|
+| "woman beside car" | Woman centered, car barely visible |
+| "standing beside rusted sedan" | Character blocks sedan |
+| "next to cracked windshield" | Windshield not visible behind character |
+
+**Fix:**
+- Objects in background: "woman, rusted sedan behind her"
+- Objects visible: "woman with cracked windshield prominent in frame"
+- After 3 attempts: choose environment-only shot OR accept character blocking object
+
+### Key Story Objects Not Visible
+
+**If object is crucial to story, AI often won't show it.**
+
+**Fix strategy:**
+1. Attempt 1-2: Try showing object prominently
+2. Attempt 3+: If object still not visible, switch to character-only shot
+3. Accept that some objects are impossible (jewelry, small details)
+
+## 14. FIXING COMMON FAILURES
 
 ### Face Marks
 1. Remove: dirty, hollow, gritty, weathered
@@ -320,7 +425,7 @@ After 2 failures, action is impossible. Replace with simpler action from "Works"
 
 ---
 
-## 14. HORROR/CREATURE CONTENT
+## 15. HORROR/CREATURE CONTENT
 
 **API-blocked words:**
 

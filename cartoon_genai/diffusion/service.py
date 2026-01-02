@@ -72,6 +72,29 @@ def clear_diffusion_cache() -> None:
     logger.debug("Cleared CUDA cache")
 
 
+def unload_diffusion_models() -> None:
+    """Fully unload diffusion models and free all CUDA memory."""
+    global _pipeline, _rife, _upscaler  # noqa: PLW0603
+
+    if _pipeline is not None:
+        del _pipeline
+        _pipeline = None
+        logger.info("Unloaded diffusion pipeline")
+
+    if _rife is not None:
+        del _rife
+        _rife = None
+        logger.info("Unloaded RIFE interpolator")
+
+    if _upscaler is not None:
+        del _upscaler
+        _upscaler = None
+        logger.info("Unloaded EDSR upscaler")
+
+    _clear_cuda_cache()
+    logger.info("Diffusion models fully unloaded")
+
+
 def _is_model_cached() -> bool:
     result = try_to_load_from_cache(MODEL_ID, "model_index.json")
     return result is not None and not isinstance(result, str)

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import gc
 import io
 import logging
 from dataclasses import dataclass
@@ -17,11 +18,34 @@ from cartoon_genai.flux.constants import (
     NUM_INFERENCE_STEPS,
 )
 from cartoon_genai.flux.infer_flux_ipa_siglip import IPAdapter, resize_img
-from cartoon_genai.flux.pipeline import get_pipeline
+from cartoon_genai.flux.pipeline import get_pipeline, unload_pipeline
 
 logger = logging.getLogger(__name__)
 
 _image_cache: dict[str, Image.Image] = {}
+
+
+def clear_flux_cache() -> None:
+    """Clear CUDA memory after Flux image generation."""
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+        torch.cuda.synchronize()
+
+
+def unload_flux_models() -> None:
+    """Fully unload Flux models and free all CUDA memory."""
+    # Clear the cached client (which holds IP adapter)
+    get_flux_client.cache_clear()
+
+    # Unload the pipeline
+    unload_pipeline()
+
+    # Clear image cache
+    _image_cache.clear()
+
+    clear_flux_cache()
+    logger.info("Flux models fully unloaded")
 
 
 @dataclass
