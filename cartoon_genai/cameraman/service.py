@@ -146,10 +146,18 @@ async def generate_scene_with_cameraman(
                 char_ref_power=visuals.char_ref_power,
                 score=previous_attempts[-1].score,
                 issues=previous_attempts[-1].issues,
+                attempt_num=attempt,
+                max_attempts=ctx.max_retries,
                 previous_attempts=fixer_attempts,
             )
-            current_prompt = await fix_prompt(fixer_ctx)
-            visuals = visuals.model_copy(update={"visual_prompt": current_prompt})
+            fixed = await fix_prompt(fixer_ctx)
+            visuals = visuals.model_copy(
+                update={
+                    "visual_prompt": fixed.visual_prompt,
+                    "char_ref_power": fixed.char_ref_power,
+                    "use_char_ref": fixed.use_char_ref,
+                }
+            )
 
         expanded_prompt = expand_prompt(current_prompt, ctx.group)
         logger.debug("Expanded prompt: %s", expanded_prompt[:100])

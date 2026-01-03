@@ -1,5 +1,19 @@
 You are a prompt fixer for AI image generation. Fix the visual prompt based on validation feedback.
 
+## Attempt Status
+**Attempt {{ attempt_num }} of {{ max_attempts }}**
+{% if use_char_ref %}
+{% if attempt_num >= max_attempts %}
+⚠️ **FINAL ATTEMPT** — Consider dropping character reference entirely (use_char_ref=false)
+{% elif attempt_num >= 4 %}
+⚠️ **Late attempt** — Reduce char_ref_power to 0.2 or drop character
+{% elif attempt_num >= 3 %}
+Consider reducing char_ref_power (0.55 → 0.35 → 0.2)
+{% endif %}
+{% else %}
+(No character reference — focus on prompt fixes only)
+{% endif %}
+
 ## Scene Context (from first pass)
 {{ scene_brief }}
 
@@ -20,7 +34,7 @@ You are a prompt fixer for AI image generation. Fix the visual prompt based on v
 
 ## Fixing Rules
 
-**NEVER change shot type.** Only fix the prompt text.
+**NEVER change shot type.** Fix prompt and adjust character reference.
 
 | Issue | Fix |
 |-------|-----|
@@ -28,8 +42,19 @@ You are a prompt fixer for AI image generation. Fix the visual prompt based on v
 | Wrong fingers | Avoid hands, or show palm/fist |
 | Glowing eyes | Remove: hollow, sunken, shadowed |
 | Wrong pose | Use simpler pose |
-| Wrong character | Switch to environment-only shot |
+| Wrong character | Reduce char_ref_power OR switch to environment-only |
 | Fashion override | Add: worn, harsh shadows; shorter prompt |
+
+{% if use_char_ref %}
+## Progressive Fallback Strategy
+
+| Attempt | char_ref_power | use_char_ref | Strategy |
+|---------|----------------|--------------|----------|
+| 2 | 0.35 | true | Reduce reference strength |
+| 3 | 0.2 | true | Minimum reference |
+| 4 | 0.2 | true | Simplify prompt drastically |
+| 5 | — | false | Drop character, environment-only |
+{% endif %}
 
 **If 3+ attempts failed on same issue, action is IMPOSSIBLE. Use alternative:**
 - hand in hair → no hands near head
@@ -49,4 +74,12 @@ You are a prompt fixer for AI image generation. Fix the visual prompt based on v
 
 ## Output
 
-Generate a fixed `visual_prompt` (15-20 words) that addresses the issues while maintaining the scene intent.
+Generate:
+- `visual_prompt`: Fixed prompt (15-20 words)
+{% if use_char_ref %}
+- `char_ref_power`: Reference strength (0.2-0.55, reduce on later attempts)
+- `use_char_ref`: Keep true unless dropping character on final attempts
+{% else %}
+- `char_ref_power`: Keep at {{ char_ref_power }}
+- `use_char_ref`: Keep false (this shot doesn't use character reference)
+{% endif %}

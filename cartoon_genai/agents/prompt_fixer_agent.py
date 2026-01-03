@@ -16,6 +16,12 @@ logger = logging.getLogger(__name__)
 
 class FixedPromptSpec(BaseModel):
     visual_prompt: str = Field(description="Fixed image generation prompt, 15-20 words")
+    char_ref_power: float = Field(
+        description="Reference strength 0.2-0.55, reduce on later attempts"
+    )
+    use_char_ref: bool = Field(
+        description="Whether to use character reference, can disable on final attempts"
+    )
 
 
 @dataclass
@@ -36,6 +42,8 @@ class PromptFixerContext:
     char_ref_power: float
     score: str
     issues: list[str]
+    attempt_num: int
+    max_attempts: int
     previous_attempts: list[PreviousAttempt] = field(default_factory=list)
 
 
@@ -48,8 +56,8 @@ def _get_prompt_fixer_agent() -> Agent[None, FixedPromptSpec]:
     )
 
 
-async def fix_prompt(ctx: PromptFixerContext) -> str:
-    logger.info("Fixing prompt after score %s", ctx.score)
+async def fix_prompt(ctx: PromptFixerContext) -> FixedPromptSpec:
+    logger.info("Fixing prompt after score %s (attempt %d)", ctx.score, ctx.attempt_num)
 
     prompt = render_template(
         "agent_prompt_fixer.j2",
@@ -61,6 +69,8 @@ async def fix_prompt(ctx: PromptFixerContext) -> str:
         char_ref_power=ctx.char_ref_power,
         score=ctx.score,
         issues=ctx.issues,
+        attempt_num=ctx.attempt_num,
+        max_attempts=ctx.max_attempts,
         previous_attempts=ctx.previous_attempts,
     )
 
@@ -68,5 +78,10 @@ async def fix_prompt(ctx: PromptFixerContext) -> str:
     result = await agent.run(prompt)
     fixed: FixedPromptSpec = result.output
 
-    logger.info("Fixed prompt: %s", fixed.visual_prompt[:50])
-    return fixed.visual_prompt
+    logger.info(
+        "Fixed: %s (power=%.2f, use_ref=%s)",
+        fixed.visual_prompt[:50],
+        fixed.char_ref_power,
+        fixed.use_char_ref,
+    )
+    return fixed
