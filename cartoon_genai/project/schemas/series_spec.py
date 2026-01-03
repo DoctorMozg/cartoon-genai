@@ -54,6 +54,14 @@ class ArcPhaseSpec(BaseModel):
     episodes: list[int] = Field(description="Episode numbers in this phase")
 
 
+class FaceSlpSpec(BaseModel):
+    episode: int = Field(description="Episode number where payoff happens")
+    setup_starts: int = Field(description="Episode where tension began building")
+    target: str = Field(description="Who/what the tension is directed at")
+    buildup: str = Field(description="What tension has been accumulating")
+    payoff: str = Field(description="The cathartic moment that releases tension")
+
+
 class SeriesPlanSpec(BaseModel):
     title: str = Field(description="Series title")
     genre: str | None = Field(
@@ -69,4 +77,8 @@ class SeriesPlanSpec(BaseModel):
     guest_characters: list[GuestCharacterSpec] = Field(
         default_factory=list,
         description="Optional recurring characters not in main group",
+    )
+    face_slaps: list[FaceSlpSpec] = Field(
+        default_factory=list,
+        description="Cathartic payoff moments planned across the series",
     )

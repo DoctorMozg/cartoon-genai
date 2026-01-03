@@ -1,0 +1,37 @@
+## Central Question
+
+{{ group.central_question }}
+
+{% include 'partials/model_theme.j2' %}
+
+{% if genre %}
+{% include 'partials/model_genre.j2' %}
+Plan episodes that leverage this genre's core loop and tropes naturally.
+{% elif genre_ids %}
+## Available Genres
+
+Pick one genre that best fits the story (or leave null):
+{% for gid in genre_ids %}
+- {{ gid }}
+{% endfor %}
+{% endif %}
+
+{% include 'partials/model_characters.j2' %}
+
+{% include 'partials/model_locations.j2' %}
+
+{% if voices %}
+## Available Voices
+
+Pick voice_id for each guest character based on their personality:
+
+| voice_id | name | description |
+|----------|------|-------------|
+{% for v in voices %}
+| {{ v.voice_id }} | {{ v.name }} | {{ v.description }} |
+{% endfor %}
+{% endif %}
+
+## User Request
+
+{{ user_prompt }}

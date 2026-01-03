@@ -13,8 +13,9 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
 
     anthropic_api_key: str
-    anthropic_model: str = "claude-opus-4-5-20251101"
-    anthropic_base_model: str = "claude-sonnet-4-5-20250929"
+    anthropic_heavy_model: str = "claude-opus-4-5-20251101"
+    anthropic_medium_model: str = "claude-haiku-4-5-20251001"
+    anthropic_light_model: str = "claude-sonnet-4-5-20250929"
 
     elevenlabs_api_key: str
     elevenlabs_model: str = "eleven_v3"

@@ -1,0 +1,31 @@
+{% if episode_plan %}
+{% include 'partials/model_episode_plan.j2' %}
+{% include 'partials/static_script_previous_events.j2' %}
+{% include 'partials/static_script_previous_ending.j2' %}
+{% else %}
+## Standalone Episode
+Complete emotional arc. Someone must change. No cliffhanger.
+{% endif %}
+
+{% include 'partials/model_theme.j2' %}
+{% include 'partials/model_genre.j2' %}
+{% include 'partials/model_characters.j2' %}
+{% include 'partials/model_guest_characters.j2' %}
+{% include 'partials/model_locations.j2' %}
+
+{% if group.motifs %}
+## Motifs
+{% for phrase in group.motifs.verbal %}- "{{ phrase }}"
+{% endfor %}
+{% for symbol in group.motifs.visual %}- Visual: {{ symbol }}
+{% endfor %}
+{% endif %}
+
+{% include 'partials/model_script_revision.j2' %}
+
+## Mode
+{{ mode }}
+
+## User Request
+
+{{ user_prompt }}

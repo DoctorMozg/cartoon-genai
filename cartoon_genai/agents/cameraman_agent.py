@@ -6,6 +6,7 @@ from functools import cache
 
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent
+from pydantic_ai.models.anthropic import AnthropicModelSettings
 
 from cartoon_genai.cameraman.schemas import (
     MotionType,
@@ -13,13 +14,15 @@ from cartoon_genai.cameraman.schemas import (
     ShotType,
     TransitionType,
 )
-from cartoon_genai.commons.anthropic import basic_anthropic_model
+from cartoon_genai.commons.anthropic import get_medium_model
 from cartoon_genai.groups import Group
 from cartoon_genai.project.schemas import GuestCharacter
 from cartoon_genai.script.schemas import ScriptScene
 from cartoon_genai.templates import render_template
 
 logger = logging.getLogger(__name__)
+
+SYSTEM_PROMPT = render_template("agent_system_cameraman.j2")
 
 
 class SceneVisualsSpec(BaseModel):
@@ -40,6 +43,10 @@ class SceneVisualsSpec(BaseModel):
         description="Reference strength: 0.55=frontal, 0.35=angles, 0.2=subtle",
     )
     audio_prompt: str = Field(description="Action sounds for the scene")
+    scene_brief: str = Field(
+        default="",
+        description="~200 word context: character, location, intent, mood, must-haves",
+    )
 
 
 @dataclass
@@ -62,19 +69,22 @@ class CameramanContext:
 
 @cache
 def _get_cameraman_agent() -> Agent[None, SceneVisualsSpec]:
-    model = basic_anthropic_model()
     return Agent(
-        model=model,
+        model=get_medium_model(),
+        system_prompt=SYSTEM_PROMPT,
         output_type=SceneVisualsSpec,
         retries=2,
+        model_settings=AnthropicModelSettings(
+            anthropic_cache_instructions=True,
+        ),
     )
 
 
 async def generate_scene_visuals(ctx: CameramanContext) -> SceneVisuals:
     logger.info("Generating visuals for scene %d", ctx.scene.id)
 
-    system_prompt = render_template(
-        "agent_cameraman.j2",
+    user_prompt = render_template(
+        "agent_user_cameraman.j2",
         group=ctx.group,
         scene=ctx.scene,
         previous_scenes=ctx.previous_scenes,
@@ -83,10 +93,10 @@ async def generate_scene_visuals(ctx: CameramanContext) -> SceneVisuals:
         previous_visuals=ctx.previous_visuals,
         validation_feedback=ctx.validation_feedback,
     )
-    logger.debug("Cameraman prompt length: %d chars", len(system_prompt))
+    logger.debug("Cameraman user prompt length: %d chars", len(user_prompt))
 
     agent = _get_cameraman_agent()
-    result = await agent.run(system_prompt)
+    result = await agent.run(user_prompt)
     spec: SceneVisualsSpec = result.output
 
     logger.info(
@@ -107,4 +117,5 @@ async def generate_scene_visuals(ctx: CameramanContext) -> SceneVisuals:
         char_ref_id=spec.char_ref_id,
         char_ref_power=spec.char_ref_power,
         audio_prompt=spec.audio_prompt,
+        scene_brief=spec.scene_brief,
     )

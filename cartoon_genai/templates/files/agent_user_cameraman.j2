@@ -1,0 +1,70 @@
+## Visual Style
+```
+{{ group.style.art_direction }}
+```
+
+{% include 'partials/model_characters.j2' %}
+{% include 'partials/model_locations.j2' %}
+{% include 'partials/model_guests.j2' %}
+
+## Scene to Visualize
+
+**Scene {{ scene.id }}** ({{ scene.scene_type }})
+- Location: {{ scene.location }}
+{% if scene.surroundings %}- Surroundings: {{ scene.surroundings }}{% endif %}
+- Description: {{ scene.description }}
+{% if scene.character is defined %}- Character: {{ scene.character }}{% endif %}
+{% if scene.text %}- Text: "{{ scene.text }}"{% endif %}
+
+{% if previous_scenes %}
+## Previous Scenes
+{% for prev in previous_scenes %}
+- Scene {{ prev.id }} [{{ prev.location }}]: {{ prev.description }}
+{% endfor %}
+**Consistency**: Same location = same environment (interior/exterior).
+{% endif %}
+
+{% if next_scenes %}
+## Following Scenes
+{% for next in next_scenes %}
+- Scene {{ next.id }}: {{ next.description }}
+{% endfor %}
+{% endif %}
+
+{% if previous_visuals %}
+## Previous Visuals
+{% for vis in previous_visuals %}
+- Scene {{ vis.scene_id }}: {{ vis.shot_type }}, {{ vis.motion_type }}{% if vis.char_ref_id %}, ref={{ vis.char_ref_id }}{% endif %}
+  Prompt: "{{ vis.visual_prompt }}"
+{% endfor %}
+
+### Shot Pattern Analysis
+Recent shots: {% for vis in previous_visuals %}{{ vis.shot_type }}{% if not loop.last %} → {% endif %}{% endfor %}
+
+{% set medium_count = previous_visuals | selectattr('shot_type', 'equalto', 'medium_shot') | list | length %}
+{% set close_count = previous_visuals | selectattr('shot_type', 'equalto', 'close_up') | list | length %}
+{% if medium_count >= 2 %}
+⚠️ **WARNING: {{ medium_count }} medium_shots in recent history — MUST use close_up or wide_shot**
+{% endif %}
+{% if close_count >= 2 %}
+⚠️ **WARNING: {{ close_count }} close_ups in recent history — MUST use medium_shot or wide_shot**
+{% endif %}
+
+### Image Descriptions (for consistency)
+{% for vis in previous_visuals %}{% if vis.image_description %}
+**Scene {{ vis.scene_id }}**{% if vis.char_ref_id %} [{{ vis.char_ref_id }}]{% endif %}: {{ vis.image_description }}
+{% endif %}{% endfor %}
+**Same character = same clothing/hair. Same location = same environment TYPE (but DIFFERENT composition/angle).**
+{% endif %}
+
+{% if validation_feedback %}
+## Previous Attempt Failed
+
+Score: {{ validation_feedback.score }}
+Previous: {{ validation_feedback.previous_prompt }}
+Issues: {{ validation_feedback.issues | join(", ") }}
+{% endif %}
+
+## Output
+
+Create visual_prompt, shot_type, motion_type, transition, use_char_ref, char_ref_id, char_ref_power, audio_prompt, and scene_brief for Scene {{ scene.id }}.

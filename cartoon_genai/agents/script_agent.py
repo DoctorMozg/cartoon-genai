@@ -5,8 +5,9 @@ from dataclasses import dataclass, field
 from functools import cache
 
 from pydantic_ai import Agent
+from pydantic_ai.models.anthropic import AnthropicModelSettings
 
-from cartoon_genai.commons.anthropic import get_anthropic_model
+from cartoon_genai.commons.anthropic import get_heavy_model
 from cartoon_genai.commons.genres import Genre
 from cartoon_genai.groups import Group
 from cartoon_genai.project.schemas import (
@@ -19,6 +20,8 @@ from cartoon_genai.script.schemas import ScriptScene, ScriptSpec
 from cartoon_genai.templates import render_template
 
 logger = logging.getLogger(__name__)
+
+SYSTEM_PROMPT = render_template("agent_system_script.j2")
 
 
 @dataclass
@@ -39,19 +42,22 @@ class ScriptContext:
 
 @cache
 def _get_script_agent() -> Agent[None, ScriptSpec]:
-    model = get_anthropic_model()
     return Agent(
-        model=model,
+        model=get_heavy_model(),
+        system_prompt=SYSTEM_PROMPT,
         output_type=ScriptSpec,
         retries=3,
+        model_settings=AnthropicModelSettings(
+            anthropic_cache_instructions=True,
+        ),
     )
 
 
 async def generate_script(ctx: ScriptContext) -> ScriptSpec:
     logger.info("Generating script for group: %s", ctx.group.id)
 
-    system_prompt = render_template(
-        "agent_script.j2",
+    user_prompt = render_template(
+        "agent_user_script.j2",
         group=ctx.group,
         mode=ctx.mode,
         user_prompt=ctx.user_prompt,
@@ -65,10 +71,10 @@ async def generate_script(ctx: ScriptContext) -> ScriptSpec:
         previous_script=ctx.previous_script,
         revision_feedback=ctx.revision_feedback,
     )
-    logger.debug("System prompt length: %d chars", len(system_prompt))
+    logger.debug("User prompt length: %d chars", len(user_prompt))
 
     agent = _get_script_agent()
-    result = await agent.run(system_prompt, model_settings={"max_tokens": 16384})
+    result = await agent.run(user_prompt, model_settings={"max_tokens": 16384})
     script: ScriptSpec = result.output
 
     logger.info("Script generated: %s (%d scenes)", script.title, len(script.scenes))

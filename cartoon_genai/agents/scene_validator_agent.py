@@ -10,11 +10,14 @@ from pathlib import Path
 from PIL import Image
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent, BinaryContent
+from pydantic_ai.models.anthropic import AnthropicModelSettings
 
-from cartoon_genai.commons.anthropic import basic_anthropic_model
+from cartoon_genai.commons.anthropic import get_medium_model
 from cartoon_genai.templates import render_template
 
 logger = logging.getLogger(__name__)
+
+SYSTEM_PROMPT = render_template("agent_system_scene_validator.j2")
 
 VALIDATION_MAX_SIZE = 768
 VALIDATION_JPEG_QUALITY = 85
@@ -68,9 +71,13 @@ class ValidationResult(BaseModel):
 @cache
 def _get_validator_agent() -> Agent[None, ValidationResult]:
     return Agent(
-        model=basic_anthropic_model(),
+        model=get_medium_model(),
+        system_prompt=SYSTEM_PROMPT,
         output_type=ValidationResult,
         retries=2,
+        model_settings=AnthropicModelSettings(
+            anthropic_cache_instructions=True,
+        ),
     )
 
 
@@ -157,8 +164,8 @@ async def validate_scene(ctx: ValidationContext) -> ValidationResult:
             for p in ctx.previous_images
         ]
 
-    prompt = render_template(
-        "agent_scene_validator.j2",
+    user_prompt = render_template(
+        "agent_user_scene_validator.j2",
         visual_prompt=ctx.expanded_prompt,
         scene_description=ctx.scene_description,
         surroundings=ctx.surroundings,
@@ -172,7 +179,7 @@ async def validate_scene(ctx: ValidationContext) -> ValidationResult:
     image_content = BinaryContent(data=image_bytes, media_type=media_type)
 
     agent = _get_validator_agent()
-    result = await agent.run([image_content, prompt])
+    result = await agent.run([image_content, user_prompt])
     validation: ValidationResult = result.output
 
     logger.info(

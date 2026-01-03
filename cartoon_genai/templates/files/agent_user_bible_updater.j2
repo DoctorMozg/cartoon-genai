@@ -1,0 +1,25 @@
+## Episode {{ episode_num }} Script
+
+{% include 'partials/model_script_display.j2' %}
+
+## Currently Open Loops
+
+{% if open_loops %}
+{% for open_loop in open_loops %}
+- **{{ open_loop.id }}**: {{ open_loop.description }} (opened ep {{ open_loop.opened_in }})
+{% endfor %}
+{% else %}
+No open loops yet.
+{% endif %}
+
+## Active Irony Gaps
+
+{% if irony_gaps %}
+{% for gap in irony_gaps %}
+- **{{ gap.id }}**: {{ gap.description }}
+{% endfor %}
+{% else %}
+No active irony gaps.
+{% endif %}
+
+Analyze the script above and extract narrative changes. For new loops, set closes_in to estimated episode number or null if unknown.

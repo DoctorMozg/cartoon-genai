@@ -15,6 +15,7 @@ from cartoon_genai.project import load_project, load_series
 from cartoon_genai.project.schemas import (
     EpisodePlan,
     GuestCharacter,
+    SeriesPlan,
     StoryBible,
 )
 from cartoon_genai.project.storage import (
@@ -150,11 +151,17 @@ def _get_previous_ending(
     return ending_scenes
 
 
-def _get_or_create_story_bible(project_id: str, genre_id: str | None) -> StoryBible:
+def _get_or_create_story_bible(
+    project_id: str,
+    genre_id: str | None,
+    series: SeriesPlan | None = None,
+) -> StoryBible:
     story_bible = load_story_bible(project_id)
     if story_bible is None:
         story_bible = create_story_bible(project_id)
         story_bible.genre = genre_id
+        if series and series.face_slaps:
+            story_bible.face_slaps = series.face_slaps
         save_story_bible(story_bible, project_id)
     return story_bible
 
@@ -196,7 +203,7 @@ async def generate_serial_episode(
         msg = f"Episode {episode_num} not found in series plan"
         raise ValueError(msg)
 
-    story_bible = _get_or_create_story_bible(project_id, series.genre)
+    story_bible = _get_or_create_story_bible(project_id, series.genre, series)
     genre = get_genre(series.genre) if series.genre else None
 
     guest_characters = _get_episode_guests(episode, series.guest_characters)

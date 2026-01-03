@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from cartoon_genai.project.schemas.story_bible import FaceSlap
+
 TensionLevel = Literal["very_low", "low", "medium", "high", "very_high", "peak"]
 
 
@@ -62,3 +64,4 @@ class SeriesPlan(BaseModel):
     secrets: list[Secret] = []
     tension_wave: list[TensionPoint] = []
     guest_characters: list[GuestCharacter] = []
+    face_slaps: list[FaceSlap] = []

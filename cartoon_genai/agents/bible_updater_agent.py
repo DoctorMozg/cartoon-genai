@@ -6,14 +6,17 @@ from functools import cache
 
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent
+from pydantic_ai.models.anthropic import AnthropicModelSettings
 
-from cartoon_genai.commons.anthropic import get_anthropic_model
+from cartoon_genai.commons.anthropic import get_medium_model
 from cartoon_genai.project.schemas import StoryBible
 from cartoon_genai.project.schemas.story_bible import EpisodeEvent, IronyGap, OpenLoop
 from cartoon_genai.script.schemas.script_spec import ScriptSpec
 from cartoon_genai.templates import render_template
 
 logger = logging.getLogger(__name__)
+
+SYSTEM_PROMPT = render_template("agent_system_bible_updater.j2")
 
 
 class LoopUpdate(BaseModel):
@@ -53,19 +56,22 @@ class BibleUpdaterContext:
 
 @cache
 def _get_bible_updater_agent() -> Agent[None, EpisodeAnalysis]:
-    model = get_anthropic_model()
     return Agent(
-        model=model,
+        model=get_medium_model(),
+        system_prompt=SYSTEM_PROMPT,
         output_type=EpisodeAnalysis,
         retries=2,
+        model_settings=AnthropicModelSettings(
+            anthropic_cache_instructions=True,
+        ),
     )
 
 
 async def analyze_episode(ctx: BibleUpdaterContext) -> EpisodeAnalysis:
     logger.info("Analyzing episode %d for story bible update", ctx.episode_num)
 
-    prompt = render_template(
-        "agent_bible_updater.j2",
+    user_prompt = render_template(
+        "agent_user_bible_updater.j2",
         script=ctx.script,
         episode_num=ctx.episode_num,
         open_loops=ctx.story_bible.get_open_loops(),
@@ -73,7 +79,7 @@ async def analyze_episode(ctx: BibleUpdaterContext) -> EpisodeAnalysis:
     )
 
     agent = _get_bible_updater_agent()
-    result = await agent.run(prompt)
+    result = await agent.run(user_prompt)
     analysis: EpisodeAnalysis = result.output
 
     logger.info(

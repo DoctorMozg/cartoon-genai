@@ -5,14 +5,15 @@ from functools import cache
 
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent
+from pydantic_ai.models.anthropic import AnthropicModelSettings
 
-from cartoon_genai.commons.anthropic import get_anthropic_model
+from cartoon_genai.commons.anthropic import get_heavy_model
 from cartoon_genai.commons.genres import load_genres
 from cartoon_genai.templates import render_template
 
 logger = logging.getLogger(__name__)
 
-TEMPLATE_NAME = "agent_planning.j2"
+SYSTEM_PROMPT = render_template("agent_system_planning.j2", genres=load_genres())
 
 
 class CharacterConcept(BaseModel):
@@ -51,8 +52,12 @@ class CreativePlan(BaseModel):
 @cache
 def _get_planning_agent() -> Agent[None, CreativePlan]:
     return Agent(
-        model=get_anthropic_model(),
+        model=get_heavy_model(),
+        system_prompt=SYSTEM_PROMPT,
         output_type=CreativePlan,
+        model_settings=AnthropicModelSettings(
+            anthropic_cache_instructions=True,
+        ),
     )
 
 
@@ -60,12 +65,9 @@ async def create_plan(user_prompt: str) -> CreativePlan:
     logger.info("Creating creative plan for prompt")
     logger.debug("User prompt: %s", user_prompt[:100])
 
-    genres = load_genres()
-    system_prompt = render_template(
-        TEMPLATE_NAME, user_prompt=user_prompt, genres=genres
-    )
+    user_message = render_template("agent_user_planning.j2", user_prompt=user_prompt)
     agent = _get_planning_agent()
-    result = await agent.run(system_prompt)
+    result = await agent.run(user_message)
     plan: CreativePlan = result.output
 
     logger.info(

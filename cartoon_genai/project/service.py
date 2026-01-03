@@ -9,6 +9,7 @@ from cartoon_genai.project.schemas import (
     ArcPhase,
     CharacterArc,
     EpisodePlan,
+    FaceSlap,
     GuestCharacter,
     Project,
     Secret,
@@ -83,6 +84,17 @@ def _spec_to_series(
         TensionPoint(episode=ep.number, tension=ep.tension) for ep in spec.episodes
     ]
 
+    face_slaps = [
+        FaceSlap(
+            episode=fs.episode,
+            setup_starts=fs.setup_starts,
+            target=fs.target,
+            buildup=fs.buildup,
+            payoff=fs.payoff,
+        )
+        for fs in spec.face_slaps
+    ]
+
     return SeriesPlan(
         group=group_id,
         title=spec.title,
@@ -95,6 +107,7 @@ def _spec_to_series(
         secrets=secrets,
         tension_wave=tension_wave,
         guest_characters=guest_characters,
+        face_slaps=face_slaps,
     )
 
 

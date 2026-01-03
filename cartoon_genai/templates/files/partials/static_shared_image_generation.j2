@@ -1,440 +1,49 @@
-## Image Generation Guidelines
-
-Follow these rules when creating or fixing visual prompts.
-
----
-
-## 1. PROMPT STRUCTURE
-
-**Format:** `[SHOT TYPE], [SUBJECT]. [Style suffix].`
-
-**Word limits:**
-- Core description: 12-15 words max
-- Style suffix: 5-8 words max
-- Total: 20 words max
-
-**Shorter prompts = better results.**
-
----
-
-## 2. CHARACTER IDENTITY (CRITICAL ISSUES)
-
-### ⚠️ Ethnicity/Age/Gender Randomness
-
-**AI IGNORES ethnicity descriptors and randomly assigns features.**
-
-| What You Write | What AI Shows |
-|----------------|---------------|
-| "Slavic man" | East Asian, African, or Western European (random) |
-| "Eastern European woman" | Any ethnicity (AI doesn't understand) |
-| "middle-aged man" | 20s-40s (AI rarely shows 40+) |
-| "young woman" | Sometimes shows man instead |
-
-**Rules for character identity:**
-1. **Ethnicity words don't work:** "Russian", "Slavic", "Asian", "European" - all ignored
-2. **Age is unreliable:** "middle-aged" often shows 30s, "50s" shows 40s
-3. **Gender sometimes flips:** "young woman" can show young man
-
-**Fix strategy:**
-- Use character reference with adequate `char_ref_power` (0.55 default)
-- For background characters: accept whatever AI generates, don't specify ethnicity
-- If validation fails on ethnicity: switch to environment-only shot (no character)
-
-### ⚠️ CRITICAL: One Character Per Scene
-
-**AI CANNOT reliably generate multiple people in one shot.**
-
-| Attempt | Result |
-|---------|--------|
-| "Two people talking" | Wrong faces, merged bodies, extra limbs |
-| "Man and woman arguing" | Face swap, wrong genders, anatomical errors |
-| "Three people in room" | 2-4 people shown, faces morph together |
-
-**ALWAYS split multi-character scenes:**
-- Scene A: Character 1 speaks (close-up)
-- Scene B: Character 2 responds (close-up)
-- Never: Both characters in same frame
-
-**Exception:** Silhouettes/distant figures only (no faces visible).
-
-### Actions That Work
-
-| Action | Example |
-|--------|---------|
-| Standing | "man standing by window" |
-| Sitting | "woman sitting on chair" |
-| Walking | "figure walking on road" |
-| Holding object | "man holding knife" |
-| Looking at camera | "woman looking at camera" |
-| Profile view | "man in profile" |
-| Back view | "woman from behind" |
-
-### Actions That NEVER Work
-
-| Failed Action | Use Instead |
-|---------------|-------------|
-| "mouth open shouting" | "intense expression" (mouth stays closed) |
-| "shouting, desperate expression" | "urgent expression" (mouth stays closed) |
-| "yelling" | AI shows neutral/closed mouth |
-| "crouched behind X" | "sitting" or just "crouching" |
-| "rising from crouch" | Final pose only: "sitting" or "standing" |
-| "crouching" | "sitting" works more reliably |
-| "kneeling upright" | "sitting" |
-| "touching back of neck" | Remove gesture entirely |
-| "hand in hair" | No hands near head |
-| "hand touching face/ear" | Face only, no hands |
-| "hand touching ring on necklace" | "hand on chest" (jewelry won't show) |
-| "fingers intertwined" | One hand only |
-| "sharpening knife" | "holding knife" |
-| "pointing toward camera" | Causes giant hands - avoid |
-| "ring on necklace held" | Show ring alone on surface |
-| "stepping on X" | "foot on X" or "boot crushing X" |
-| "foot crushing glass" | "boot sole on shattered glass, ground level" |
-| "boot on ground" | "boot pressing down on [surface]" |
-
-**Open mouth = 90% failure rate.** AI defaults to neutral closed mouth even with "shouting" in prompt.
-
-### Words AI Misinterprets
-
-| Word | AI Shows | Use Instead |
-|------|----------|-------------|
-| "glasses" | Drinking glasses | "eyeglasses" or "spectacles" |
-| "ring on necklace" | Ring on finger | Avoid entirely - impossible |
-| "silhouette" alone | Fully-lit subject | "silhouette, backlit by X" |
-| "no people" / "empty" | People appear anyway | Remove all human words |
-
----
-
-## 3. SHOT TYPES
-
-| Shot Type | Reliability | Notes |
-|-----------|-------------|-------|
-| Wide shot (no people) | ★★★★★ | Best for environments |
-| Extreme close-up (object) | ★★★★★ | Objects without hands |
-| Medium shot | ★★★★☆ | Default for characters |
-| Close-up | ★★★★☆ | Use sparingly |
-| Back view | ★★★★☆ | Good for mystery |
-| Full body | ★☆☆☆☆ | Almost always crops at waist |
-
-**Full body shots fail.** AI crops at mid-thigh. Accept medium shot after 2 attempts.
-
----
-
-## 4. CAMERA ANGLES
-
-### Angle Reliability by Shot Type
-
-| Angle | Wide Shot | Close-up/Medium |
-|-------|-----------|-----------------|
-| Eye-level | ★★★★★ | ★★★★★ |
-| High angle | ★★★★☆ | ★★☆☆☆ |
-| Low angle | ★★★☆☆ | ★☆☆☆☆ |
-| Dutch angle | ★★★☆☆ | ★☆☆☆☆ |
-| Bird's eye | ★★★☆☆ | ★☆☆☆☆ |
-| Over-shoulder | ★★☆☆☆ | ★☆☆☆☆ |
-
-**Why angles fail on close-ups:** Close-ups use portrait photography as reference. Portraits are always eye-level. AI ignores angle instructions for face shots.
-
-**Rule:** Only use dramatic angles with wide shots.
-
----
-
-## 5. SILHOUETTES
-
-**"Silhouette" alone fails 100%.** Must include "backlit by [light source]".
-
-| Wrong | Correct |
-|-------|---------|
-| "Silhouette of woman" | "Silhouette of woman, backlit by sunset" |
-| "Silhouette at window" | "Silhouette at window, backlit by bright sky" |
-| "Dark figure" | "Dark figure, backlit by fog" |
-
----
-
-## 6. ENVIRONMENT/LOCATION CONTEXT
-
-**Style reference doesn't capture location. Specify environment details in prompt.**
-
-If story is set in a specific region/country, include visual cues:
-
-| Setting | Include in Prompt |
-|---------|-------------------|
-| Russia/Eastern Europe | "Soviet-era architecture", "Cyrillic signage", "birch forest", "concrete apartment blocks" |
-| American Southwest | "desert highway", "red rock formations", "gas station signs" |
-| Japan | "narrow streets", "vending machines", "neon kanji signs" |
-| Nordic | "pine forest", "wooden cabins", "fjord landscape" |
-| Urban decay | "graffiti walls", "chain-link fence", "boarded windows" |
-
-**Rules:**
-- Add 1-2 location markers per outdoor/establishing shot
-- Indoor shots: furniture style, window views, wall decorations
-- Don't over-describe - pick ONE distinctive element
-
----
-
-## 7. EMPTY SCENES (No People)
-
-**AI ignores negative instructions.** These do nothing:
-- "no people", "empty", "uninhabited", "abandoned", "deserted"
-
-**What works:**
-1. Remove ALL human-related words from prompt
-2. Never combine "guards at entrance" + "no people" (contradictory)
-3. Keep under 10 words, describe only visible objects
-
-| Wrong | Why | Correct |
-|-------|-----|---------|
-| "mall with guards, no people" | "guards" overrides "no" | "mall courtyard, string lights" |
-| "pharmacy, uninhabited" | AI ignores "uninhabited" | "pharmacy shelves, dim light" |
-
----
-
-## 8. WORDS THAT CAUSE ARTIFACTS
-
-### Banned for Human Faces
-
-| Category | Avoid | Use Instead |
-|----------|-------|-------------|
-| Texture | weathered, gritty, rough | Put in style suffix only |
-| Dirt | dust, dirt, grime, dirty | "worn" or omit |
-| Blood | blood, stained, splatter | "dark stains" |
-| Eyes | hollow, sunken, shadowed, dead | "tired eyes", "weary gaze" |
-| Light | "catching light", "light in eyes" | "warm light" |
-
-### Exception: Creatures/Horror
-
-For zombies, monsters, undead - these words are CORRECT:
-- hollow eyes, sunken eyes, dead eyes
-- weathered, decayed, pallid, gaunt, withered
-
----
-
-## 9. FASHION PHOTOGRAPHY OVERRIDE
-
-AI defaults to polished fashion style even when "post-apocalyptic" requested.
-
-**Trigger words:**
-- Jewelry + close-up
-- "profile" + woman
-- Eye descriptions
-- Barn/rustic settings
-
-**Signs of fashion override:**
-- Clean styled hair, professional lighting, saturated warm tones, modern clothing
-
-**Fix:**
-1. Put style after period: "Woman in profile. Muted harsh shadows."
-2. Add "worn clothing", "harsh shadows"
-3. Remove jewelry from prompt
-4. Use shorter prompt (under 15 words)
-
----
-
-## 10. HIGH-RISK ELEMENTS
-
-### Jewelry & Small Objects (90% Failure Rate)
-
-**AI cannot show jewelry worn on characters.**
-
-| Attempt | Result |
-|---------|--------|
-| "woman touching ring on necklace" | Hand on chest, no ring/necklace visible |
-| "ring on necklace chain" | Shows industrial chain/shackle on floor |
-| "necklace visible" | Not visible 95% of time |
-
-**Solutions:**
-1. Extreme close-up of object alone on surface (no character)
-2. Accept that jewelry won't be visible in character shots
-3. Use "hand touching chest" (implies jewelry without showing it)
-
-**Ring on necklace is IMPOSSIBLE - never succeeds even after 10 attempts.**
-
-### Hands (Avoid When Possible)
-
-| Instead of | Use |
-|------------|-----|
-| "hands holding ring" | "ring on surface" (extreme close-up, no hands) |
-| "hand gripping knife" | "knife in dramatic lighting" |
-| "hands clasped" | Skip or show silhouettes |
-| "hand reaching toward camera" | Causes giant hands - avoid |
-| "touching ring on necklace" | "hand on chest" (ring won't show anyway) |
-
-**Rules:**
-- Show objects alone, not hands holding them
-- One hand only, never two interacting
-- For emotion: show faces, not hands
-
-### Bones/Skeletons
-
-AI cannot render correct bone anatomy.
-
-| Instead of | Use |
-|------------|-----|
-| "scattered bones" | "scattered debris", "remains" |
-| "skeleton" | "dark silhouette", "fallen figure" |
-| "skull" | Avoid or show from extreme distance |
-
-### Complex Reflections
-
-| Instead of | Use |
-|------------|-----|
-| "boot stepping on mirror" | "cracked mirror on ground" |
-| "reflection in puddle" | "wet ground" |
-
-AI confuses reflections with reality. Keep simple or avoid.
-
-### Foreground Objects (Floating/Hovering Fix)
-
-**AI makes objects hover unless you specify their position.**
-
-| Wrong (causes hovering) | Correct |
-|-------------------------|---------|
-| "knife in foreground" | "knife lying on table" |
-| "bottle in foreground" | "bottle standing on counter" |
-| "keys in foreground" | "keys lying on floor" |
-| "lantern in foreground" | "lantern hanging from hook" |
-| "gun in foreground" | "gun resting on crate" |
-
-**Always specify:** lying, standing, resting, hanging, mounted, leaning against, placed on [surface].
-
----
-
-## 11. LIGHTING & COLOR GRADING
-
-### Sepia Tones (Flashbacks) - FAILS 80% of the Time
-
-**"Sepia tones" in prompt = AI shows cool blue/grey tones instead.**
-
-| Attempt | Result |
-|---------|--------|
-| "Warm sepia tones" | Cool blue/cyan atmosphere |
-| "Sepia overlay" | Standard desaturated look |
-| "Sepia-toned flashback warmth" | Grey/neutral tones |
-
-**Why it fails:** AI training has very few sepia images, strongly prefers cool graphic novel palette.
-
-**Fix strategy:**
-1. Accept cool tones on first attempt if composition is correct
-2. Only retry sepia if score is otherwise 9+
-3. Use "warm golden hour light" instead (50% success rate vs 20% for sepia)
-4. Consider post-processing for consistent sepia flashbacks
-
-### Night Scenes - AI Defaults to Daytime
-
-**"Night" + "forest/outdoor" = AI shows daytime with fog.**
-
-| Prompt | Result |
-|--------|--------|
-| "Dense forest at night" | Daytime forest with fog |
-| "Night with flashlight beam" | Dusk/sunset lighting |
-| "Dark night forest" | Daytime fog with ambient light |
-
-**Fix:**
-- Add "darkness" + "single light source" (e.g., "flashlight beam cutting through darkness")
-- After 2 failed attempts, switch to "dusk" or accept daytime
-
-### Lighting Options That Work
-
-| Lighting | Effect | Example |
-|----------|--------|---------|
-| Backlit | Silhouette | "Backlit silhouette in doorway" |
-| Rim light | Separation | "Rim lit figure, dark background" |
-| Split lighting | Duality | "Half face in shadow, half lit" |
-| Golden hour | Warmth | "Golden hour warm light" |
-| Blue hour | Melancholy | "Blue hour cold light" |
-| Candlelight | Intimate | "Warm candlelight, soft shadows" |
-
----
-
-## 12. WEATHER/ATMOSPHERE
-
-**Use static elements only:**
-- Fog, mist, haze, overcast, storm clouds
-
-**Avoid moving particles:** rain, snow, dust, leaves, sparks (cause video artifacts)
-
----
-
-## 12a. VEHICLE/ROAD SCENES (HIGH RISK)
-
-**Car interiors, roads, highways = MAXIMUM animation risk.**
-I2V models ALWAYS try to animate road moving or car driving.
-
-**AVOID THESE COMPOSITIONS:**
-- POV looking through windshield at road ahead (road will animate)
-- Dashboard with road visible through windshield
-- Any shot with vanishing point on road
-
-**SAFER ALTERNATIVES:**
-- Side window view (no forward motion implied)
-- Close-up on dashboard object (radio, photo, hands on wheel)
-- Character face inside car (no road visible)
-- Rearview mirror only (crop out windshield)
-
-**If road MUST be visible:** Use only "Subtle parallax shift" motion prompt.
-
----
-
-## 13. CHARACTER POSITIONING & OBJECT VISIBILITY
-
-### "Beside" / "Next to" Object = Character Blocks Object
-
-**AI centers character in frame, even if you say "beside".**
-
-| Prompt | Result |
-|--------|--------|
-| "woman beside car" | Woman centered, car barely visible |
-| "standing beside rusted sedan" | Character blocks sedan |
-| "next to cracked windshield" | Windshield not visible behind character |
-
-**Fix:**
-- Objects in background: "woman, rusted sedan behind her"
-- Objects visible: "woman with cracked windshield prominent in frame"
-- After 3 attempts: choose environment-only shot OR accept character blocking object
-
-### Key Story Objects Not Visible
-
-**If object is crucial to story, AI often won't show it.**
-
-**Fix strategy:**
-1. Attempt 1-2: Try showing object prominently
-2. Attempt 3+: If object still not visible, switch to character-only shot
-3. Accept that some objects are impossible (jewelry, small details)
-
-## 14. FIXING COMMON FAILURES
-
-### Face Marks
-1. Remove: dirty, hollow, gritty, weathered
-2. Use "blonde hair" not "dirty blonde"
-3. Use "tired eyes" not "hollow eyes"
-4. Keep under 15 words
-5. Style after period only
-
-### Wrong Action/Pose
-After 2 failures, action is impossible. Replace with simpler action from "Works" table.
-
-### Glowing Eyes
-1. Remove: hollow, sunken, shadowed, empty, dead, catching light
-2. Use: "tired eyes", "warm light"
-3. Negative prompt: "glowing eyes, illuminated eyes"
-
-### People in Empty Scenes
-1. Remove all human words
-2. Describe only objects
-3. Under 10 words
-
----
-
-## 15. HORROR/CREATURE CONTENT
-
-**API-blocked words:**
-
-| Blocked | Use Instead |
-|---------|-------------|
-| zombie | "gaunt figure", "shambler" |
-| zombie horde | "crowd of pale silhouettes" |
-| undead, corpse | "motionless figure" |
-| rotting, decaying | "withered", "pallid" |
-| gore, blood | "dark stains" |
-
-**For creatures:** hollow, sunken, dead, weathered, decayed are ALLOWED and create correct creature look.
+## Image Generation Rules
+
+**Prompt:** [SHOT], [SUBJECT]. Max 20 words. Shorter = better.
+
+### Character Identity
+- Ethnicity words DON'T work ("Slavic", "Asian" ignored)
+- ONE character per scene (multiple = wrong faces, merged bodies)
+- Use char_ref for face consistency
+
+### Actions
+**Works:** standing, sitting, walking, holding object, profile, back view
+**Fails (90%):** open mouth, hand in hair, pointing at camera, crouching, touching face
+
+### Shot Types
+| Type | Reliability |
+|------|-------------|
+| Wide (no people) | ★★★★★ |
+| Medium shot | ★★★★☆ |
+| Close-up | ★★★★☆ |
+| Full body | ★☆☆☆☆ (crops at waist) |
+
+**Angles:** Only work with wide shots. AI ignores angles for close-ups.
+
+### Silhouettes
+MUST add "backlit by [light source]". "Silhouette" alone = fails 100%.
+
+### Empty Scenes
+Remove ALL human words. "no people" = ignored. Describe only objects.
+
+### Face Artifacts
+**Avoid:** weathered, gritty, hollow eyes, sunken, dust, dirt, blood
+**Use:** tired eyes, worn clothing, dark stains
+
+**Exception:** For zombies/creatures, decay words are CORRECT.
+
+### High-Risk (Avoid)
+- Jewelry on character (invisible)
+- Hands holding objects (show object alone)
+- Ring on necklace (impossible)
+- Sepia tones (shows blue/grey)
+- Night scenes (shows daytime)
+
+### Foreground Objects
+Specify position or they float: "knife lying on table" not "knife in foreground"
+
+### Fixing Failures
+1. Remove problematic words first
+2. After 2 failures, action is impossible - use simpler pose
+3. Shorter prompts work better

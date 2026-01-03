@@ -1,0 +1,45 @@
+{% if scene_description %}
+## Scene Context
+{{ scene_description }}
+{% endif %}
+
+{% if surroundings %}
+## Surroundings
+{{ surroundings }}
+**Must match**: interior/exterior, key elements. Score ≤6 if environment mismatches.
+{% endif %}
+
+## Visual Prompt
+{{ visual_prompt }}
+
+**Prompt quality**: Character names are INVALID (AI doesn't understand). Flag "character name used" if present. Score ≤7.
+
+{% if character_description %}
+## Character Context
+{% if is_narrator_scene %}
+**NARRATOR scene** - identify which character from available:
+{{ character_description }}
+Set `recommended_character_id` if wrong character shown.
+{% else %}
+**Must match this character:**
+{{ character_description }}
+{% endif %}
+{% endif %}
+
+{% if previous_images %}
+## Previous Images (Consistency)
+{% for img in previous_images %}
+**Scene {{ img.scene_id }}**{% if img.char_ref_id %} [{{ img.char_ref_id }}]{% endif %}: {{ img.description }}
+{% endfor %}
+**Flag (score ≤7)**: Clothing changed, hair changed, location inconsistent, time of day wrong.
+{% endif %}
+
+{% if previous_attempts %}
+## Previous Attempts (Don't repeat)
+{% for attempt in previous_attempts %}
+- Attempt {{ attempt.num }}: "{{ attempt.prompt }}" → Score {{ attempt.score }}{% if attempt.issues %}, Issues: {{ attempt.issues | join(", ") }}{% endif %}
+{% endfor %}
+**If long prompts failed, try SHORTER. Don't repeat same approach.**
+{% endif %}
+
+## Validate the attached image.

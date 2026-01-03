@@ -8,8 +8,14 @@ from pathlib import Path
 
 from cartoon_genai.agents.cameraman_agent import (
     CameramanContext,
-    ValidationFeedback,
     generate_scene_visuals,
+)
+from cartoon_genai.agents.prompt_fixer_agent import (
+    PreviousAttempt as FixerPreviousAttempt,
+)
+from cartoon_genai.agents.prompt_fixer_agent import (
+    PromptFixerContext,
+    fix_prompt,
 )
 from cartoon_genai.agents.scene_validator_agent import (
     MatchScore,
@@ -105,26 +111,47 @@ async def generate_scene_with_cameraman(
 
     char_desc, is_narrator = _get_character_description(scene, ctx.group, ctx.guests)
 
-    validation_feedback: ValidationFeedback | None = None
     previous_attempts: list[PreviousAttempt] = []
+    fixer_attempts: list[FixerPreviousAttempt] = []
     attempts: list[GenerationAttempt] = []
     history = ValidationHistoryCollector(str(ctx.output_path), "cameraman")
+
+    visuals: SceneVisuals | None = None
 
     for attempt in range(1, ctx.max_retries + 1):
         logger.info("Scene %d: attempt %d/%d", scene.id, attempt, ctx.max_retries)
 
-        cam_ctx = CameramanContext(
-            group=ctx.group,
-            scene=scene,
-            previous_scenes=previous_scenes,
-            next_scenes=next_scenes,
-            guests=ctx.guests or [],
-            previous_visuals=ctx.previous_visuals or [],
-            validation_feedback=validation_feedback,
-        )
-        visuals = await generate_scene_visuals(cam_ctx)
+        if attempt == 1:
+            cam_ctx = CameramanContext(
+                group=ctx.group,
+                scene=scene,
+                previous_scenes=previous_scenes,
+                next_scenes=next_scenes,
+                guests=ctx.guests or [],
+                previous_visuals=ctx.previous_visuals or [],
+                validation_feedback=None,
+            )
+            visuals = await generate_scene_visuals(cam_ctx)
+            current_prompt = visuals.visual_prompt
+        else:
+            if visuals is None:
+                msg = "Visuals not initialized on retry"
+                raise RuntimeError(msg)
+            fixer_ctx = PromptFixerContext(
+                scene_brief=visuals.scene_brief,
+                previous_prompt=previous_attempts[-1].prompt,
+                shot_type=visuals.shot_type,
+                use_char_ref=visuals.use_char_ref,
+                char_ref_id=visuals.char_ref_id,
+                char_ref_power=visuals.char_ref_power,
+                score=previous_attempts[-1].score,
+                issues=previous_attempts[-1].issues,
+                previous_attempts=fixer_attempts,
+            )
+            current_prompt = await fix_prompt(fixer_ctx)
+            visuals = visuals.model_copy(update={"visual_prompt": current_prompt})
 
-        expanded_prompt = expand_prompt(visuals.visual_prompt, ctx.group)
+        expanded_prompt = expand_prompt(current_prompt, ctx.group)
         logger.debug("Expanded prompt: %s", expanded_prompt[:100])
 
         candidate_path = (
@@ -140,7 +167,9 @@ async def generate_scene_with_cameraman(
         candidate_path.write_bytes(image_bytes)
         logger.debug("Saved candidate: %s", candidate_path.name)
 
-        previous_images = _get_previous_images(ctx.previous_visuals)
+        previous_images = (
+            _get_previous_images(ctx.previous_visuals) if attempt == 1 else None
+        )
         val_ctx = ValidationContext(
             image_path=candidate_path,
             expanded_prompt=expanded_prompt,
@@ -168,7 +197,7 @@ async def generate_scene_with_cameraman(
 
         history.add_attempt(
             attempt=attempt,
-            prompt_used=visuals.visual_prompt,
+            prompt_used=current_prompt,
             score=result.match_score,
             issues=result.issues,
             candidate_file=str(candidate_path),
@@ -182,15 +211,18 @@ async def generate_scene_with_cameraman(
         previous_attempts.append(
             PreviousAttempt(
                 num=attempt,
-                prompt=visuals.visual_prompt,
+                prompt=current_prompt,
                 score=result.match_score.value,
                 issues=result.issues,
             )
         )
-        validation_feedback = ValidationFeedback(
-            score=result.match_score.value,
-            issues=result.issues,
-            previous_prompt=visuals.visual_prompt,
+        fixer_attempts.append(
+            FixerPreviousAttempt(
+                num=attempt,
+                prompt=current_prompt,
+                score=result.match_score.value,
+                issues=result.issues,
+            )
         )
 
     logger.warning("Scene %d: max retries reached, using best attempt", scene.id)

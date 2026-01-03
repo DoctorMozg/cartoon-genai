@@ -35,6 +35,7 @@ class SceneVisuals(BaseModel):
     char_ref_power: float = 0.55
     audio_prompt: str = ""
     image_description: str = ""
+    scene_brief: str = ""
 
 
 class TitleCardVisuals(BaseModel):

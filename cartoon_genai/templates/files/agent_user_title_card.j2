@@ -1,0 +1,18 @@
+## Title Card Info
+
+- **Tagline**: {{ title_card.tagline }}
+- **Description**: {{ title_card.description }}
+
+{% if episode_summary %}
+## Episode Summary
+
+{{ episode_summary }}
+{% endif %}
+
+## Visual Style (AUTO-APPENDED)
+
+```
+{{ group.style.art_direction }}
+```
+
+This style is auto-appended. NEVER repeat style words in your prompt.
