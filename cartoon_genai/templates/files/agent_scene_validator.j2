@@ -54,6 +54,7 @@ Before applying rules: What emotion/action/atmosphere is this scene showing? Is 
 
 ### Content Match
 - **Subject**: Right character, pose, action
+- **Character Count**: EXACTLY as specified (1 person = must show only 1, score ≤2 if multiple visible)
 - **Setting**: Correct environment
 - **Mood**: Lighting/atmosphere matches
 - **Objects**: Key objects present and correct (score ≤6 if missing/substituted)
@@ -85,8 +86,8 @@ Words like "ransacked", "empty", "abandoned", "overgrown" must match visual stat
 
 | Score | Meaning |
 |-------|---------|
-| 1-2 | Critical artifacts (glowing eyes, wrong finger count, extra limbs) |
-| 3-4 | Severe artifacts (clipping, deformed objects) |
+| 1-2 | Critical artifacts (glowing eyes, wrong finger count, extra limbs, multiple people when should be 1) |
+| 3-4 | Severe artifacts (clipping, deformed objects, 3rd hand visible) |
 | 5 | Wrong identity (ethnicity, gender) |
 | 6 | Wrong object or shot type |
 | 7 | Minor mismatch (hair, clothing, props) |
@@ -94,6 +95,13 @@ Words like "ransacked", "empty", "abandoned", "overgrown" must match visual stat
 | 9-10 | Production ready |
 
 **Acceptance: 9+**
+
+### Hand Counting (CRITICAL)
+When hands visible, count EACH hand separately:
+- Left hand: 5 fingers?
+- Right hand: 5 fingers?
+- Any extra hands/limbs in frame?
+If any hand has wrong count OR extra hand visible: score ≤2
 
 ## Output
 

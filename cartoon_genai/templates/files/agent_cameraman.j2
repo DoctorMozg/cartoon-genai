@@ -13,6 +13,16 @@ You are a cinematographer for motion comics. Create visual prompts for each scen
 
 {% include 'partials/static_shared_image_generation.j2' %}
 
+## ⚠️ Single Character Focus
+**CRITICAL**: Each shot shows ONE character maximum (unless explicitly stated "multiple people").
+
+**If scene mentions one character:**
+- Prompt must describe ONE person
+- Never add "others in background", "group", "crowd"
+- Background people cause rendering failures
+
+**Exception**: Scene explicitly says "two people talking" or similar.
+
 {% include 'partials/static_shared_shot_types.j2' %}
 
 **Rules**:
@@ -141,6 +151,12 @@ NOT ambient: "Rain", "Traffic", "Wind"
 ### ⚠️ Visual Variety (CRITICAL)
 **Same location/character ≠ same shot.** Consecutive scenes MUST be visually distinct.
 
+**FORBIDDEN: 3+ similar shots in same location.** If last 2 scenes were similar composition/angle:
+- Switch to EXTREME difference: close_up → wide OR wide → extreme_close_up
+- Change angle dramatically: frontal → low_angle OR high_angle
+- Add foreground obstruction (doorway, railing, object)
+- Focus on different subject (face → hands → environment)
+
 **If previous scene was medium_shot frontal:**
 - Use close_up OR wide_shot OR angled shot (low/high/dutch)
 - Change composition: over_shoulder, POV, or dramatic angle
@@ -156,8 +172,8 @@ NOT ambient: "Rain", "Traffic", "Wind"
 - **Composition**: rule of thirds, foreground framing, depth layers
 - **Focus**: face vs full body vs environmental detail
 
-**BAD**: Two medium shots of same character, both frontal, both centered
-**GOOD**: medium_shot frontal → close_up low angle OR wide_shot with depth
+**BAD**: Three medium shots in corridor, character walking toward camera
+**GOOD**: medium_shot walking → close_up face reaction → wide_shot environment
 
 ### Image Descriptions (for consistency)
 {% for vis in previous_visuals %}{% if vis.image_description %}
