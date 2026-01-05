@@ -2,14 +2,31 @@
 
 **Prompt:** [SHOT], [SUBJECT]. Max 20 words. Shorter = better.
 
+### ⚠️ CRITICAL: ONE Character Maximum
+**NEVER generate 2+ people in same image.**
+- Multiple people in close/medium shots = FAILS 95%
+- Check for: "they", "both", "together", "each other" in description
+- Remove: "others", "group", "crowd", "background figures", "people", "two people", "couple"
+
+**ONLY exception: extreme_wide_shot with tiny distant figures**
+- People must be barely visible, environment-focused
+- Example: "Wide shot: abandoned street, two small silhouettes in distance"
+- **Still risky - prefer single character or action close-up**
+
+**For 2-character interactions:**
+- **PREFERRED**: Action detail close-up: "hand gripping shoulder", "fist striking"
+- Alternative: ONE person's reaction face only
+- NOT faces: "two people fighting" → "Close-up: fist striking"
+
 ### Character Identity
-- Ethnicity words DON'T work ("Slavic", "Asian" ignored)
-- ONE character per scene (multiple = wrong faces, merged bodies)
+- **Include nationality/ethnicity if mentioned in character description**
+- Ethnicity adjectives alone DON'T work ("Slavic", "Asian" are ignored by AI)
+- But nationality DOES work: "Russian man", "Japanese woman", "Italian priest"
 - Use char_ref for face consistency
 
 ### Actions
-**Works:** standing, sitting, walking, holding object, profile, back view
-**Fails (90%):** open mouth, hand in hair, pointing at camera, crouching, touching face
+**Works:** standing, sitting, walking, holding object, profile, back view, action close-ups (hand gripping, fist striking)
+**Fails (90%):** open mouth, hand in hair, pointing at camera, crouching, touching face, two people interacting
 
 ### Shot Types
 | Type | Reliability |

@@ -5,7 +5,7 @@ import logging
 from pathlib import Path
 
 from moviepy import AudioFileClip, VideoClip, VideoFileClip
-from moviepy.video.fx import Freeze, Resize
+from moviepy.video.fx import Loop, Resize
 
 from cartoon_genai.animate.constants import CLIP_FILE_PATTERN, CLIPS_DIR
 from cartoon_genai.audio.constants import (
@@ -52,6 +52,12 @@ def _upscale_to_4k(clip: VideoClip) -> VideoClip:
     return clip.with_effects([Resize(new_size=(OUTPUT_WIDTH, OUTPUT_HEIGHT))])
 
 
+def _loop_extend_clip(clip: VideoClip, target_duration: float) -> VideoClip:
+    if clip.duration >= target_duration:
+        return clip
+    return clip.with_effects([Loop(duration=target_duration)])
+
+
 def _sync_clip_to_audio(clip: VideoClip, audio: AudioFileClip) -> VideoClip:
     duration_diff = abs(clip.duration - audio.duration)
 
@@ -64,28 +70,33 @@ def _sync_clip_to_audio(clip: VideoClip, audio: AudioFileClip) -> VideoClip:
         return clip.with_audio(audio)
 
     if clip.duration > audio.duration:
-        logger.debug("Trimming clip from %.2fs to %.2fs", clip.duration, audio.duration)
-        clip = clip.subclipped(0, audio.duration)
-    else:
-        extend_duration = audio.duration - clip.duration
         logger.debug(
-            "Extending clip with freeze frame from %.2fs to %.2fs (%.3fs extension)",
+            "Trimming clip from %.2fs to %.2fs",
             clip.duration,
             audio.duration,
-            extend_duration,
         )
-        clip = clip.with_effects(
-            [Freeze(t="end", freeze_duration=extend_duration, total_duration=None)]
+        clip = clip.subclipped(0, audio.duration)
+    else:
+        logger.debug(
+            "Extending clip with loop from %.2fs to %.2fs",
+            clip.duration,
+            audio.duration,
         )
+        clip = _loop_extend_clip(clip, audio.duration)
 
     return clip.with_audio(audio)
 
 
 def _apply_ending_hold(clip: VideoClip) -> VideoClip:
-    logger.debug("Applying %.1fs ending hold to last scene", ENDING_HOLD_DURATION)
-    return clip.with_effects(
-        [Freeze(t="end", freeze_duration=ENDING_HOLD_DURATION, total_duration=None)]
+    if clip.duration >= ENDING_HOLD_DURATION:
+        return clip
+
+    logger.debug(
+        "Extending last scene from %.1fs to minimum %.1fs",
+        clip.duration,
+        ENDING_HOLD_DURATION,
     )
+    return clip.with_effects([Loop(duration=ENDING_HOLD_DURATION)])
 
 
 def _get_clip_path(base_path: Path, scene_id: int) -> Path:

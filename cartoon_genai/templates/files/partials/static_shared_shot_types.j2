@@ -1,18 +1,21 @@
 ## Shot Types
 
-| shot_type | Char Ref | Use For |
-|-----------|----------|---------|
-| close_up | ✓ | Emotional peaks, reactions |
-| extreme_close_up | ✓ | Objects, tension |
-| medium_shot | ✓ | Dialogue, character in context |
-| wide_shot | ✗ | Establishing, environments |
-| low_angle | ✗ | Power, threat |
-| high_angle | ✗ | Vulnerability |
-| dutch_angle | ✗ | Unease, chaos |
-| silhouette | ✗ | Mystery (requires backlit) |
-| over_shoulder | ✗ | POV, confrontation |
+| shot_type | Char Ref | Use For | Multi-Char |
+|-----------|----------|---------|------------|
+| close_up | ✓ | Emotional peaks, reactions | ❌ NEVER |
+| extreme_close_up | ✓ | Objects, tension, action details | ❌ NEVER |
+| medium_shot | ✓ | Dialogue, character in context | ❌ NEVER |
+| wide_shot | ✗ | Establishing, environments | ⚠️ Tiny distant figures only |
+| extreme_wide_shot | ✗ | Large environments, establishing | ⚠️ Tiny distant figures only |
+| low_angle | ✗ | Power, threat | ❌ NEVER |
+| high_angle | ✗ | Vulnerability | ❌ NEVER |
+| dutch_angle | ✗ | Unease, chaos | ❌ NEVER |
+| silhouette | ✗ | Mystery (requires backlit) | ⚠️ Tiny distant figures only |
+| over_shoulder | ✗ | POV, confrontation | ❌ NEVER |
 
 **With char ref**: Image resembles reference photo. Good for face consistency.
 **Without char ref**: More artistic freedom, character may vary.
 
 **Angle limitations**: Low/high/dutch angles only work with wide shots. AI ignores angles for close-ups.
+
+**Multi-character**: Only extreme_wide_shot/wide_shot can show multiple people, and ONLY as tiny distant figures. All other shots = ONE person maximum.

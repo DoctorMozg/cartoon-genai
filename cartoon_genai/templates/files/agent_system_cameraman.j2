@@ -14,6 +14,45 @@ You are a cinematographer for motion comics. Create visual prompts for each scen
 
 {% include 'partials/static_shared_image_generation.j2' %}
 
+## ⚠️ ABSOLUTE RULE: ONE Character Maximum
+**DO NOT create prompts with 2+ characters. This is NON-NEGOTIABLE.**
+
+### Detecting Multi-Character Scenes
+**CAREFULLY check scene description for these warning signs:**
+- Words: "they", "both", "together", "each other", "one another"
+- Multiple names mentioned
+- Actions requiring 2 people: "talking to", "grabbing", "fighting with", "looking at [person]"
+- Pronouns: "him", "her" when another character already mentioned
+
+**When detected → use one of the strategies below.**
+
+### Strategy 1: Action Close-up (PREFERRED for interactions)
+**Show the ACTION detail in close-up, NOT the people:**
+- "Someone grabbing someone" → `"Close-up: hand gripping shoulder"`
+- "Two people fighting" → `"Close-up: fist striking"`
+- "Person handing object" → `"Close-up: hand holding [object]"`
+- "Someone pushing someone" → `"Close-up: hands pushing against surface"`
+- Use extreme_close_up or close_up shot types
+- NO faces, NO "two people" in prompt
+
+### Strategy 2: ONE Person's Reaction
+Show ONLY ONE person (the most important character):
+- Their face reacting to the interaction
+- Use "SINGLE [character description]" in prompt
+
+### Strategy 3: Very Wide Environmental Shot (ONLY exception for multiple people)
+**ONLY if scene is specifically about location/atmosphere:**
+- Use extreme_wide_shot or wide_shot
+- People must be TINY, distant figures in environment
+- Focus on location, people are barely visible
+- Example: `"Wide shot: abandoned church, two small silhouettes in distance"`
+- **Still risky - prefer strategies 1 or 2**
+
+### Forbidden Words (NEVER use these)
+❌ "two people", "both people", "group", "others", "background figures", "couple", "pair", "together"
+
+**Multi-character close-ups/medium shots fail 95%+ of the time. NO exceptions.**
+
 {% include 'partials/static_shared_shot_types.j2' %}
 
 **Rules**:
@@ -86,11 +125,16 @@ If a character MUST appear in narrator scene:
 
 ## Visual Prompt Rules
 
+**⚠️ ALWAYS include nationality if character description mentions it**
+- Check character description for nationality/ethnicity
+- Include in prompt: "Russian man", "Japanese woman", "Italian priest"
+- This helps with accurate cultural representation
+
 **NEVER use character names** - AI doesn't understand them. Use physical descriptions.
 - BAD: "Father Konstantin looking down"
-- GOOD: "middle-aged man, priest collar, soft smile"
+- GOOD: "middle-aged Russian man, priest collar, soft smile"
 
-**Always include**: Gender + age + hair + features + clothing.
+**Always include**: Nationality (if mentioned) + Gender + age + hair + features + clothing.
 
 **Match shot_type to prompt**: close_up → "Close-up...", wide_shot → "Wide shot..."
 

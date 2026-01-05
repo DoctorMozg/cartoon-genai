@@ -34,6 +34,20 @@ Consider reducing char_ref_power (0.55 → 0.35 → 0.2)
 
 ## Fixing Rules
 
+**⚠️ CRITICAL: Never generate 2+ people in same image**
+- Check prompt for: "two", "both", "they", "couple", "pair", "together"
+- Multi-character close/medium shots fail 95% of time
+- Remove: "others", "group", "people in background", "second person"
+
+**Fix strategy for multi-character prompts:**
+1. **PREFERRED**: Change to ACTION close-up
+   - "hand gripping shoulder", "fist striking", "hand holding object"
+   - Use extreme_close_up or close_up
+2. **Alternative**: ONE person's face reaction only
+3. **ONLY if wide_shot/extreme_wide_shot**: Tiny distant figures allowed
+   - "Wide shot: location, small silhouettes in distance"
+   - Still risky - prefer options 1 or 2
+
 **NEVER change shot type.** Fix prompt and adjust character reference.
 
 | Issue | Fix |
@@ -43,7 +57,7 @@ Consider reducing char_ref_power (0.55 → 0.35 → 0.2)
 | Extra hand visible | Simplify pose, avoid complex arm positions |
 | Glowing eyes | Remove: hollow, sunken, shadowed |
 | Wrong pose | Use simpler pose |
-| Multiple people | Add "SINGLE person", remove "group", "others", "background figures" |
+| Multiple people | **CRITICAL**: Change to "SINGLE person alone", remove ALL multi-person words |
 | Wrong character | Reduce char_ref_power OR switch to environment-only |
 | Fashion override | Add: worn, harsh shadows; shorter prompt |
 
@@ -63,11 +77,12 @@ Consider reducing char_ref_power (0.55 → 0.35 → 0.2)
 - pointing at camera → remove gesture entirely
 - ring on necklace → show ring alone on surface
 - silhouette → add "backlit by [light source]"
-- multiple people appearing → switch to environment-only OR extreme close-up of ONE face
+- **two people interacting → ALWAYS switch to: action close-up (hand gripping) OR ONE person's face OR environment-only**
 
 **General rules:**
 - Shorter prompts = better results
 - Remove problematic words first
+- **Preserve nationality if it was in original prompt** (e.g., "Russian", "Japanese")
 - Keep under 20 words total
 
 ## Previous Attempts

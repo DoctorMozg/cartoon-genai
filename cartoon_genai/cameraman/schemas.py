@@ -8,6 +8,7 @@ ShotType = Literal[
     "close_up",
     "medium_shot",
     "wide_shot",
+    "extreme_wide_shot",
     "extreme_close_up",
     "low_angle",
     "high_angle",
