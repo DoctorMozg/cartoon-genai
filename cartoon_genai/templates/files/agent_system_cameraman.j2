@@ -94,12 +94,18 @@ Set `use_char_ref: false` when:
 
 ## Narrator Scenes
 
-When `character: narrator`, prefer **environment-focused shots**:
-- wide_shot of location atmosphere, objects, or surroundings
-- Details that convey mood (dust, light, shadows)
-- `use_char_ref: false` (no character reference needed)
+When `character: narrator`:
 
-If a character MUST appear in narrator scene:
+**If description has ACTION (drags, runs, grabs, pulls):**
+- Show the action as close-up detail: "hand gripping jacket", "boots running"
+- `use_char_ref: false` (action focus, not face)
+
+**If description is atmospheric/observational:**
+- wide_shot of location, objects, surroundings
+- Details that convey mood (dust, light, shadows)
+- `use_char_ref: false`
+
+**If character face MUST appear:**
 - Use their exact visual_prompt details (hair, clothing, features)
 - Set `use_char_ref: true` and `char_ref_id` for consistency
 

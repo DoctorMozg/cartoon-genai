@@ -19,7 +19,7 @@ from cartoon_genai.scenes.validation_history import ValidationHistoryCollector
 
 logger = logging.getLogger(__name__)
 
-MAX_VALIDATION_RETRIES = 5
+MAX_VALIDATION_RETRIES = 7
 ESCALATION_THRESHOLD = 1
 CANDIDATE_PATTERN = "candidate_{:02d}_{}"
 
@@ -87,6 +87,7 @@ class GenerationContext:
     character_description: str | None = None
     escalate_fn: EscalateFn | None = None
     is_narrator_scene: bool = False
+    shot_type: str | None = None
 
 
 async def generate_with_validation(ctx: GenerationContext) -> GenerationResult:
@@ -123,6 +124,7 @@ async def generate_with_validation(ctx: GenerationContext) -> GenerationResult:
             character_description=ctx.character_description,
             previous_attempts=previous_attempts if previous_attempts else None,
             is_narrator_scene=ctx.is_narrator_scene,
+            shot_type=ctx.shot_type,
         )
         result = await validate_scene(val_ctx)
 

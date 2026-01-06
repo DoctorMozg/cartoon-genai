@@ -136,6 +136,7 @@ class ValidationContext:
     previous_attempts: list[PreviousAttempt] | None = None
     is_narrator_scene: bool = False
     previous_images: list[PreviousImageDescription] | None = None
+    shot_type: str | None = None
 
 
 async def validate_scene(ctx: ValidationContext) -> ValidationResult:
@@ -173,6 +174,7 @@ async def validate_scene(ctx: ValidationContext) -> ValidationResult:
         character_description=ctx.character_description,
         is_narrator_scene=ctx.is_narrator_scene,
         previous_images=previous_images_data,
+        shot_type=ctx.shot_type,
     )
 
     image_bytes, media_type = _compress_for_validation(ctx.image_path)

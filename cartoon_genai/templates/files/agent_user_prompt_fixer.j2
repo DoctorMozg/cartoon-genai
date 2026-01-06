@@ -1,0 +1,50 @@
+## Attempt Status
+**Attempt {{ attempt_num }} of {{ max_attempts }}**
+{% if use_char_ref %}
+{% if attempt_num >= max_attempts %}
+⚠️ **FINAL ATTEMPT** — Consider dropping character reference entirely (use_char_ref=false)
+{% elif attempt_num >= 4 %}
+⚠️ **Late attempt** — Reduce char_ref_power to 0.2 or drop character
+{% elif attempt_num >= 3 %}
+Consider reducing char_ref_power (0.55 → 0.35 → 0.2)
+{% endif %}
+{% else %}
+(No character reference — focus on prompt fixes only)
+{% endif %}
+
+## Scene Context (from first pass)
+{{ scene_brief }}
+
+## Current Shot
+- **Type**: {{ shot_type }}
+- **Character Reference**: {% if use_char_ref %}Yes ({{ char_ref_id }}, power={{ char_ref_power }}){% else %}No{% endif %}
+
+## Previous Prompt (Failed)
+"{{ previous_prompt }}"
+
+## Validation Score
+{{ score }}
+
+## Issues Found
+{% for issue in issues %}
+- {{ issue }}
+{% endfor %}
+
+{% if previous_attempts %}
+## Previous Attempts
+{% for attempt in previous_attempts %}
+- Attempt {{ attempt.num }}: "{{ attempt.prompt }}" → Score {{ attempt.score }}{% if attempt.issues %}, Issues: {{ attempt.issues | join(", ") }}{% endif %}
+{% endfor %}
+{% endif %}
+
+## Output
+
+Generate:
+- `visual_prompt`: Fixed prompt (15-20 words)
+{% if use_char_ref %}
+- `char_ref_power`: Reference strength (0.2-0.55, reduce on later attempts)
+- `use_char_ref`: Keep true unless dropping character on final attempts
+{% else %}
+- `char_ref_power`: Keep at {{ char_ref_power }}
+- `use_char_ref`: Keep false (this shot doesn't use character reference)
+{% endif %}

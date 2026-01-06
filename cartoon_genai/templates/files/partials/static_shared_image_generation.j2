@@ -28,6 +28,33 @@
 **Works:** standing, sitting, walking, holding object, profile, back view, action close-ups (hand gripping, fist striking)
 **Fails (90%):** open mouth, hand in hair, pointing at camera, crouching, touching face, two people interacting
 
+### ⚠️ Action-First Prompting
+**When description has physical action verbs (drags, pulls, grabs, strikes, runs, weaves), show the ACTION:**
+- "Daria drags Viktor" → "Close-up: hand gripping jacket collar, pulling"
+- "She weaves through cars" → "Close-up: boots stepping past rusted car wheel"
+- "He walks through debris" → "Low angle: boots on wet asphalt, debris scattered"
+
+**Movement actions = body part + environment:**
+- Walking/running → boots on ground with environment visible
+- Climbing → hands gripping surface
+- Searching → hands touching objects
+
+**Symbolic gestures = extreme close-up on the object:**
+- "hand finds ring on necklace" → "Extreme close-up: fingers touching metal ring on chain"
+- "grips the locket" → "Extreme close-up: hand clutching locket"
+- **When description mentions symbolic object (ring, letter, photo), FOCUS ON IT.**
+
+### Effect Scenes (sound effects)
+**Show the SOURCE of the sound:**
+- "CLANG" + door → "Close-up: heavy metal door slamming, motion blur"
+- "CRASH" + glass → "Close-up: shattered glass fragments mid-air"
+- "BANG" + gunshot → "Close-up: muzzle flash, smoke"
+
+**Human sounds = partial face/body part:**
+- "FWEEEET" whistle → "Extreme close-up: lips pursed mid-whistle"
+- Scream → open mouth, partial face
+- Gasp → hand over mouth
+
 ### Shot Types
 | Type | Reliability |
 |------|-------------|
@@ -40,6 +67,20 @@
 
 ### Silhouettes
 MUST add "backlit by [light source]". "Silhouette" alone = fails 100%.
+
+### Environmental Consistency
+**Objects must match environment state:**
+- Destroyed city → cars are wrecked, burned, rusted, overturned
+- Post-apocalyptic → vehicles abandoned, damaged, overgrown, NO working lights/electricity
+- Pristine city → cars are clean, intact, modern
+- War zone → debris, destroyed vehicles, rubble
+
+**Post-apocalyptic = NO WORKING INFRASTRUCTURE:**
+- NO lit windows, NO neon signs, NO streetlights on
+- Light sources: grey sky, fire, flashlights, emergency flares
+- Buildings are dark, abandoned, broken
+
+**Example:** "abandoned street with wrecked cars" NOT "abandoned street with parked cars"
 
 ### Empty Scenes
 Remove ALL human words. "no people" = ignored. Describe only objects.

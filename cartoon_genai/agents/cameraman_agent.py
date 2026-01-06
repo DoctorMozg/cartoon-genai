@@ -14,7 +14,7 @@ from cartoon_genai.cameraman.schemas import (
     ShotType,
     TransitionType,
 )
-from cartoon_genai.commons.anthropic import get_medium_model
+from cartoon_genai.commons.anthropic import get_heavy_model
 from cartoon_genai.groups import Group
 from cartoon_genai.project.schemas import GuestCharacter
 from cartoon_genai.script.schemas import ScriptScene
@@ -70,7 +70,7 @@ class CameramanContext:
 @cache
 def _get_cameraman_agent() -> Agent[None, SceneVisualsSpec]:
     return Agent(
-        model=get_medium_model(),
+        model=get_heavy_model(),
         system_prompt=SYSTEM_PROMPT,
         output_type=SceneVisualsSpec,
         retries=2,

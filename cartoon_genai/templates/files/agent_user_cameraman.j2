@@ -10,8 +10,16 @@
 ## Scene to Visualize
 
 **Scene {{ scene.id }}** ({{ scene.scene_type }})
-- Location: {{ scene.location }}
-{% if scene.surroundings %}- Surroundings: {{ scene.surroundings }}{% endif %}
+
+### ⚠️ CRITICAL: Use EXACT Location
+**Location: {{ scene.location }}**
+{% if scene.surroundings %}**Surroundings: {{ scene.surroundings }}**{% endif %}
+
+The visual_prompt MUST match this location. Do NOT invent different locations.
+- `dead_city_street` → street, storefronts, debris, NOT tunnels
+- `sanctuary_interior` → mall interior, NOT street
+- `highway_of_bones` → highway with rusted cars, NOT buildings
+
 - Description: {{ scene.description }}
 {% if scene.character is defined %}- Character: {{ scene.character }}{% endif %}
 {% if scene.text %}- Text: "{{ scene.text }}"{% endif %}

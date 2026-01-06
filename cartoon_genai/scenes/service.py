@@ -5,6 +5,10 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from cartoon_genai.agents.cameraman_agent import (
+    CameramanContext,
+    generate_scene_visuals,
+)
 from cartoon_genai.cameraman.schemas import SceneVisuals, ShotType
 from cartoon_genai.cameraman.service import (
     SceneGenerationContext,
@@ -253,6 +257,25 @@ def _create_image_generator(
     return generate_image
 
 
+CONTEXT_WINDOW = 3
+
+
+async def _generate_visuals_only(ctx: SceneImageContext) -> SceneVisuals:
+    scene_idx = next(i for i, s in enumerate(ctx.all_scenes) if s.id == ctx.scene.id)
+    start = max(0, scene_idx - CONTEXT_WINDOW)
+    end = min(len(ctx.all_scenes), scene_idx + CONTEXT_WINDOW + 1)
+
+    cam_ctx = CameramanContext(
+        group=ctx.group,
+        scene=ctx.scene,
+        previous_scenes=ctx.all_scenes[start:scene_idx],
+        next_scenes=ctx.all_scenes[scene_idx + 1 : end],
+        guests=ctx.guests,
+        previous_visuals=ctx.previous_visuals[-CONTEXT_WINDOW:],
+    )
+    return await generate_scene_visuals(cam_ctx)
+
+
 async def generate_scene_image(ctx: SceneImageContext) -> tuple[SceneVisuals, Path]:
     filename = SCENE_FILE_PATTERN.format(ctx.scene.id)
     output_path = ctx.scenes_dir / filename
@@ -265,10 +288,11 @@ async def generate_scene_image(ctx: SceneImageContext) -> tuple[SceneVisuals, Pa
         for v in existing:
             if v.scene_id == ctx.scene.id:
                 return v, output_path
-        placeholder = SceneVisuals(
-            scene_id=ctx.scene.id, visual_prompt="", shot_type="medium_shot"
-        )
-        return placeholder, output_path
+
+        visuals = await _generate_visuals_only(ctx)
+        save_scene_visuals(visuals, ctx.project_id, ctx.episode_num, ctx.title)
+        logger.info("Generated visuals for existing scene %d", ctx.scene.id)
+        return visuals, output_path
 
     logger.info("Generating image for scene %d", ctx.scene.id)
 

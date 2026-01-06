@@ -13,6 +13,8 @@ from cartoon_genai.templates import render_template
 
 logger = logging.getLogger(__name__)
 
+SYSTEM_PROMPT = render_template("agent_system_prompt_fixer.j2")
+
 
 class FixedPromptSpec(BaseModel):
     visual_prompt: str = Field(description="Fixed image generation prompt, 15-20 words")
@@ -51,6 +53,7 @@ class PromptFixerContext:
 def _get_prompt_fixer_agent() -> Agent[None, FixedPromptSpec]:
     return Agent(
         model=get_light_model(),
+        system_prompt=SYSTEM_PROMPT,
         output_type=FixedPromptSpec,
         retries=2,
     )
@@ -59,8 +62,8 @@ def _get_prompt_fixer_agent() -> Agent[None, FixedPromptSpec]:
 async def fix_prompt(ctx: PromptFixerContext) -> FixedPromptSpec:
     logger.info("Fixing prompt after score %s (attempt %d)", ctx.score, ctx.attempt_num)
 
-    prompt = render_template(
-        "agent_prompt_fixer.j2",
+    user_message = render_template(
+        "agent_user_prompt_fixer.j2",
         scene_brief=ctx.scene_brief,
         previous_prompt=ctx.previous_prompt,
         shot_type=ctx.shot_type,
@@ -75,7 +78,7 @@ async def fix_prompt(ctx: PromptFixerContext) -> FixedPromptSpec:
     )
 
     agent = _get_prompt_fixer_agent()
-    result = await agent.run(prompt)
+    result = await agent.run(user_message)
     fixed: FixedPromptSpec = result.output
 
     logger.info(

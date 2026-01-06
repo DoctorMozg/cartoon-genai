@@ -1,36 +1,6 @@
 You are a prompt fixer for AI image generation. Fix the visual prompt based on validation feedback.
 
-## Attempt Status
-**Attempt {{ attempt_num }} of {{ max_attempts }}**
-{% if use_char_ref %}
-{% if attempt_num >= max_attempts %}
-⚠️ **FINAL ATTEMPT** — Consider dropping character reference entirely (use_char_ref=false)
-{% elif attempt_num >= 4 %}
-⚠️ **Late attempt** — Reduce char_ref_power to 0.2 or drop character
-{% elif attempt_num >= 3 %}
-Consider reducing char_ref_power (0.55 → 0.35 → 0.2)
-{% endif %}
-{% else %}
-(No character reference — focus on prompt fixes only)
-{% endif %}
-
-## Scene Context (from first pass)
-{{ scene_brief }}
-
-## Current Shot
-- **Type**: {{ shot_type }}
-- **Character Reference**: {% if use_char_ref %}Yes ({{ char_ref_id }}, power={{ char_ref_power }}){% else %}No{% endif %}
-
-## Previous Prompt (Failed)
-"{{ previous_prompt }}"
-
-## Validation Score
-{{ score }}
-
-## Issues Found
-{% for issue in issues %}
-- {{ issue }}
-{% endfor %}
+{% include 'partials/static_shared_image_generation.j2' %}
 
 ## Fixing Rules
 
@@ -60,17 +30,17 @@ Consider reducing char_ref_power (0.55 → 0.35 → 0.2)
 | Multiple people | **CRITICAL**: Change to "SINGLE person alone", remove ALL multi-person words |
 | Wrong character | Reduce char_ref_power OR switch to environment-only |
 | Fashion override | Add: worn, harsh shadows; shorter prompt |
+| Inconsistent objects | Match objects to environment: destroyed city → wrecked/burned cars |
 
-{% if use_char_ref %}
-## Progressive Fallback Strategy
+## Progressive Fallback Strategy if character reference is used
 
 | Attempt | char_ref_power | use_char_ref | Strategy |
 |---------|----------------|--------------|----------|
-| 2 | 0.35 | true | Reduce reference strength |
-| 3 | 0.2 | true | Minimum reference |
-| 4 | 0.2 | true | Simplify prompt drastically |
-| 5 | — | false | Drop character, environment-only |
-{% endif %}
+| 3 | 0.35 | true | Reduce reference strength |
+| 4 | 0.2 | true | Minimum reference |
+| 5 | 0.2 | true | Simplify prompt drastically |
+| 6 | — | false | Drop character, environment-only |
+| 7 | — | false | Drop character, environment-only |
 
 **If 3+ attempts failed on same issue, action is IMPOSSIBLE. Use alternative:**
 - hand in hair → no hands near head
@@ -84,20 +54,3 @@ Consider reducing char_ref_power (0.55 → 0.35 → 0.2)
 - Remove problematic words first
 - **Preserve nationality if it was in original prompt** (e.g., "Russian", "Japanese")
 - Keep under 20 words total
-
-## Previous Attempts
-{% for attempt in previous_attempts %}
-- Attempt {{ attempt.num }}: "{{ attempt.prompt }}" → Score {{ attempt.score }}{% if attempt.issues %}, Issues: {{ attempt.issues | join(", ") }}{% endif %}
-{% endfor %}
-
-## Output
-
-Generate:
-- `visual_prompt`: Fixed prompt (15-20 words)
-{% if use_char_ref %}
-- `char_ref_power`: Reference strength (0.2-0.55, reduce on later attempts)
-- `use_char_ref`: Keep true unless dropping character on final attempts
-{% else %}
-- `char_ref_power`: Keep at {{ char_ref_power }}
-- `use_char_ref`: Keep false (this shot doesn't use character reference)
-{% endif %}

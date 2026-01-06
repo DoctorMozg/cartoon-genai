@@ -6,6 +6,19 @@ Before applying rules: What emotion/action/atmosphere is this scene showing? Is 
 
 ## Validation Criteria
 
+### ⚠️ CRITICAL: Multi-Person Prompt Detection (score ≤5)
+**Check prompt for forbidden multi-person keywords:**
+- "two", "both", "figures", "hunters", "soldiers", "group", "people", "pair", "couple"
+- Multiple roles: "kneeling figures... hunters standing" = MULTIPLE PEOPLE
+- Any prompt showing 2+ characters in close/medium shot = AUTOMATIC FAIL
+
+**Exception ONLY**: extreme_wide_shot where people are tiny distant silhouettes
+
+**If prompt contains multi-person keywords:**
+- Add issue: "Prompt contains multiple people (unreliable generation)"
+- Score ≤5 regardless of image quality
+- Multi-person close/medium shots CANNOT be production-ready
+
 ### Content Match
 - **Subject**: Right character, pose, action
 - **Setting**: Correct environment

@@ -187,6 +187,7 @@ async def generate_scene_with_cameraman(
             previous_attempts=previous_attempts if previous_attempts else None,
             is_narrator_scene=is_narrator,
             previous_images=previous_images,
+            shot_type=visuals.shot_type,
         )
         result = await validate_scene(val_ctx)
 

@@ -12,6 +12,8 @@
 ## Visual Prompt
 {{ visual_prompt }}
 
+{% if shot_type %}**Shot type**: {{ shot_type }}{% endif %}
+
 **Prompt quality**: Character names are INVALID (AI doesn't understand). Flag "character name used" if present. Score ≤7.
 
 {% if character_description %}
