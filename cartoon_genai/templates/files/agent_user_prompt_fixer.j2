@@ -18,6 +18,7 @@ Consider reducing char_ref_power (0.55 → 0.35 → 0.2)
 ## Current Shot
 - **Type**: {{ shot_type }}
 - **Character Reference**: {% if use_char_ref %}Yes ({{ char_ref_id }}, power={{ char_ref_power }}){% else %}No{% endif %}
+- **Style Weight**: {{ style_weight }}
 
 ## Previous Prompt (Failed)
 "{{ previous_prompt }}"
@@ -44,7 +45,9 @@ Generate:
 {% if use_char_ref %}
 - `char_ref_power`: Reference strength (0.2-0.55, reduce on later attempts)
 - `use_char_ref`: Keep true unless dropping character on final attempts
+- `style_weight`: Reduce if increasing char_ref_power, increase if dropping character
 {% else %}
 - `char_ref_power`: Keep at {{ char_ref_power }}
 - `use_char_ref`: Keep false (this shot doesn't use character reference)
+- `style_weight`: Set to 0.5 (no character, stronger style)
 {% endif %}

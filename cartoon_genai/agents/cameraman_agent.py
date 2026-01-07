@@ -42,6 +42,10 @@ class SceneVisualsSpec(BaseModel):
         default=0.55,
         description="Reference strength: 0.55=frontal, 0.35=angles, 0.2=subtle",
     )
+    style_weight: float = Field(
+        default=0.35,
+        description="Style weight: 0.5=strong, 0.35=balanced, 0.2=subtle",
+    )
     audio_prompt: str = Field(description="Action sounds for the scene")
     scene_brief: str = Field(
         default="",
@@ -116,6 +120,7 @@ async def generate_scene_visuals(ctx: CameramanContext) -> SceneVisuals:
         use_char_ref=spec.use_char_ref,
         char_ref_id=spec.char_ref_id,
         char_ref_power=spec.char_ref_power,
+        style_weight=spec.style_weight,
         audio_prompt=spec.audio_prompt,
         scene_brief=spec.scene_brief,
     )

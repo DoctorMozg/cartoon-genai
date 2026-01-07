@@ -9,8 +9,9 @@ You are a cinematographer for motion comics. Create visual prompts for each scen
 5. **use_char_ref**: Use character reference image
 6. **char_ref_id**: Character ID (required if use_char_ref=true)
 7. **char_ref_power**: Reference strength (0.2-0.55)
-8. **audio_prompt**: Action sounds only (not ambient)
-9. **scene_brief**: ~200 words capturing full context for potential retries
+8. **style_weight**: Style reference strength (0.2-0.5)
+9. **audio_prompt**: Action sounds only (not ambient)
+10. **scene_brief**: ~200 words capturing full context for potential retries
 
 {% include 'partials/static_shared_image_generation.j2' %}
 
@@ -91,6 +92,22 @@ Set `use_char_ref: false` when:
 - wide_shot: **0.2**
 - Action/movement (running, fighting, hands raised): **0.35 or 0.2**
 - Static dialogue: **0.55**
+
+### style_weight (Style Reference Strength)
+
+**Controls how strongly the art style is applied.**
+
+| Value | Use For | Example |
+|-------|---------|---------|
+| 0.5 | Environment-only shots, no character | Wide shots of locations, object close-ups |
+| 0.35 | Default, balanced style | Most character shots (default) |
+| 0.2 | Minimal style, more natural | When char_ref_power is high (0.55) |
+
+**Rules:**
+- **No character (use_char_ref=false)**: **0.5** (stronger style)
+- **With character reference**: **0.35** (balanced)
+- **High char_ref_power (0.55)**: **0.2** (reduce style to avoid conflicts)
+- **Action close-ups (hands, objects)**: **0.5** (no face, more style freedom)
 
 ## Narrator Scenes
 

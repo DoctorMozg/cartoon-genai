@@ -81,7 +81,7 @@ def concat_two_with_xfade(
     clip1_duration = float(result.stdout.strip())
     offset = max(0, clip1_duration - duration)
 
-    xfade_type = "fade" if transition == "fade" else "fade"
+    xfade_type = "fade"
 
     filter_complex = (
         f"[0:v][1:v]xfade=transition={xfade_type}:duration={duration}:offset={offset}[v];"

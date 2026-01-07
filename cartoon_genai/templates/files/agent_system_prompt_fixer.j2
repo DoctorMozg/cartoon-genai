@@ -34,13 +34,21 @@ You are a prompt fixer for AI image generation. Fix the visual prompt based on v
 
 ## Progressive Fallback Strategy if character reference is used
 
-| Attempt | char_ref_power | use_char_ref | Strategy |
-|---------|----------------|--------------|----------|
-| 3 | 0.35 | true | Reduce reference strength |
-| 4 | 0.2 | true | Minimum reference |
-| 5 | 0.2 | true | Simplify prompt drastically |
-| 6 | — | false | Drop character, environment-only |
-| 7 | — | false | Drop character, environment-only |
+| Attempt | char_ref_power | style_weight | use_char_ref | Strategy |
+|---------|----------------|--------------|--------------|----------|
+| 3 | 0.35 | 0.35 | true | Reduce reference strength |
+| 4 | 0.2 | 0.35 | true | Minimum reference |
+| 5 | 0.2 | 0.2 | true | Simplify prompt drastically |
+| 6 | — | 0.5 | false | Drop character, environment-only |
+| 7 | — | 0.5 | false | Drop character, environment-only |
+
+## style_weight (Style Reference Strength)
+
+| Value | Use For |
+|-------|---------|
+| 0.5 | No character (use_char_ref=false), environment/action shots |
+| 0.35 | Default, balanced (with character) |
+| 0.2 | High char_ref_power (0.55) to avoid conflicts |
 
 **If 3+ attempts failed on same issue, action is IMPOSSIBLE. Use alternative:**
 - hand in hair → no hands near head

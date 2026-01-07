@@ -22,6 +22,7 @@ logger = logging.getLogger(__name__)
 MAX_VALIDATION_RETRIES = 7
 ESCALATION_THRESHOLD = 1
 CANDIDATE_PATTERN = "candidate_{:02d}_{}"
+MIN_SCORE_FOR_RETRY = MatchScore.SCORE_5
 
 
 @dataclass
@@ -144,14 +145,21 @@ async def generate_with_validation(ctx: GenerationContext) -> GenerationResult:
             )
         )
 
-        previous_attempts.append(
-            PreviousAttempt(
-                num=attempt_num,
-                prompt=current_prompt,
-                score=result.match_score.value,
-                issues=result.issues,
+        if compare_scores(result.match_score, MIN_SCORE_FOR_RETRY) >= 0:
+            previous_attempts.append(
+                PreviousAttempt(
+                    num=attempt_num,
+                    prompt=current_prompt,
+                    score=result.match_score.value,
+                    issues=result.issues,
+                )
             )
-        )
+        else:
+            logger.debug(
+                "Score %s < %s, not counting as retry for fixer",
+                result.match_score.value,
+                MIN_SCORE_FOR_RETRY.value,
+            )
 
         if is_acceptable(result.match_score):
             logger.info(

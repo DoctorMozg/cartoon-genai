@@ -25,7 +25,11 @@ from cartoon_genai.agents.scene_validator_agent import (
     is_acceptable,
     validate_scene,
 )
-from cartoon_genai.cameraman.constants import MAX_GENERATION_RETRIES
+from cartoon_genai.cameraman.constants import (
+    MAX_ABSOLUTE_RETRIES,
+    MAX_GENERATION_RETRIES,
+    MIN_SCORE_FOR_RETRY,
+)
 from cartoon_genai.cameraman.schemas import EpisodeVisuals, SceneVisuals, ShotType
 from cartoon_genai.groups import Group
 from cartoon_genai.project.schemas import GuestCharacter
@@ -35,7 +39,9 @@ from cartoon_genai.script.schemas import ScriptScene
 
 logger = logging.getLogger(__name__)
 
-ImageGeneratorFn = Callable[[str, ShotType, bool, float, ScriptScene], Awaitable[bytes]]
+ImageGeneratorFn = Callable[
+    [str, ShotType, bool, float, float, ScriptScene], Awaitable[bytes]
+]
 
 
 def _get_character_description(
@@ -99,6 +105,58 @@ class SceneGenerationContext:
     max_retries: int = MAX_GENERATION_RETRIES
 
 
+@dataclass
+class _RetryState:
+    visuals: SceneVisuals | None
+    fixer_attempts: list[FixerPreviousAttempt]
+    meaningful_retries: int
+    previous_scenes: list[ScriptScene]
+    next_scenes: list[ScriptScene]
+
+
+async def _get_or_fix_visuals(
+    ctx: SceneGenerationContext, state: _RetryState
+) -> tuple[SceneVisuals, str]:
+    if state.visuals is None or not state.fixer_attempts:
+        cam_ctx = CameramanContext(
+            group=ctx.group,
+            scene=ctx.scene,
+            previous_scenes=state.previous_scenes,
+            next_scenes=state.next_scenes,
+            guests=ctx.guests or [],
+            previous_visuals=ctx.previous_visuals or [],
+            validation_feedback=None,
+        )
+        visuals = await generate_scene_visuals(cam_ctx)
+        return visuals, visuals.visual_prompt
+
+    last = state.fixer_attempts[-1]
+    fixer_ctx = PromptFixerContext(
+        scene_brief=state.visuals.scene_brief,
+        previous_prompt=last.prompt,
+        shot_type=state.visuals.shot_type,
+        use_char_ref=state.visuals.use_char_ref,
+        char_ref_id=state.visuals.char_ref_id,
+        char_ref_power=state.visuals.char_ref_power,
+        style_weight=state.visuals.style_weight,
+        score=last.score,
+        issues=last.issues,
+        attempt_num=state.meaningful_retries + 1,
+        max_attempts=ctx.max_retries,
+        previous_attempts=state.fixer_attempts,
+    )
+    fixed = await fix_prompt(fixer_ctx)
+    visuals = state.visuals.model_copy(
+        update={
+            "visual_prompt": fixed.visual_prompt,
+            "char_ref_power": fixed.char_ref_power,
+            "use_char_ref": fixed.use_char_ref,
+            "style_weight": fixed.style_weight,
+        }
+    )
+    return visuals, visuals.visual_prompt
+
+
 async def generate_scene_with_cameraman(
     ctx: SceneGenerationContext,
 ) -> tuple[SceneVisuals, Path]:
@@ -117,47 +175,21 @@ async def generate_scene_with_cameraman(
     history = ValidationHistoryCollector(str(ctx.output_path), "cameraman")
 
     visuals: SceneVisuals | None = None
+    meaningful_retries = 0
 
-    for attempt in range(1, ctx.max_retries + 1):
-        logger.info("Scene %d: attempt %d/%d", scene.id, attempt, ctx.max_retries)
+    for attempt in range(1, MAX_ABSOLUTE_RETRIES + 1):
+        logger.info(
+            "Scene %d: attempt %d (retries=%d/%d)",
+            scene.id,
+            attempt,
+            meaningful_retries,
+            ctx.max_retries,
+        )
 
-        if attempt == 1:
-            cam_ctx = CameramanContext(
-                group=ctx.group,
-                scene=scene,
-                previous_scenes=previous_scenes,
-                next_scenes=next_scenes,
-                guests=ctx.guests or [],
-                previous_visuals=ctx.previous_visuals or [],
-                validation_feedback=None,
-            )
-            visuals = await generate_scene_visuals(cam_ctx)
-            current_prompt = visuals.visual_prompt
-        else:
-            if visuals is None:
-                msg = "Visuals not initialized on retry"
-                raise RuntimeError(msg)
-            fixer_ctx = PromptFixerContext(
-                scene_brief=visuals.scene_brief,
-                previous_prompt=previous_attempts[-1].prompt,
-                shot_type=visuals.shot_type,
-                use_char_ref=visuals.use_char_ref,
-                char_ref_id=visuals.char_ref_id,
-                char_ref_power=visuals.char_ref_power,
-                score=previous_attempts[-1].score,
-                issues=previous_attempts[-1].issues,
-                attempt_num=attempt,
-                max_attempts=ctx.max_retries,
-                previous_attempts=fixer_attempts,
-            )
-            fixed = await fix_prompt(fixer_ctx)
-            visuals = visuals.model_copy(
-                update={
-                    "visual_prompt": fixed.visual_prompt,
-                    "char_ref_power": fixed.char_ref_power,
-                    "use_char_ref": fixed.use_char_ref,
-                }
-            )
+        state = _RetryState(
+            visuals, fixer_attempts, meaningful_retries, previous_scenes, next_scenes
+        )
+        visuals, current_prompt = await _get_or_fix_visuals(ctx, state)
 
         expanded_prompt = expand_prompt(current_prompt, ctx.group)
         logger.debug("Expanded prompt: %s", expanded_prompt[:100])
@@ -170,6 +202,7 @@ async def generate_scene_with_cameraman(
             visuals.shot_type,
             visuals.use_char_ref,
             visuals.char_ref_power,
+            visuals.style_weight,
             scene,
         )
         candidate_path.write_bytes(image_bytes)
@@ -225,16 +258,31 @@ async def generate_scene_with_cameraman(
                 issues=result.issues,
             )
         )
-        fixer_attempts.append(
-            FixerPreviousAttempt(
-                num=attempt,
-                prompt=current_prompt,
-                score=result.match_score.value,
-                issues=result.issues,
-            )
-        )
 
-    logger.warning("Scene %d: max retries reached, using best attempt", scene.id)
+        score_value = int(result.match_score.value)
+        if score_value >= MIN_SCORE_FOR_RETRY:
+            meaningful_retries += 1
+            fixer_attempts.append(
+                FixerPreviousAttempt(
+                    num=attempt,
+                    prompt=current_prompt,
+                    score=result.match_score.value,
+                    issues=result.issues,
+                )
+            )
+            logger.debug("Meaningful retry %d/%d", meaningful_retries, ctx.max_retries)
+        else:
+            logger.debug(
+                "Score %s < %d, not counting as retry",
+                result.match_score.value,
+                MIN_SCORE_FOR_RETRY,
+            )
+
+        if meaningful_retries >= ctx.max_retries:
+            logger.warning("Scene %d: max retries reached", scene.id)
+            break
+
+    logger.warning("Scene %d: max attempts reached, using best", scene.id)
     best = max(attempts, key=lambda a: SCORE_ORDER.index(a.score))
     best_idx = attempts.index(best) + 1
     history.finalize(best.score, best_idx, accepted=False)

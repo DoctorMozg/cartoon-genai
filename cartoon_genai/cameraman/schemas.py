@@ -34,6 +34,7 @@ class SceneVisuals(BaseModel):
     use_char_ref: bool = False
     char_ref_id: str | None = None
     char_ref_power: float = 0.55
+    style_weight: float = 0.35
     audio_prompt: str = ""
     image_description: str = ""
     scene_brief: str = ""

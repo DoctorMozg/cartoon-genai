@@ -24,6 +24,10 @@ class FixedPromptSpec(BaseModel):
     use_char_ref: bool = Field(
         description="Whether to use character reference, can disable on final attempts"
     )
+    style_weight: float = Field(
+        default=0.35,
+        description="Style weight 0.2-0.5, increase for environment-only shots",
+    )
 
 
 @dataclass
@@ -42,6 +46,7 @@ class PromptFixerContext:
     use_char_ref: bool
     char_ref_id: str | None
     char_ref_power: float
+    style_weight: float
     score: str
     issues: list[str]
     attempt_num: int
@@ -70,6 +75,7 @@ async def fix_prompt(ctx: PromptFixerContext) -> FixedPromptSpec:
         use_char_ref=ctx.use_char_ref,
         char_ref_id=ctx.char_ref_id,
         char_ref_power=ctx.char_ref_power,
+        style_weight=ctx.style_weight,
         score=ctx.score,
         issues=ctx.issues,
         attempt_num=ctx.attempt_num,
@@ -82,9 +88,10 @@ async def fix_prompt(ctx: PromptFixerContext) -> FixedPromptSpec:
     fixed: FixedPromptSpec = result.output
 
     logger.info(
-        "Fixed: %s (power=%.2f, use_ref=%s)",
+        "Fixed: %s (char_power=%.2f, style=%.2f, use_ref=%s)",
         fixed.visual_prompt[:50],
         fixed.char_ref_power,
+        fixed.style_weight,
         fixed.use_char_ref,
     )
     return fixed
