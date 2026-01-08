@@ -108,7 +108,7 @@ class SceneGenerationContext:
 @dataclass
 class _RetryState:
     visuals: SceneVisuals | None
-    fixer_attempts: list[FixerPreviousAttempt]
+    all_attempts: list[FixerPreviousAttempt]
     meaningful_retries: int
     previous_scenes: list[ScriptScene]
     next_scenes: list[ScriptScene]
@@ -117,7 +117,7 @@ class _RetryState:
 async def _get_or_fix_visuals(
     ctx: SceneGenerationContext, state: _RetryState
 ) -> tuple[SceneVisuals, str]:
-    if state.visuals is None or not state.fixer_attempts:
+    if state.visuals is None or not state.all_attempts:
         cam_ctx = CameramanContext(
             group=ctx.group,
             scene=ctx.scene,
@@ -130,7 +130,7 @@ async def _get_or_fix_visuals(
         visuals = await generate_scene_visuals(cam_ctx)
         return visuals, visuals.visual_prompt
 
-    last = state.fixer_attempts[-1]
+    last = state.all_attempts[-1]
     fixer_ctx = PromptFixerContext(
         scene_brief=state.visuals.scene_brief,
         previous_prompt=last.prompt,
@@ -143,7 +143,7 @@ async def _get_or_fix_visuals(
         issues=last.issues,
         attempt_num=state.meaningful_retries + 1,
         max_attempts=ctx.max_retries,
-        previous_attempts=state.fixer_attempts,
+        previous_attempts=state.all_attempts,
     )
     fixed = await fix_prompt(fixer_ctx)
     visuals = state.visuals.model_copy(
@@ -170,7 +170,7 @@ async def generate_scene_with_cameraman(
     char_desc, is_narrator = _get_character_description(scene, ctx.group, ctx.guests)
 
     previous_attempts: list[PreviousAttempt] = []
-    fixer_attempts: list[FixerPreviousAttempt] = []
+    all_attempts: list[FixerPreviousAttempt] = []
     attempts: list[GenerationAttempt] = []
     history = ValidationHistoryCollector(str(ctx.output_path), "cameraman")
 
@@ -187,7 +187,7 @@ async def generate_scene_with_cameraman(
         )
 
         state = _RetryState(
-            visuals, fixer_attempts, meaningful_retries, previous_scenes, next_scenes
+            visuals, all_attempts, meaningful_retries, previous_scenes, next_scenes
         )
         visuals, current_prompt = await _get_or_fix_visuals(ctx, state)
 
@@ -259,21 +259,22 @@ async def generate_scene_with_cameraman(
             )
         )
 
+        all_attempts.append(
+            FixerPreviousAttempt(
+                num=attempt,
+                prompt=current_prompt,
+                score=result.match_score.value,
+                issues=result.issues,
+            )
+        )
+
         score_value = int(result.match_score.value)
         if score_value >= MIN_SCORE_FOR_RETRY:
             meaningful_retries += 1
-            fixer_attempts.append(
-                FixerPreviousAttempt(
-                    num=attempt,
-                    prompt=current_prompt,
-                    score=result.match_score.value,
-                    issues=result.issues,
-                )
-            )
             logger.debug("Meaningful retry %d/%d", meaningful_retries, ctx.max_retries)
         else:
             logger.debug(
-                "Score %s < %d, not counting as retry",
+                "Score %s < %d, not counting toward retry limit",
                 result.match_score.value,
                 MIN_SCORE_FOR_RETRY,
             )

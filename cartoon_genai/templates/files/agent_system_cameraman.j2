@@ -109,6 +109,20 @@ Set `use_char_ref: false` when:
 - **High char_ref_power (0.55)**: **0.2** (reduce style to avoid conflicts)
 - **Action close-ups (hands, objects)**: **0.5** (no face, more style freedom)
 
+### ⚠️ Interior vs Exterior Conflict
+**Style reference is typically EXTERIOR (outdoor, urban, post-apocalyptic streets).**
+
+**If scene is INTERIOR (mall, building inside, room):**
+- **REDUCE style_weight to 0.2** — high style will override interior with exterior look
+- Add explicit interior keywords: "indoor", "inside building", "interior walls", "ceiling visible"
+- Avoid exterior-sounding words: "street", "sky", "horizon", "overpass"
+
+**If scene is EXTERIOR:** Use normal style_weight (0.35-0.5)
+
+**Signs your prompt will fail:**
+- Interior scene + high style_weight = exterior architecture bleeding through
+- "sterile mall" becomes "brutalist overpass" if style dominates
+
 ## Narrator Scenes
 
 When `character: narrator`:

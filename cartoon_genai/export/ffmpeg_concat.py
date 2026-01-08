@@ -29,7 +29,12 @@ def _write_concat_file(clip_paths: list[Path], concat_path: Path) -> None:
 
 def _run_ffmpeg(cmd: list[str]) -> None:
     logger.debug("Running: %s", " ".join(cmd))
-    subprocess.run(cmd, check=True, capture_output=True)  # noqa: S603
+    result = subprocess.run(cmd, check=False, capture_output=True, text=True)  # noqa: S603
+    if result.returncode != 0:
+        logger.error("FFmpeg failed with code %d: %s", result.returncode, result.stderr)
+        raise subprocess.CalledProcessError(
+            result.returncode, cmd, result.stdout, result.stderr
+        )
 
 
 def concat_with_cuts(clip_paths: list[Path], output_path: Path) -> None:
@@ -84,8 +89,11 @@ def concat_two_with_xfade(
     xfade_type = "fade"
 
     filter_complex = (
-        f"[0:v][1:v]xfade=transition={xfade_type}:duration={duration}:offset={offset}[v];"
-        f"[0:a][1:a]acrossfade=d={duration}[a]"
+        f"[0:v]fps={DEFAULT_FPS}[v0];[1:v]fps={DEFAULT_FPS}[v1];"
+        f"[0:a]aformat=sample_rates=44100:channel_layouts=stereo[a0];"
+        f"[1:a]aformat=sample_rates=44100:channel_layouts=stereo[a1];"
+        f"[v0][v1]xfade=transition={xfade_type}:duration={duration}:offset={offset}[v];"
+        f"[a0][a1]acrossfade=d={duration}[a]"
     )
 
     cmd = [

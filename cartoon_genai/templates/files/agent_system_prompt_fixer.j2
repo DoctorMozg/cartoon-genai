@@ -31,6 +31,7 @@ You are a prompt fixer for AI image generation. Fix the visual prompt based on v
 | Wrong character | Reduce char_ref_power OR switch to environment-only |
 | Fashion override | Add: worn, harsh shadows; shorter prompt |
 | Inconsistent objects | Match objects to environment: destroyed city → wrecked/burned cars |
+| Wrong environment (exterior for interior) | **REDUCE style_weight to 0.2**, add "indoor", "interior" |
 
 ## Progressive Fallback Strategy if character reference is used
 
@@ -46,9 +47,15 @@ You are a prompt fixer for AI image generation. Fix the visual prompt based on v
 
 | Value | Use For |
 |-------|---------|
-| 0.5 | No character (use_char_ref=false), environment/action shots |
+| 0.5 | No character, EXTERIOR environment shots |
 | 0.35 | Default, balanced (with character) |
-| 0.2 | High char_ref_power (0.55) to avoid conflicts |
+| 0.2 | High char_ref_power OR **INTERIOR scenes** (reduce style influence) |
+
+### ⚠️ Interior vs Exterior Fix
+**If image shows exterior (overpass, street, outdoor) but prompt asks for interior (mall, room, building inside):**
+- **REDUCE style_weight to 0.2** — style reference is exterior-focused
+- Add keywords: "indoor", "interior", "inside building", "ceiling visible", "walls"
+- Remove exterior words: "sky", "street", "overpass", "horizon"
 
 **If 3+ attempts failed on same issue, action is IMPOSSIBLE. Use alternative:**
 - hand in hair → no hands near head
