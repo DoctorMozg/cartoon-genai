@@ -453,6 +453,7 @@ async def generate_episode_scenes(
 
     logger.info("Scene generation complete: %d scenes", len(scenes))
     logger.info("Unloading Flux models and clearing CUDA memory")
+    _uploaded_images.clear()
     unload_flux_models()
 
 
@@ -499,3 +500,6 @@ async def generate_standalone_scenes(
             previous_visuals.append(visuals)
 
     logger.info("Scene generation complete: %d scenes", len(scenes))
+    logger.info("Unloading Flux models and clearing CUDA memory")
+    _uploaded_images.clear()
+    unload_flux_models()

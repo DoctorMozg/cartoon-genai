@@ -73,10 +73,13 @@ def clear_diffusion_cache() -> None:
 
 
 def unload_diffusion_models() -> None:
-    """Fully unload diffusion models and free all CUDA memory."""
     global _pipeline, _rife, _upscaler  # noqa: PLW0603
 
     if _pipeline is not None:
+        _pipeline.maybe_free_model_hooks()
+        del _pipeline.transformer
+        del _pipeline.vae
+        del _pipeline.text_encoder
         del _pipeline
         _pipeline = None
         logger.info("Unloaded diffusion pipeline")
@@ -87,6 +90,7 @@ def unload_diffusion_models() -> None:
         logger.info("Unloaded RIFE interpolator")
 
     if _upscaler is not None:
+        _upscaler.to("cpu")
         del _upscaler
         _upscaler = None
         logger.info("Unloaded EDSR upscaler")

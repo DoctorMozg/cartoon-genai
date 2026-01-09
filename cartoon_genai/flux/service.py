@@ -34,16 +34,13 @@ def clear_flux_cache() -> None:
 
 
 def unload_flux_models() -> None:
-    """Fully unload Flux models and free all CUDA memory."""
-    # Clear the cached client (which holds IP adapter)
+    if get_flux_client.cache_info().currsize > 0:
+        client = get_flux_client()
+        client.unload()
+
     get_flux_client.cache_clear()
-
-    # Unload the pipeline
     unload_pipeline()
-
-    # Clear image cache
     _image_cache.clear()
-
     clear_flux_cache()
     logger.info("Flux models fully unloaded")
 
@@ -62,6 +59,14 @@ class ImageParams:
 class FluxClient:
     def __init__(self) -> None:
         self._ip_adapter: IPAdapter | None = None
+
+    def unload(self) -> None:
+        if self._ip_adapter is not None:
+            del self._ip_adapter.image_encoder
+            del self._ip_adapter.image_proj_model
+            del self._ip_adapter
+            self._ip_adapter = None
+            logger.debug("IP adapter unloaded")
 
     def _ensure_ip_adapter(self) -> IPAdapter:
         if self._ip_adapter is None:
