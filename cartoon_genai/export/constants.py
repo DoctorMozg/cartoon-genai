@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-FINAL_FILENAME = "final.mp4"
-
 TRANSITION_DURATION = 0.5
 FADE_DURATION = 0.25
 ENDING_HOLD_DURATION = 4.0

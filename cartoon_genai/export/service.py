@@ -24,20 +24,34 @@ from cartoon_genai.export.constants import (
     DEFAULT_FPS,
     DEFAULT_PRESET,
     ENDING_HOLD_DURATION,
-    FINAL_FILENAME,
     OUTPUT_HEIGHT,
     OUTPUT_WIDTH,
     THREADS,
+    TRANSITION_DURATION,
 )
-from cartoon_genai.export.ffmpeg_concat import concat_two_with_xfade, concat_with_cuts
-from cartoon_genai.project.storage import get_episode_path, get_project_path
-from cartoon_genai.script.schemas import ScriptScene, TransitionType
+from cartoon_genai.export.ffmpeg_concat import (
+    apply_fade_in,
+    apply_fade_out,
+    concat_with_cuts,
+)
+from cartoon_genai.project.storage import (
+    get_episode_path,
+    get_project_path,
+    load_project,
+)
+from cartoon_genai.script.schemas import Script, ScriptScene, TransitionType
 from cartoon_genai.script.storage import load_script
 from cartoon_genai.subtitles.pipeline import SUBTITLED_DIR
 
 logger = logging.getLogger(__name__)
 
 DURATION_TOLERANCE = 0.05
+
+
+def _generate_output_filename(project_name: str, script: Script) -> str:
+    if script.mode == "standalone":
+        return f"{project_name}.mp4"
+    return f"{project_name} - Episode {script.episode_number:02d}: {script.title}.mp4"
 
 
 def _upscale_to_4k(clip: VideoClip) -> VideoClip:
@@ -139,6 +153,37 @@ def _prepare_scene(
     return temp_audio_path
 
 
+def _apply_transition_fades(
+    prepared_clips: list[tuple[Path, TransitionType]],
+    temp_dir: Path,
+) -> list[Path]:
+    final_clips: list[Path] = []
+
+    for i, (clip_path, transition) in enumerate(prepared_clips):
+        prev_transition = prepared_clips[i - 1][1] if i > 0 else "cut"
+        needs_fade_in = prev_transition == "dissolve"
+        needs_fade_out = transition == "dissolve"
+
+        if not needs_fade_in and not needs_fade_out:
+            final_clips.append(clip_path)
+            continue
+
+        current = clip_path
+        if needs_fade_in:
+            fade_in_path = temp_dir / f"fadein_{i:03d}.mp4"
+            apply_fade_in(current, fade_in_path, TRANSITION_DURATION)
+            current = fade_in_path
+
+        if needs_fade_out:
+            fade_out_path = temp_dir / f"fadeout_{i:03d}.mp4"
+            apply_fade_out(current, fade_out_path, TRANSITION_DURATION)
+            current = fade_out_path
+
+        final_clips.append(current)
+
+    return final_clips
+
+
 def _assemble_with_ffmpeg(
     prepared_clips: list[tuple[Path, TransitionType]],
     output_path: Path,
@@ -148,43 +193,26 @@ def _assemble_with_ffmpeg(
         shutil.copy(prepared_clips[0][0], output_path)
         return
 
-    all_cuts = all(t == "cut" for _, t in prepared_clips[:-1])
-    if all_cuts:
-        concat_with_cuts([p for p, _ in prepared_clips], output_path)
-        return
-
-    current = prepared_clips[0][0]
-    for i in range(1, len(prepared_clips)):
-        prev_transition = prepared_clips[i - 1][1]
-        next_path = prepared_clips[i][0]
-
-        if prev_transition == "cut":
-            merged = temp_dir / f"cut_merge_{i:03d}.mp4"
-            concat_with_cuts([current, next_path], merged)
-            current = merged
-        else:
-            merged = temp_dir / f"xfade_merge_{i:03d}.mp4"
-            concat_two_with_xfade(current, next_path, merged, prev_transition)
-            current = merged
-
-    shutil.copy(current, output_path)
+    final_clips = _apply_transition_fades(prepared_clips, temp_dir)
+    concat_with_cuts(final_clips, output_path)
 
 
 def _export_episode_impl(
-    script_scenes: list[ScriptScene],
+    script: Script,
     base_path: Path,
+    output_filename: str,
 ) -> Path:
     temp_files: list[Path] = []
-    total_scenes = len(script_scenes)
+    total_scenes = len(script.scenes)
 
     with tempfile.TemporaryDirectory() as temp_dir:
         temp_path = Path(temp_dir)
         prepared_clips: list[tuple[Path, TransitionType]] = []
 
-        for i, scene in enumerate(script_scenes):
+        for i, scene in enumerate(script.scenes):
             logger.info("Preparing scene %d/%d", i + 1, total_scenes)
 
-            prev_scene = script_scenes[i - 1] if i > 0 else None
+            prev_scene = script.scenes[i - 1] if i > 0 else None
             prepared_path = temp_path / f"prepared_{scene.id:03d}.mp4"
             is_last = i == total_scenes - 1
 
@@ -197,7 +225,7 @@ def _export_episode_impl(
             prepared_clips.append((prepared_path, scene.transition))
 
         logger.info("Assembling %d clips with FFmpeg", len(prepared_clips))
-        output_path = base_path / FINAL_FILENAME
+        output_path = base_path / output_filename
         _assemble_with_ffmpeg(prepared_clips, output_path, temp_path)
 
         cleanup_temp_files(temp_files)
@@ -212,13 +240,17 @@ def _export_episode_impl(
 
 def export_episode(project_id: str, episode_num: int) -> Path:
     logger.info("Exporting episode %d of %s", episode_num, project_id)
+    project = load_project(project_id)
     script = load_script(project_id, episode_num)
     base_path = get_episode_path(project_id, episode_num, script.title)
-    return _export_episode_impl(script.scenes, base_path)
+    output_filename = _generate_output_filename(project.name, script)
+    return _export_episode_impl(script, base_path, output_filename)
 
 
 def export_standalone(project_id: str) -> Path:
     logger.info("Exporting standalone project: %s", project_id)
+    project = load_project(project_id)
     script = load_script(project_id)
     base_path = get_project_path(project_id)
-    return _export_episode_impl(script.scenes, base_path)
+    output_filename = _generate_output_filename(project.name, script)
+    return _export_episode_impl(script, base_path, output_filename)
