@@ -87,11 +87,27 @@ Generate a structured group with:
 - **theme**: question and answer
 - **pov**: character_id, mode, dramatic_irony
 - **backstory**: setting, era, tone, premise
-- **style**: art_direction, color_palette, mood_reference, character_reference, location_reference
+- **style**: See Style Fields below
 - **characters**: id, name, description, visual_prompt, signature, want, need, speech_pattern, voice_id
 - **relationships**: from_character, to_character, dynamic, tension
 - **guest_archetypes**: id, name, description, visual_prompt, speech_pattern
 - **narrator**: voice_id
-- **locations**: id, name, description, visual_prompt, ambient_prompt
+- **locations**: id, name, description, visual_prompt (12-18 words), ambient_prompt
 - **music_prompt**: Overall music style
 - **motifs**: verbal and visual recurring elements
+
+## Style Fields (KEEP SHORT - added to every image prompt)
+
+| Field | Max Words | Purpose |
+|-------|-----------|---------|
+| art_direction | 15-20 | Core visual style keywords, comma-separated |
+| color_palette | 15-20 | Color descriptors only |
+| mood_reference | 15-20 | Lighting and atmosphere keywords |
+| character_reference | 15-20 | Character shot style |
+| location_reference | 15-20 | Environment style |
+
+**⚠️ art_direction is injected into EVERY image prompt. Keep it to essential keywords.**
+
+Example art_direction:
+- GOOD: "noir comic style, heavy shadows, rain-soaked streets, neon reflections, gritty urban"
+- BAD: "A noir comic book style with heavy use of shadows and dramatic lighting, featuring rain-soaked city streets with neon signs reflecting off wet pavement, creating a gritty urban atmosphere reminiscent of classic detective stories"
