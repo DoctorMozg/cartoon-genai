@@ -51,11 +51,26 @@ Recent shots: {% for vis in previous_visuals %}{{ vis.shot_type }}{% if not loop
 
 {% set medium_count = previous_visuals | selectattr('shot_type', 'equalto', 'medium_shot') | list | length %}
 {% set close_count = previous_visuals | selectattr('shot_type', 'equalto', 'close_up') | list | length %}
+{% set wide_count = previous_visuals | selectattr('shot_type', 'equalto', 'wide_shot') | list | length %}
 {% if medium_count >= 2 %}
 ⚠️ **WARNING: {{ medium_count }} medium_shots in recent history — MUST use close_up or wide_shot**
 {% endif %}
 {% if close_count >= 2 %}
 ⚠️ **WARNING: {{ close_count }} close_ups in recent history — MUST use medium_shot or wide_shot**
+{% endif %}
+{% if wide_count >= 2 %}
+⚠️ **WARNING: {{ wide_count }} wide_shots in recent history — MUST use close_up or medium_shot for variety**
+{% endif %}{% endif %}
+
+{% if previous_scenes %}
+### Location Sequence Check
+{% set current_loc = scene.location %}
+{% set same_loc_count = 0 %}
+{% for prev in previous_scenes %}{% if prev.location == current_loc %}{% set same_loc_count = same_loc_count + 1 %}{% endif %}{% endfor %}
+{% if same_loc_count >= 1 %}
+⚠️ **SAME LOCATION ({{ current_loc }}) for {{ same_loc_count + 1 }} consecutive scenes!**
+You MUST show a DIFFERENT visual aspect: change distance, angle, subject, or focus.
+Check previous prompts and show something NEW.
 {% endif %}
 
 ### Image Descriptions (for consistency)

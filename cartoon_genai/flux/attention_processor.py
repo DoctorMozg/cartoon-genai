@@ -34,12 +34,12 @@ class IPAFluxAttnProcessor2_0(nn.Module):
         self,
         attn,
         hidden_states: torch.FloatTensor,
-        image_emb: torch.FloatTensor,
         encoder_hidden_states: torch.FloatTensor = None,
         attention_mask: Optional[torch.FloatTensor] = None,
         image_rotary_emb: Optional[torch.Tensor] = None,
-        mask: Optional[torch.Tensor] = None,
+        **kwargs,
     ) -> torch.FloatTensor:
+        image_emb = kwargs.get("image_emb")
         batch_size, _, _ = (
             hidden_states.shape
             if encoder_hidden_states is None
