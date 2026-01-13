@@ -156,7 +156,8 @@ def get_box_layout(
     content_width = max(max_line_width, name_width)
     box_width = content_width + (padding * 2)
 
-    text_height = len(line_indices) * (FONT_SIZE + LINE_SPACING) * s
+    num_lines = len(line_indices)
+    text_height = (num_lines * FONT_SIZE + max(0, num_lines - 1) * LINE_SPACING) * s
     top_padding = (
         int(padding * BOX_TOP_PADDING_FACTOR) if character_name else int(padding)
     )
@@ -200,7 +201,9 @@ def render_caption_frame(  # noqa: PLR0913
     top_padding = (
         int(padding * BOX_TOP_PADDING_FACTOR) if character_name else int(padding)
     )
-    text_height = len(line_indices) * (FONT_SIZE + LINE_SPACING) * s
+    text_height = (
+        (n := len(line_indices)) * FONT_SIZE + max(0, n - 1) * LINE_SPACING
+    ) * s
     natural_height = name_height_val + text_height + top_padding + padding
 
     box_width = override_width if override_width is not None else int(natural_width)
@@ -265,7 +268,9 @@ def render_caption_frame(  # noqa: PLR0913
                     fill=color,
                 )
             current_x += _line_width_with_space(word, text_font)
-        current_y += (FONT_SIZE + LINE_SPACING) * s
+        current_y += FONT_SIZE * s + (
+            0 if i == len(line_indices) - 1 else LINE_SPACING * s
+        )
 
     if s == 1:
         return frame

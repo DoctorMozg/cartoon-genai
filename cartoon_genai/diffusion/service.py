@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import gc
 import logging
+import math
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -217,11 +218,18 @@ def _upscale_frames(frames: list[Image.Image]) -> list[Image.Image]:
 def _interpolate_frames(frames: list[Image.Image], factor: int) -> list[Image.Image]:
     if factor <= 1:
         return [_ensure_pil(f) for f in frames]
-    logger.info("RIFE interpolating %d frames with factor %d", len(frames), factor)
+
+    num_passes = max(1, math.ceil(math.log2(factor)))
+    logger.info(
+        "RIFE interpolating %d frames with factor %d (%d passes)",
+        len(frames),
+        factor,
+        num_passes,
+    )
     rife = _get_rife()
     result = list(frames)
 
-    for _ in range(factor.bit_length() - 1):
+    for _ in range(num_passes):
         new_result = []
         for i in range(len(result) - 1):
             new_result.append(_ensure_pil(result[i]))
@@ -285,8 +293,9 @@ def generate_video(params: VideoParams) -> Path:
     logger.debug("Fitted input image to %dx%d", WIDTH, HEIGHT)
 
     logger.info(
-        "Generating %d frames (2s base) → 4x RIFE → 8s final (%d inference steps)",
+        "Generating %d frames → %dx RIFE (%d inference steps)",
         FIXED_FRAMES,
+        FIXED_INTERPOLATION_FACTOR,
         params.inference_steps,
     )
 
@@ -312,7 +321,8 @@ def generate_video(params: VideoParams) -> Path:
     interp_frames = _interpolate_frames(raw_frames, FIXED_INTERPOLATION_FACTOR)
     interp_duration = len(interp_frames) / OUTPUT_FPS
     logger.debug(
-        "RIFE 4x: %d frames (%.1fs)",
+        "RIFE %dx: %d frames (%.1fs)",
+        FIXED_INTERPOLATION_FACTOR,
         len(interp_frames),
         interp_duration,
     )
