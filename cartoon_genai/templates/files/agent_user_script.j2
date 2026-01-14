@@ -2,9 +2,24 @@
 {% include 'partials/model_episode_plan.j2' %}
 {% include 'partials/static_script_previous_events.j2' %}
 {% include 'partials/static_script_previous_ending.j2' %}
+{% include 'partials/static_script_face_slap.j2' %}
+{% include 'partials/static_script_irony_gaps.j2' %}
 {% else %}
 ## Standalone Episode
-Complete emotional arc. Someone must change. No cliffhanger.
+
+**Complete story in one episode.** No cliffhangers, no unresolved threads.
+
+### If User Request specifies characters:
+- Full character arc: want → obstacle → change
+- Resolution: protagonist changed by the end
+- Narrator ratio: 30-50%
+
+### If User Request specifies "narrator only" / "documentary" / "no characters":
+- Narrator carries the entire story
+- Dialogue ONLY for: recovered audio, radio logs, flashback quotes
+- Use `radio` or `flashback` box_type for any dialogue
+- Narrator ratio: 80-100%
+- Focus on: atmosphere, history, mystery, revelation
 {% endif %}
 
 {% include 'partials/model_theme.j2' %}

@@ -17,7 +17,7 @@ from cartoon_genai.script.schemas.script_spec import ScriptSpec
 
 logger = logging.getLogger(__name__)
 
-MAX_ITERATIONS = 3
+MAX_ITERATIONS = 5
 MIN_CRITIC_SCORE = 8
 
 
@@ -73,7 +73,9 @@ async def run_script_pipeline(
             logger.info("[LOREKEEPER] PASSED — no continuity errors")
 
         logger.info("[CRITIC] Reviewing pacing and density...")
-        critic_ctx = CriticContext(script=script, mode=ctx.mode)
+        critic_ctx = CriticContext(
+            script=script, mode=ctx.mode, user_prompt=ctx.user_prompt
+        )
         critique = await review_script(critic_ctx)
 
         _log_critique(critique)
@@ -126,6 +128,7 @@ def _with_revision(
         episode_plan=ctx.episode_plan,
         guest_characters=ctx.guest_characters,
         previous_events=ctx.previous_events,
+        previous_ending=ctx.previous_ending,
         genre=ctx.genre,
         face_slap=ctx.face_slap,
         irony_gaps=ctx.irony_gaps,

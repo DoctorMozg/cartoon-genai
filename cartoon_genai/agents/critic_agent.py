@@ -29,6 +29,7 @@ __all__ = [
 class CriticContext:
     script: ScriptSpec
     mode: str
+    user_prompt: str
     target_duration_sec: int = 75
 
 
@@ -48,15 +49,16 @@ def _get_critic_agent() -> Agent[None, CriticReport]:
 async def review_script(ctx: CriticContext) -> CriticReport:
     logger.info("Reviewing script pacing: %s", ctx.script.title)
 
-    user_prompt = render_template(
+    prompt = render_template(
         "agent_user_critic.j2",
         script=ctx.script,
         mode=ctx.mode,
+        user_prompt=ctx.user_prompt,
         target_duration_sec=ctx.target_duration_sec,
     )
 
     agent = _get_critic_agent()
-    result = await agent.run(user_prompt)
+    result = await agent.run(prompt)
     report: CriticReport = result.output
 
     logger.info(

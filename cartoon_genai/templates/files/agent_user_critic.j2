@@ -4,4 +4,10 @@
 - Scene Count: {{ script.scenes | length }}
 - Target Duration: {{ target_duration_sec }} seconds
 
+## Original Request
+
+{{ user_prompt }}
+
+**Review the script against this request. If request specifies "no characters" or "narrator only", high narrator ratio is expected.**
+
 {% include 'partials/model_script_display.j2' %}

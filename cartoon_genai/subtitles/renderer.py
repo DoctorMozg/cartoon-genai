@@ -10,7 +10,6 @@ from cartoon_genai.subtitles.constants import (
     BOX_MARGIN_BOTTOM_PERCENT,
     BOX_MARGIN_H_PERCENT,
     BOX_PADDING,
-    BOX_TOP_PADDING_FACTOR,
     DEFAULT_BACKGROUND,
     DEFAULT_FONT,
     DEFAULT_NAME_COLOR,
@@ -157,16 +156,17 @@ def get_box_layout(
     box_width = content_width + (padding * 2)
 
     num_lines = len(line_indices)
-    text_height = (num_lines * FONT_SIZE + max(0, num_lines - 1) * LINE_SPACING) * s
-    top_padding = (
-        int(padding * BOX_TOP_PADDING_FACTOR) if character_name else int(padding)
+    sample_bbox = text_font.getbbox("Ag")
+    actual_line_height = sample_bbox[3] - sample_bbox[1]
+    text_height = (
+        num_lines * actual_line_height + max(0, num_lines - 1) * LINE_SPACING * s
     )
-    total_box_height = name_height_val + text_height + top_padding + padding
+    total_box_height = name_height_val + text_height + (padding * 2)
 
     return box_width, int(total_box_height)
 
 
-def render_caption_frame(  # noqa: PLR0913
+def render_caption_frame(  # noqa: PLR0913, PLR0915
     words: list[str],
     word_opacities: list[float],
     box_type: BoxType,
@@ -198,13 +198,10 @@ def render_caption_frame(  # noqa: PLR0913
     content_width = max(max_line_width, name_width)
     natural_width = content_width + (padding * 2)
 
-    top_padding = (
-        int(padding * BOX_TOP_PADDING_FACTOR) if character_name else int(padding)
-    )
     text_height = (
         (n := len(line_indices)) * FONT_SIZE + max(0, n - 1) * LINE_SPACING
     ) * s
-    natural_height = name_height_val + text_height + top_padding + padding
+    natural_height = name_height_val + text_height + (padding * 2)
 
     box_width = override_width if override_width is not None else int(natural_width)
     total_box_height = (
@@ -229,10 +226,17 @@ def render_caption_frame(  # noqa: PLR0913
     draw_box(draw, (box_x1, box_y1, box_x2, box_y2), box_type, fill_hex, box_opacity)
 
     center_x = box_x1 + (box_width // 2)
-    top_padding = (
-        int(padding * BOX_TOP_PADDING_FACTOR) if character_name else int(padding)
+    box_center_y = (box_y1 + box_y2) // 2
+
+    sample_bbox = text_font.getbbox("Ag")
+    actual_line_height = sample_bbox[3] - sample_bbox[1]
+
+    num_lines = len(line_indices)
+    actual_text_height = (
+        num_lines * actual_line_height + max(0, num_lines - 1) * LINE_SPACING * s
     )
-    current_y = box_y1 + top_padding
+    content_height = name_height_val + actual_text_height
+    current_y = box_center_y - (content_height // 2)
 
     if character_name:
         name_x = center_x - (name_width // 2)
@@ -247,6 +251,7 @@ def render_caption_frame(  # noqa: PLR0913
             fill=name_with_opacity,
             stroke_width=s,
             stroke_fill=(0, 0, 0, int(128 * box_opacity)),
+            anchor="lt",
         )
         current_y += name_height_val
 
@@ -266,9 +271,10 @@ def render_caption_frame(  # noqa: PLR0913
                     word,
                     font=text_font,
                     fill=color,
+                    anchor="lt",
                 )
             current_x += _line_width_with_space(word, text_font)
-        current_y += FONT_SIZE * s + (
+        current_y += actual_line_height + (
             0 if i == len(line_indices) - 1 else LINE_SPACING * s
         )
 
