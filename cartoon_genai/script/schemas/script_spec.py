@@ -80,4 +80,4 @@ class TitleCardSpec(BaseModel):
 class ScriptSpec(BaseModel):
     title: str = Field(description="Episode title, punchy and intriguing")
     title_card: TitleCardSpec = Field(description="Title image and social media copy")
-    scenes: list[SceneSpec] = Field(description="List of scenes (20-30)")
+    scenes: list[SceneSpec] = Field(description="List of scenes (15-17)")
