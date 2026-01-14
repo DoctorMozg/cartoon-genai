@@ -32,7 +32,7 @@ class MixSettings(BaseModel):
     dialogue_volume_db: int = Field(default=0, description="Dialogue volume adjustment")
     music_volume_db: int = Field(default=-12, description="Background music volume")
     ambient_volume_db: int = Field(default=-14, description="Location ambient volume")
-    sfx_volume_db: int = Field(default=-6, description="Action SFX volume")
+    sfx_volume_db: int = Field(default=-11, description="Action SFX volume")
     transition_duration: float = Field(default=0.5, description="Transition seconds")
     normalize_target_db: float = Field(
         default=-14.0, description="Normalize all audio to this level"
