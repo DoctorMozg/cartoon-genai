@@ -1,0 +1,20 @@
+## Attempt {{ attempt_num }}
+{% if attempt_num >= 5 %}
+⚠️ **Late attempt** — Drastically simplify, keep only essential elements
+{% elif attempt_num >= 3 %}
+Consider shortening prompt significantly (10-15 words max)
+{% endif %}
+
+## Current Prompt (Failed)
+"{{ current_prompt }}"
+
+## Validation Issues
+{% for issue in issues %}
+- {{ issue }}
+{% endfor %}
+
+## Your Task
+Fix the prompt to address the issues above.
+- Keep 15-25 words (shorter for late attempts)
+- Preserve style/atmosphere keywords
+- Remove contradictory elements

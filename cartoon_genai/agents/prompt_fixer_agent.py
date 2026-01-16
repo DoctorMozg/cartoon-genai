@@ -30,6 +30,10 @@ class FixedPromptSpec(BaseModel):
     )
 
 
+class FixedEntityPrompt(BaseModel):
+    prompt: str = Field(description="Fixed image generation prompt, 15-25 words")
+
+
 @dataclass
 class PreviousAttempt:
     num: int
@@ -95,3 +99,37 @@ async def fix_prompt(ctx: PromptFixerContext) -> FixedPromptSpec:
         fixed.use_char_ref,
     )
     return fixed
+
+
+@cache
+def _get_entity_prompt_fixer_agent() -> Agent[None, FixedEntityPrompt]:
+    system_prompt = render_template("agent_system_entity_prompt_fixer.j2")
+    return Agent(
+        model=get_light_model(),
+        system_prompt=system_prompt,
+        output_type=FixedEntityPrompt,
+        retries=2,
+    )
+
+
+async def fix_entity_prompt(
+    current_prompt: str,
+    issues: list[str],
+    attempt_num: int,
+) -> str:
+    logger.info("Fixing entity prompt (attempt %d)", attempt_num)
+    logger.debug("Issues: %s", issues)
+
+    user_message = render_template(
+        "agent_user_entity_prompt_fixer.j2",
+        current_prompt=current_prompt,
+        issues=issues,
+        attempt_num=attempt_num,
+    )
+
+    agent = _get_entity_prompt_fixer_agent()
+    result = await agent.run(user_message)
+    fixed: FixedEntityPrompt = result.output
+
+    logger.info("Fixed entity prompt: %s", fixed.prompt[:60])
+    return str(fixed.prompt)

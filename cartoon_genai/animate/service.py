@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import random
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -75,12 +76,15 @@ def generate_scene_clip(ctx: ClipContext) -> Path:
         ctx.motion_type, MOTION_PROMPTS[DEFAULT_MOTION_TYPE]
     )
 
+    seed = random.randint(0, 2**32 - 1)
+    logger.debug("Using seed: %d", seed)
+
     video_params = VideoParams(
         image_path=image_path,
         prompt=motion_prompt,
         negative_prompt=MOTION_NEGATIVE,
         output_path=clip_path,
-        seed=ctx.scene.id,
+        seed=seed,
         draft_mode=ctx.draft_mode,
     )
     if ctx.inference_steps is not None:

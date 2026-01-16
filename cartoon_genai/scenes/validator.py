@@ -76,6 +76,7 @@ def _finalize_with_best(
 
 
 EscalateFn = Callable[[str | None], Awaitable[Callable[[str], Awaitable[bytes]]]]
+PromptFixerFn = Callable[[str, list[str], int], Awaitable[str]]
 
 
 @dataclass
@@ -89,6 +90,7 @@ class GenerationContext:
     escalate_fn: EscalateFn | None = None
     is_narrator_scene: bool = False
     shot_type: str | None = None
+    fix_prompt_fn: PromptFixerFn | None = None
 
 
 async def generate_with_validation(ctx: GenerationContext) -> GenerationResult:
@@ -187,6 +189,12 @@ async def generate_with_validation(ctx: GenerationContext) -> GenerationResult:
             char_id = result.recommended_character_id
             logger.info("Escalating: char ref %s", char_id)
             current_generate_fn, escalated = await ctx.escalate_fn(char_id), True
+
+        if ctx.fix_prompt_fn and result.issues:
+            current_prompt = await ctx.fix_prompt_fn(
+                current_prompt, result.issues, attempt_num
+            )
+            logger.info("Fixed prompt: %s", current_prompt[:80])
 
     logger.warning("Max retries (%d) exhausted, selecting best", ctx.max_retries)
     return _finalize_with_best(candidates, ctx, history)

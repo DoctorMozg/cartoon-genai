@@ -4,6 +4,7 @@ import logging
 from pathlib import Path
 
 from cartoon_genai.agents import generate_group
+from cartoon_genai.agents.prompt_fixer_agent import fix_entity_prompt
 from cartoon_genai.flux import ImageParams, get_flux_client
 from cartoon_genai.groups.constants import (
     CHARACTER_PROMPT_SUFFIX,
@@ -109,10 +110,15 @@ async def _generate_entity_image(
         )
         return await client.generate_image(params)
 
+    async def prompt_fixer(prompt: str, issues: list[str], attempt: int) -> str:
+        fixed = await fix_entity_prompt(prompt, issues, attempt)
+        return f"{fixed}, {group.style.art_direction}"
+
     gen_ctx = GenerationContext(
         output_path=output_path,
         expanded_prompt=full_prompt,
         generate_fn=generate_fn,
+        fix_prompt_fn=prompt_fixer,
     )
     result = await generate_with_validation(gen_ctx)
 
@@ -146,10 +152,14 @@ async def _generate_style_image(
         )
         return await client.generate_image(params)
 
+    async def prompt_fixer(p: str, issues: list[str], attempt: int) -> str:
+        return await fix_entity_prompt(p, issues, attempt)
+
     gen_ctx = GenerationContext(
         output_path=output_path,
         expanded_prompt=prompt,
         generate_fn=generate_fn,
+        fix_prompt_fn=prompt_fixer,
     )
     result = await generate_with_validation(gen_ctx)
 

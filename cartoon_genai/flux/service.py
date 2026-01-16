@@ -3,6 +3,7 @@ from __future__ import annotations
 import gc
 import io
 import logging
+import random
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -144,7 +145,9 @@ class FluxClient:
                 params.character_scale,
             )
 
-            generator = torch.Generator(ip_adapter.device).manual_seed(42)
+            seed = random.randint(0, 2**32 - 1)
+            logger.debug("Using seed: %d", seed)
+            generator = torch.Generator(ip_adapter.device).manual_seed(seed)
             images = ip_adapter.pipe(
                 prompt=params.prompt,
                 image_emb=combined_emb,
@@ -157,6 +160,8 @@ class FluxClient:
             image = images[0]
         else:
             pipe = get_pipeline()
+            seed = random.randint(0, 2**32 - 1)
+            logger.debug("Using seed: %d", seed)
             with torch.inference_mode():
                 image = pipe(
                     prompt=params.prompt,
@@ -164,7 +169,7 @@ class FluxClient:
                     height=params.height,
                     num_inference_steps=NUM_INFERENCE_STEPS,
                     guidance_scale=GUIDANCE_SCALE,
-                    generator=torch.Generator(device="cuda").manual_seed(42),
+                    generator=torch.Generator(device="cuda").manual_seed(seed),
                 ).images[0]
 
         buffer = io.BytesIO()
