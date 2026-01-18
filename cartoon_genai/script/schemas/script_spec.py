@@ -48,7 +48,7 @@ class SceneSpec(BaseModel):
     )
     text: str = Field(
         default="",
-        description="Dialogue 2-3 words, or effect name like 'CRUNCH'",
+        description="Text 4-6 words, or effect ONE WORD like 'CRUNCH'",
     )
     description: str = Field(
         description="Literary description: what happens, character intent, context"
@@ -80,4 +80,4 @@ class TitleCardSpec(BaseModel):
 class ScriptSpec(BaseModel):
     title: str = Field(description="Episode title, punchy and intriguing")
     title_card: TitleCardSpec = Field(description="Title image and social media copy")
-    scenes: list[SceneSpec] = Field(description="List of scenes (15-17)")
+    scenes: list[SceneSpec] = Field(description="List of scenes (23-25)")

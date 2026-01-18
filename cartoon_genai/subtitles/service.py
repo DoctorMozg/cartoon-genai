@@ -1,12 +1,12 @@
 from __future__ import annotations
 
+import json
 import logging
 import shutil
 import subprocess
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
-
-from moviepy import VideoFileClip
 
 from cartoon_genai.audio.constants import AUDIO_EXT, DIALOGUE_SUFFIX, SCENE_FILE_PATTERN
 from cartoon_genai.audio.timing import SpeechTiming, load_timing
@@ -24,7 +24,42 @@ from cartoon_genai.subtitles.generator import (
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_FPS = 30.0
+
+@dataclass
+class VideoInfo:
+    duration: float
+    fps: float
+    frame_count: int
+
+
+def _get_video_info(video_path: Path) -> VideoInfo:
+    cmd = [
+        "ffprobe",
+        "-v",
+        "quiet",
+        "-print_format",
+        "json",
+        "-show_streams",
+        "-select_streams",
+        "v:0",
+        str(video_path),
+    ]
+    result = subprocess.run(cmd, capture_output=True, text=True, check=True)  # noqa: S603
+    data = json.loads(result.stdout)
+
+    stream = data["streams"][0]
+    duration = float(stream.get("duration", 0))
+
+    fps_str = stream.get("r_frame_rate", "30/1")
+    if "/" in fps_str:
+        num, den = fps_str.split("/")
+        fps = float(num) / float(den)
+    else:
+        fps = float(fps_str)
+
+    frame_count = int(stream.get("nb_frames", int(duration * fps)))
+
+    return VideoInfo(duration=duration, fps=fps, frame_count=frame_count)
 
 
 def _is_tag_word(word: str) -> bool:
@@ -51,13 +86,12 @@ def _get_character_name(character_id: str, group: Group) -> str | None:
     return character_id.replace("_", " ").title()
 
 
-def add_subtitles_to_clip(  # noqa: PLR0913
+def add_subtitles_to_clip(
     clip_path: Path,
     scene: DialogueScene | EstablishingScene,
     group: Group,
     audio_dir: Path,
     output_path: Path,
-    fps: float = DEFAULT_FPS,
 ) -> Path:
     base_name = SCENE_FILE_PATTERN.format(scene.id)
     dialogue_audio = audio_dir / f"{base_name}{DIALOGUE_SUFFIX}{AUDIO_EXT}"
@@ -87,9 +121,13 @@ def add_subtitles_to_clip(  # noqa: PLR0913
         character_name = None
         box_type = BoxType.SPEECH
 
-    clip = VideoFileClip(str(clip_path))
-    clip_duration = clip.duration
-    clip.close()
+    video_info = _get_video_info(clip_path)
+    logger.debug(
+        "Video info: %.2fs, %.1f fps, %d frames",
+        video_info.duration,
+        video_info.fps,
+        video_info.frame_count,
+    )
 
     with tempfile.TemporaryDirectory() as temp_dir:
         frames_dir = Path(temp_dir) / "frames"
@@ -97,16 +135,17 @@ def add_subtitles_to_clip(  # noqa: PLR0913
             timing=timing,
             box_type=box_type,
             output_dir=frames_dir,
-            fps=fps,
+            fps=video_info.fps,
             character_name=character_name,
-            clip_duration=clip_duration,
+            clip_duration=video_info.duration,
         )
 
         if not frame_paths:
             shutil.copy(clip_path, output_path)
             return output_path
 
-        _overlay_frames_with_ffmpeg(clip_path, frames_dir, output_path, fps)
+        logger.debug("Generated %d subtitle frames", len(frame_paths))
+        _overlay_frames_with_ffmpeg(clip_path, frames_dir, output_path, video_info)
 
     return output_path
 
@@ -115,7 +154,7 @@ def _overlay_frames_with_ffmpeg(
     video_path: Path,
     frames_dir: Path,
     output_path: Path,
-    fps: float,
+    video_info: VideoInfo,
 ) -> None:
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -125,11 +164,13 @@ def _overlay_frames_with_ffmpeg(
         "-i",
         str(video_path),
         "-framerate",
-        str(fps),
+        str(video_info.fps),
+        "-stream_loop",
+        "-1",
         "-i",
         str(frames_dir / "subtitle_%05d.png"),
         "-filter_complex",
-        "[0:v][1:v]overlay=0:0[out]",
+        "[0:v][1:v]overlay=0:0:shortest=1[out]",
         "-map",
         "[out]",
         "-map",
@@ -146,7 +187,10 @@ def _overlay_frames_with_ffmpeg(
     ]
 
     logger.info("Overlaying subtitles on %s", video_path.name)
-    subprocess.run(cmd, check=True, capture_output=True)  # noqa: S603
+    result = subprocess.run(cmd, check=False, capture_output=True, text=True)  # noqa: S603
+    if result.returncode != 0:
+        logger.error("FFmpeg error: %s", result.stderr)
+        raise subprocess.CalledProcessError(result.returncode, cmd)
     logger.info("Created subtitled clip: %s", output_path.name)
 
 
@@ -154,32 +198,29 @@ def add_effect_text_to_clip(
     clip_path: Path,
     scene: EffectScene,
     output_path: Path,
-    fps: float = DEFAULT_FPS,
 ) -> Path:
     if not scene.text:
         logger.debug("No effect text for scene %d, copying clip", scene.id)
         shutil.copy(clip_path, output_path)
         return output_path
 
-    clip = VideoFileClip(str(clip_path))
-    clip_duration = clip.duration
-    clip.close()
+    video_info = _get_video_info(clip_path)
 
     with tempfile.TemporaryDirectory() as temp_dir:
         frames_dir = Path(temp_dir) / "frames"
         frame_paths = generate_effect_frames(
             text=scene.text,
             output_dir=frames_dir,
-            total_duration=clip_duration,
+            total_duration=video_info.duration,
             effect_duration=scene.duration,
-            fps=fps,
+            fps=video_info.fps,
         )
 
         if not frame_paths:
             shutil.copy(clip_path, output_path)
             return output_path
 
-        _overlay_frames_with_ffmpeg(clip_path, frames_dir, output_path, fps)
+        _overlay_frames_with_ffmpeg(clip_path, frames_dir, output_path, video_info)
 
     logger.info("Added effect text '%s' to scene %d", scene.text, scene.id)
     return output_path

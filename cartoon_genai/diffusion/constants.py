@@ -18,7 +18,7 @@ OUTPUT_HEIGHT = 3840
 
 # RIFE interpolation (always 4x to expand 2s → 8s)
 RIFE_MODEL = "rife-v3.1"
-FIXED_INTERPOLATION_FACTOR = 2  # Always 2x: 60 frames → 120 frames (2s → 4s)
+FIXED_INTERPOLATION_FACTOR = 4  # Always 4x: 60 frames → 240 frames (2s → 8s)
 
 # Upscaling (4x from 480x832 → 1920x3328, then Lanczos to 2160x3840)
 UPSCALE_MODEL = "eugenesiow/edsr-base"
