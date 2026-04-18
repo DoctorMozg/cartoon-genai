@@ -1,0 +1,58 @@
+cartoon-genai
+Copyright (c) 2026 Stanislav Gonorovskii
+
+This project is distributed under the MIT License (see LICENSE).
+
+It bundles and interfaces with third-party software and models. The relevant
+attributions are listed below.
+
+================================================================================
+Vendored source files (redistributed under Apache License 2.0)
+================================================================================
+
+The following files in cartoon_genai/flux/ are derived from upstream projects
+released under the Apache License, Version 2.0. A copy of the Apache-2.0
+license is available at http://www.apache.org/licenses/LICENSE-2.0.
+
+  cartoon_genai/flux/pipeline_flux_ipa.py
+    Copyright 2024 Black Forest Labs and The HuggingFace Team.
+    Derived from the `diffusers` FluxPipeline with modifications for
+    IP-Adapter image conditioning.
+
+  cartoon_genai/flux/transformer_flux.py
+    Copyright 2024 Black Forest Labs, The HuggingFace Team and The InstantX Team.
+    Derived from the `diffusers` FluxTransformer2DModel with IP-Adapter hooks.
+
+  cartoon_genai/flux/attention_processor.py
+    IP-Adapter attention processor (`IPAFluxAttnProcessor2_0`) derived from
+    the InstantX IP-Adapter project and `diffusers` normalization layers.
+
+  cartoon_genai/flux/infer_flux_ipa_siglip.py
+    IP-Adapter + SigLIP vision-encoder integration derived from the
+    InstantX IP-Adapter project.
+
+Upstream projects:
+  - diffusers  — https://github.com/huggingface/diffusers  (Apache-2.0)
+  - InstantX IP-Adapter — https://github.com/InstantX-research  (Apache-2.0)
+
+================================================================================
+External models and services
+================================================================================
+
+This project loads or calls the following external models and services at
+runtime. They are NOT redistributed with this repository; their respective
+licenses apply when you download or use them.
+
+  - Anthropic Claude (Opus / Sonnet / Haiku 4.5)   — Anthropic API
+  - ElevenLabs v3 (text-to-speech and SFX)          — ElevenLabs API
+  - black-forest-labs/FLUX.1-dev                    — FLUX.1 [dev] Non-Commercial License
+  - InstantX/FLUX.1-dev-IP-Adapter                  — Apache-2.0
+  - Disty0/Wan2.2-I2V-A14B-SDNQ-uint4-svd-r32       — per upstream Wan2.2 license
+  - google/siglip-so400m-patch14-384                — Apache-2.0
+  - eugenesiow/edsr-base                            — Apache-2.0
+  - facebook/musicgen-*                             — CC-BY-NC-4.0
+  - RIFE (frame interpolation)                      — MIT
+
+Users of this project are responsible for reviewing and complying with the
+license of each model they use. In particular, the FLUX.1 [dev] weights and
+MusicGen weights carry non-commercial terms.
