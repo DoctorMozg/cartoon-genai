@@ -65,3 +65,11 @@ Thumbs.db
 
 /history
 *.mp4
+
+# Dropped from public repo — keep locally only
+docs/
+
+# Fonts are not bundled — users add their own (see README)
+props/*.ttf
+props/*.otf
+props/*.zip
