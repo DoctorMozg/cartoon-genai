@@ -2,7 +2,9 @@
   <img src="props/banner.png" alt="cartoon-genai" width="100%">
 </p>
 
-# cartoon-genai
+# Neon Sheep Stories
+
+Examples of generated content can be seen here: [Neon Sheep Stories](https://www.youtube.com/@NeonSheepStories)
 
 > A research project exploring whether a single-workstation AI pipeline, orchestrated by Claude, can produce short-form animated stories that are actually *interesting* to watch.
 
