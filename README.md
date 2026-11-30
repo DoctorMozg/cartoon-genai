@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="props/banner.png" alt="cartoon-genai" width="100%">
+  <img src="props/neon-sheep-stories.png" alt="Neon Sheep Stories" width="100%">
 </p>
 
 # Neon Sheep Stories
