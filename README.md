@@ -21,7 +21,15 @@ This is not a product. It is an experiment log that happens to be runnable code.
 - **Finishing pass** — EDSR 4× upscaling and RIFE frame interpolation before FFmpeg export.
 - **Reusable "groups"** — characters, locations, and visual style are self-contained assets you can reuse across many episodes.
 
+<p align="center">
+  <img src="props/gifs/groups.gif" alt="One noir_detective group of characters, locations and visual style feeds three episodes with the same cast" width="100%">
+</p>
+
 ## Architecture
+
+<p align="center">
+  <img src="props/gifs/pipeline.gif" alt="A noir prompt flows through the seven stages: script (Claude), scenes (FLUX.1 + IP-Adapter), audio (ElevenLabs v3), animate (Wan2.2 I2V), subtitles, music (MusicGen) and export (EDSR + RIFE + FFmpeg) into a 9:16 video" width="100%">
+</p>
 
 ```mermaid
 flowchart TD
@@ -41,6 +49,14 @@ flowchart TD
 ```
 
 Each stage writes its artifacts and metadata to disk, so any stage can be re-run in isolation. `cartoon episode generate --from <stage>` resumes the pipeline from wherever you left off.
+
+<p align="center">
+  <img src="props/gifs/resume.gif" alt="A run stops at the animate stage; cartoon episode generate with --from animate keeps the finished stages and resumes there" width="100%">
+</p>
+
+<p align="center">
+  <img src="props/gifs/validate.gif" alt="Each generated scene frame is graded by Claude against a keep threshold of 9 out of 10; a prompt fixer rewrites the prompt and retries, up to 7 attempts" width="100%">
+</p>
 
 ## Requirements
 
@@ -69,6 +85,10 @@ uv run cartoon episode generate --project <project_name>
 ```
 
 The final `.mp4` lands under `./output/<project_name>/`.
+
+<p align="center">
+  <img src="props/gifs/quickstart.gif" alt="Terminal running the quickstart: group create, project create, episode generate, then the seven stages light up and the finished video lands in output" width="100%">
+</p>
 
 ## CLI
 
