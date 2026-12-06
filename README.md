@@ -162,6 +162,6 @@ See [`NOTICE`](NOTICE) for full third-party attribution.
 
 ## License
 
-[MIT](LICENSE) © 2026 Stanislav Gonorovskii.
+[Apache-2.0](LICENSE) © 2026 Stanislav Gonorovskii.
 
 Model weights loaded at runtime carry their own licenses — in particular, FLUX.1 [dev] and MusicGen are released under non-commercial terms. You are responsible for reviewing and complying with each model's license for your use case.
