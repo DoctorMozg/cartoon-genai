@@ -4,6 +4,15 @@
 
 # Neon Sheep Stories
 
+<p align="center">
+  <a href="https://github.com/DoctorMozg/cartoon-genai/releases"><img src="https://img.shields.io/github/v/release/DoctorMozg/cartoon-genai?sort=semver&amp;logo=github&amp;label=release&amp;style=flat" alt="GitHub release" /></a>
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.13%2B-1D5EAA?style=flat&amp;logo=python" alt="Python: 3.13+" /></a>
+  <a href="#architecture"><img src="https://img.shields.io/badge/video-9%3A16-6445A3?style=flat" alt="video: 9:16" /></a>
+  <a href="#highlights"><img src="https://img.shields.io/badge/Local%20visuals-126B67?style=flat" alt="Local image + video" /></a>
+  <a href="https://www.youtube.com/@NeonSheepStories"><img src="https://img.shields.io/badge/Watch-A92D3B?style=flat&amp;logo=youtube" alt="Watch examples" /></a>
+  <a href="#license"><img src="https://img.shields.io/badge/license-Apache--2.0-1D5EAA?style=flat" alt="Code license: Apache-2.0" /></a>
+</p>
+
 Examples of generated content can be seen here: [Neon Sheep Stories](https://www.youtube.com/@NeonSheepStories)
 
 > A research project exploring whether a single-workstation AI pipeline, orchestrated by Claude, can produce short-form animated stories that are actually *interesting* to watch.
