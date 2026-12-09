@@ -31,13 +31,13 @@ This is not a product. It is an experiment log that happens to be runnable code.
 - **Reusable "groups"** — characters, locations, and visual style are self-contained assets you can reuse across many episodes.
 
 <p align="center">
-  <img src="props/gifs/groups.gif" alt="One noir_detective group of characters, locations and visual style feeds three episodes with the same cast" width="100%">
+  <img src="assets/gifs/universe.gif" alt="cartoon group create reads a prompt, writes the story bible, draws the mood, character and location style references, then draws and checks every character and location image so later episodes reuse them" width="100%">
 </p>
 
 ## Architecture
 
 <p align="center">
-  <img src="props/gifs/pipeline.gif" alt="A noir prompt flows through the seven stages: script (Claude), scenes (FLUX.1 + IP-Adapter), audio (ElevenLabs v3), animate (Wan2.2 I2V), subtitles, music (MusicGen) and export (EDSR + RIFE + FFmpeg) into a 9:16 video" width="100%">
+  <img src="assets/gifs/episode.gif" alt="cartoon episode generate runs script, scenes, audio, animate, subtitles, music and export in one command, and each step writes its artifact on the way to the final 9:16 video" width="100%">
 </p>
 
 ```mermaid
@@ -60,11 +60,11 @@ flowchart TD
 Each stage writes its artifacts and metadata to disk, so any stage can be re-run in isolation. `cartoon episode generate --from <stage>` resumes the pipeline from wherever you left off.
 
 <p align="center">
-  <img src="props/gifs/resume.gif" alt="A run stops at the animate stage; cartoon episode generate with --from animate keeps the finished stages and resumes there" width="100%">
+  <img src="assets/gifs/script.gif" alt="cartoon script generate drafts the scenes with beats, the lorekeeper checks them against the story bible, the critic asks for a pacing score of 8 or more, and the accepted script is saved to script.yaml" width="100%">
 </p>
 
 <p align="center">
-  <img src="props/gifs/validate.gif" alt="Each generated scene frame is graded by Claude against a keep threshold of 9 out of 10; a prompt fixer rewrites the prompt and retries, up to 7 attempts" width="100%">
+  <img src="assets/gifs/scenes.gif" alt="cartoon scenes generate makes a title card, then the cameraman agent picks a shot and references for each scene and FLUX.1 with IP-Adapter draws it as an 832×1472 frame that Claude checks" width="100%">
 </p>
 
 ## Requirements
@@ -96,7 +96,7 @@ uv run cartoon episode generate --project <project_name>
 The final `.mp4` lands under `./output/<project_name>/`.
 
 <p align="center">
-  <img src="props/gifs/quickstart.gif" alt="Terminal running the quickstart: group create, project create, episode generate, then the seven stages light up and the finished video lands in output" width="100%">
+  <img src="assets/gifs/audio.gif" alt="cartoon audio generate voices each character with its own ElevenLabs voice and adds sound effects, the audio sets each scene's length, and cartoon music generate adds ambience per location and a MusicGen bed" width="100%">
 </p>
 
 ## CLI

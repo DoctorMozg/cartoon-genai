@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- Channel banner, 2560x1440 (YouTube). Text stays inside the 1546x423 band every device shows.
+     Render: google-chrome --headless=new --hide-scrollbars --allow-file-access-from-files --window-size=2560,1440 --screenshot=../banner.png file://$PWD/banner.html -->
+<html lang="en"><head><meta charset="utf-8"><title>banner</title>
+<link rel="stylesheet" href="../../assets/gifs/src/kit/fonts.css">
+<link rel="stylesheet" href="../../assets/gifs/src/kit/tokens.css">
+<style>
+  html, body { margin: 0; inline-size: 2560px; block-size: 1440px; overflow: hidden; background: var(--bg); }
+  body { position: relative; color: var(--ink); font-family: var(--font-body); }
+  .plate { position: absolute; inset-inline-start: 905px; inset-block-start: 150px; inline-size: 1650px; }
+  .text { position: absolute; inset-inline-start: 555px; inset-block-start: 508px; block-size: 423px; inline-size: 760px;
+    display: flex; flex-direction: column; justify-content: center; gap: 20px; }
+  .lockup { display: inline-flex; align-items: flex-end; gap: 16px; }
+  .morse { display: inline-flex; align-items: flex-end; gap: 8px; block-size: 40px; }
+  .morse i { display: block; inline-size: 8px; border-radius: 4px; } /* brand-ok SG-S1: Morse bars of the mark are round-ended by construction */
+  .morse .dash { block-size: 40px; background: var(--ink); }
+  .morse .dot { block-size: 13px; background: var(--signal); }
+  .name { font-family: var(--font-display); font-weight: 700; font-size: 40px; line-height: 40px; letter-spacing: -0.015em; }
+  .by { font-family: var(--font-display); font-weight: 600; font-size: 18px; line-height: 22px; letter-spacing: 0.08em;
+    font-variation-settings: "wdth" 88; text-transform: uppercase; color: var(--ink-dim); }
+  h1 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 104px; line-height: 104px; letter-spacing: -0.03em; white-space: nowrap; }
+  .rule { inline-size: 96px; block-size: 4px; background: var(--ink); }
+  p { margin: 0; font-size: 34px; line-height: 44px; color: var(--ink-soft); max-inline-size: 40ch; }
+</style></head>
+<body>
+  <img class="plate" src="banner-plate.webp" alt="">
+  <div class="text">
+    <span class="lockup" aria-label="cartoon by SGON.AI">
+      <span class="morse"><i class="dash"></i><i class="dot"></i><i class="dash"></i><i class="dot"></i></span>
+      <span class="name">cartoon</span><span class="by">by SGON.AI</span>
+    </span>
+    <h1>Neon Sheep<br>Stories</h1>
+    <div class="rule"></div>
+    <p>Motion comics made by an AI pipeline</p>
+  </div>
+</body></html>

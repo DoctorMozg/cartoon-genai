@@ -1,0 +1,216 @@
+<!doctype html>
+<!-- scenes GIF: `cartoon scenes generate` — a title card, then per scene the cameraman picks a shot, group references steer FLUX, frames come out 9:16. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>scenes GIF</title>
+<link rel="stylesheet" href="kit/fonts.css">
+<link rel="stylesheet" href="kit/tokens.css">
+<link rel="stylesheet" href="video.css">
+<link rel="stylesheet" href="gif.css">
+<style>
+  .ledger { position: absolute; inset-inline-start: 0; inline-size: 640px; inset-block-start: 56px; border-block-start: 3px solid var(--ink); }
+  .row { display: grid; grid-template-columns: 88px 260px 1fr; align-items: center; block-size: 56px; padding-inline-start: 8px; border-block-end: 1px solid var(--rule); font-family: var(--font-code); font-size: 28px; color: var(--ink-dim); }
+  .row.on { background: var(--surface); color: var(--ink); }
+  .cam { padding: 20px 28px; }
+  .cam .head { display: flex; align-items: center; gap: 16px; }
+  .cam .g-text { font-size: 28px; line-height: 36px; margin-block: 8px 16px; }
+  .fl { display: grid; grid-template-columns: 270px 1fr; block-size: 44px; align-items: center; font-family: var(--font-code); font-size: 30px; border-block-start: 1px solid var(--rule); }
+  .fl .k { color: var(--ink-dim); }
+  .pn { padding: 0; inline-size: 180px; block-size: 320px; overflow: hidden; }
+  .pn svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+  .shot { position: absolute; font-size: 21px; }
+  .flux { padding: 16px 28px; display: flex; flex-direction: column; gap: 10px; }
+  .flux .head { display: flex; align-items: center; gap: 16px; }
+  .flux .g-title { font-size: 34px; white-space: nowrap; }
+  .flux .g-text { font-size: 26px; line-height: 34px; }
+  .ref { position: absolute; inline-size: 482px; block-size: 38px; display: flex; align-items: center; gap: 14px; border-block-end: 1px solid var(--rule); font-family: var(--font-code); font-size: 26px; color: var(--ink-dim); }
+  .ref::before { content: ""; inline-size: 14px; block-size: 14px; background: var(--read); flex: none; }
+  .ref.on { color: var(--ink); }
+</style>
+</head>
+<body class="v-card">
+<div class="g-stage">
+  <div class="g-body" id="body">
+    <svg class="g-draw" viewBox="0 0 1792 744" width="1792" height="744">
+      <path id="tie" d="M320 292 V344" stroke="var(--ink)" stroke-width="3" fill="none"/>
+      <path id="trk" stroke="var(--ink)" stroke-width="4" fill="none"/>
+      <g id="reads"></g>
+      <circle id="bead" r="14" fill="var(--signal)" stroke="var(--bg)" stroke-width="4"/>
+    </svg>
+    <div class="ledger" id="ledger"></div>
+  </div>
+</div>
+<script src="/__ffkit/ffkit-page.js"></script>
+<script src="stage.js"></script>
+<script src="gif.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const svgNS = "http://www.w3.org/2000/svg";
+const T0 = 3.0, C = 1.6;
+const PX = (i) => 760 + 213 * i;
+
+// Ids and files follow the noir_detective group (docs/01_GROUP_PLAN.md); shot types are cameraman/schemas.py ShotType.
+const SCENES = [
+  { n: "001", loc: "city_streets", who: "establishing" },
+  { n: "002", loc: "jazz_bar", who: "femme_fatale" },
+  { n: "003", loc: "jazz_bar", who: "detective" },
+  { n: "004", loc: "office", who: "captain" },
+];
+const REFS = ["mood_style.png", "location_style.png", "detective.png", "femme_fatale.png", "captain.png"];
+const KEYS = ["visual_prompt", "shot_type", "use_char_ref", "char_ref_id", "audio_prompt"];
+// One cycle per image: the title card first (scenes/title_card.py), then each scene.
+const CYCLES = [
+  { label: "Title card", agent: "Title card agent", sub: "Reads the title and summary", refs: [0], row: -1, vals: ["…", "", "", "", ""] },
+  { label: "Wide shot", agent: "Cameraman agent", sub: "Reads the neighbouring scenes", refs: [1], row: 0, vals: ["…", "wide_shot", "false", "null", "…"] },
+  { label: "Medium shot", agent: "Cameraman agent", sub: "Reads the neighbouring scenes", refs: [1, 3], row: 1, vals: ["…", "medium_shot", "true", "femme_fatale", "…"] },
+  { label: "Close up", agent: "Cameraman agent", sub: "Reads the neighbouring scenes", refs: [1, 2], row: 2, vals: ["…", "close_up", "true", "detective", "…"] },
+  { label: "Low angle", agent: "Cameraman agent", sub: "Reads the neighbouring scenes", refs: [1, 4], row: 3, vals: ["…", "low_angle", "true", "captain", "…"] },
+];
+// Abstract framing marks per panel (180 x 320): no figures, only where the shot puts its weight.
+const SUBJECTS = [
+  ["M24 24 H156 V296 H24 Z", "M50 150 H130", "M70 176 H110"],
+  ["M0 214 H180", "M14 214 V150 H46 V214", "M58 214 V120 H100 V214", "M112 214 V168 H150 V214"],
+  ["M0 250 H180", "M54 250 V120 H126 V250 M54 120 H126", "M20 250 V272 H160 V250"],
+  ["M34 70 H146 V250 H34 Z", "M90 130 V190 M60 160 H120"],
+  ["M20 320 L72 20", "M160 320 L108 20", "M72 20 H108", "M76 300 V120 H104 V300"],
+];
+
+const mk = (tag, attrs, parent) => {
+  const n = document.createElementNS(svgNS, tag);
+  Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v));
+  parent.append(n);
+  return n;
+};
+const place = (node, x, y, w, h) => {
+  node.style.left = `${x}px`; node.style.top = `${y}px`;
+  if (w) node.style.inlineSize = `${w}px`;
+  if (h) node.style.blockSize = `${h}px`;
+};
+
+G.start({
+  cmd: "cartoon scenes generate -p shadows_of_the_big_city -e 1",
+  duration: T0 + CYCLES.length * C + 2.6,
+  steps: [
+    { at: 0, caption: "The cameraman agent reads the script" },
+    { at: T0, caption: "A title card first, then every scene" },
+    { at: T0 + 2 * C, caption: "Each scene gets its own shot and references" },
+    { at: T0 + 4 * C, caption: "Character references keep faces consistent" },
+    { at: T0 + 5 * C, caption: "Every frame comes out vertical, 9:16" },
+  ],
+  setup() {
+    const body = $("body");
+    const pin = (text, cls, x, y) => { const p = G.el("span", `g-pin ${cls}`, body, text); place(p, x, y); p.style.position = "absolute"; return p; };
+
+    pin("Script scenes", "", 0, 0).id = "p-script";
+    SCENES.forEach((s, i) => {
+      const r = G.el("div", "row", $("ledger"));
+      r.id = `r${i}`;
+      s.n && [s.n, s.loc, s.who].forEach((txt) => G.el("span", "", r, txt));
+    });
+
+    const cam = G.el("div", "g-box cam", body);
+    cam.id = "cam";
+    place(cam, 0, 344, 640, 400);
+    const head = G.el("div", "head", cam);
+    G.el("i", "", head).dataset.icon = "camera";
+    G.el("span", "g-title", head, "Cameraman agent").id = "cam-title";
+    G.el("div", "g-text", cam, "Reads the neighbouring scenes").id = "cam-sub";
+    KEYS.forEach((k, j) => {
+      const f = G.el("div", "fl", cam);
+      G.el("span", "k", f, `${k}:`);
+      G.el("span", "v", f).id = `v${j}`;
+    });
+
+    pin("Frames, 9:16", "", 760, 0);
+    CYCLES.forEach((c, i) => {
+      const lab = pin(c.label, "shot", PX(i), 56);
+      lab.id = `l${i}`;
+      const box = G.el("div", "g-box pn is-idle", body);
+      box.id = `p${i}`;
+      place(box, PX(i), 100);
+      const svg = mk("svg", { viewBox: "0 0 180 320" }, box);
+      [60, 120].forEach((x) => mk("path", { d: `M${x} 0 V320`, stroke: "var(--rule-strong)", "stroke-width": 1.5, fill: "none" }, svg));
+      [107, 213].forEach((y) => mk("path", { d: `M0 ${y} H180`, stroke: "var(--rule-strong)", "stroke-width": 1.5, fill: "none" }, svg));
+      SUBJECTS[i].forEach((d, j) => mk("path", { d, id: `s${i}_${j}`, stroke: "var(--ink)", "stroke-width": 3, fill: "none" }, svg));
+    });
+
+    const flux = G.el("div", "g-box flux", body);
+    flux.id = "flux";
+    place(flux, 760, 520, 490, 224);
+    const fh = G.el("div", "head", flux);
+    G.el("i", "", fh).dataset.icon = "image";
+    G.el("span", "g-title", fh, "FLUX.1 + IP-Adapter");
+    const size = G.el("span", "g-pin", flux, "832 × 1472, 9:16");
+    size.style.fontSize = "28px";
+    G.el("div", "g-text", flux, "Claude checks each frame against the brief");
+
+    const hdr = pin("Group references", "read", 1310, 500);
+    hdr.id = "p-refs";
+    REFS.forEach((name, i) => {
+      const r = G.el("div", "ref", body, name);
+      r.id = `ref${i}`;
+      place(r, 1310, 548 + 38 * i);
+      mk("path", { id: `rd${i}`, d: `M1304 ${548 + 38 * i + 19} H1250`, stroke: "var(--read)", "stroke-width": 3, fill: "none" }, $("reads"));
+    });
+  },
+  render(t) {
+    const { seg, show, draw, DUR, EASE } = G;
+    const c = t < T0 ? -1 : Math.min(CYCLES.length - 1, Math.floor((t - T0) / C));
+    const local = t - (T0 + Math.max(c, 0) * C);
+    const cur = c >= 0 ? CYCLES[c] : null;
+    const finished = t >= T0 + CYCLES.length * C;
+
+    show($("p-script"), t, 0.4);
+    SCENES.forEach((s, i) => {
+      show($(`r${i}`), t, 0.7 + i * 0.15);
+      $(`r${i}`).classList.toggle("on", !!cur && cur.row === i);
+    });
+    show($("cam"), t, 1.4);
+    draw($("tie"), seg(t, 1.8, DUR.word, EASE.track));
+    show($("flux"), t, 1.6);
+    show($("p-refs"), t, 1.8);
+    REFS.forEach((_, i) => {
+      show($(`ref${i}`), t, 1.9 + i * 0.1);
+      const active = !!cur && !finished && cur.refs.includes(i);
+      $(`ref${i}`).classList.toggle("on", active);
+      draw($(`rd${i}`), active ? seg(local, 0.2, DUR.word, EASE.track) : 0);
+    });
+
+    $("cam-title").textContent = cur ? cur.agent : "Cameraman agent";
+    $("cam-sub").textContent = cur ? cur.sub : "Reads the neighbouring scenes";
+    $("cam").classList.toggle("on", !!cur && !finished);
+    KEYS.forEach((_, j) => {
+      const text = cur ? cur.vals[j] : "";
+      G.type($(`v${j}`), text, t, cur ? T0 + c * C + 0.05 + j * 0.1 : 0, 0.03);
+    });
+
+    CYCLES.forEach((cy, i) => {
+      show($(`p${i}`), t, 0.9 + i * 0.1);
+      show($(`l${i}`), t, 0.9 + i * 0.1);
+      const box = $(`p${i}`);
+      const start = T0 + i * C;
+      const done = t >= start + 1.25;
+      box.classList.toggle("is-idle", t < start);
+      box.style.borderColor = t >= start && !done ? "var(--ink)" : "";
+      box.classList.toggle("is-ok", done);
+      const k = seg(t, start + 0.9, 0.5);
+      SUBJECTS[i].forEach((_, j) => draw($(`s${i}_${j}`), k));
+    });
+
+    // Gold bead: from the agent into FLUX, then up to the panel it fills.
+    const trk = $("trk"), bead = $("bead");
+    if (c < 0) {
+      trk.style.opacity = 0; bead.style.opacity = 0;
+      return;
+    }
+    trk.style.opacity = 1; bead.style.opacity = 1;
+    trk.setAttribute("d", `M640 640 H1000 V480 H${PX(c) + 90} V420`);
+    const pt = draw(trk, seg(local, 0.3, 0.75, EASE.track));
+    bead.setAttribute("cx", pt.x);
+    bead.setAttribute("cy", pt.y);
+  },
+});
+</script>
+</body>
+</html>

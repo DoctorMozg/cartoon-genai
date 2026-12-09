@@ -1,0 +1,256 @@
+<!doctype html>
+<!-- script GIF: `cartoon script generate` loops writer, lorekeeper and critic until the script is accepted. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>script GIF</title>
+<link rel="stylesheet" href="kit/fonts.css">
+<link rel="stylesheet" href="kit/tokens.css">
+<link rel="stylesheet" href="video.css">
+<link rel="stylesheet" href="gif.css">
+<style>
+  .at { position: absolute; }
+  .agent { inline-size: 380px; block-size: 160px; top: 64px; display: flex; flex-direction: column; justify-content: space-between; }
+  .agent .head { display: flex; align-items: center; gap: 16px; }
+  .agent .sub { font-size: 26px; line-height: 32px; color: var(--ink-soft); }
+  .agent .g-status { font-size: 26px; }
+  .agent.on { border-color: var(--ink); }
+
+  .panel { position: absolute; inset-inline: 0; inset-block-start: 340px; block-size: 404px; opacity: 0; }
+  .ledger { position: absolute; border-block-start: 3px solid var(--ink); }
+  .row { display: grid; align-items: center; gap: 16px; block-size: 56px; border-block-end: 1px solid var(--rule);
+    border-inline-start: 8px solid transparent; padding-inline: 16px 0; }
+  .row.is-ok { border-inline-start-color: var(--ok); }
+  .row.is-fail { border-inline-start-color: var(--danger); }
+  .row .f { font-size: 28px; color: var(--ink-soft); white-space: nowrap; }
+  .row .f.code { font-family: var(--font-code); font-size: 26px; color: var(--ink); }
+  .row .f.dim { color: var(--ink-dim); }
+  .row .g-status { font-size: 24px; justify-self: end; }
+  .head-row { display: grid; align-items: end; gap: 16px; block-size: 40px; padding-inline: 24px 0; border-block-end: 1px solid var(--rule-strong); }
+  .head-row .g-label { font-size: 24px; line-height: 32px; }
+
+  .cols-ship { grid-template-columns: 420px 1fr auto; }
+  .cols-scene { grid-template-columns: 120px 460px 300px 1fr; }
+  .cols-check { grid-template-columns: 1fr auto; }
+  .cols-score { grid-template-columns: 1fr 160px auto; }
+  .cols-file { grid-template-columns: 860px 1fr auto; }
+  .cols-scene .f.beat { font-weight: 700; color: var(--ink); }
+  .cols-score .val { font-size: 28px; font-weight: 700; justify-self: end; }
+
+  .feedback { inline-size: 872px; }
+  .feedback .g-code { font-size: 26px; line-height: 36px; white-space: pre; }
+</style>
+</head>
+<body class="v-card">
+<div class="g-stage">
+  <div class="g-body" id="body">
+    <svg class="g-draw" viewBox="0 0 1792 744" width="1792" height="744">
+      <path d="M190 24 H1600" stroke="var(--rule-strong)" stroke-width="3" fill="none"/>
+      <path id="trk" d="M190 24 H1600" stroke="var(--ink)" stroke-width="4" fill="none"/>
+      <path d="M190 24 V64 M660 24 V64 M1130 24 V64 M1600 24 V64" stroke="var(--ink)" stroke-width="3" fill="none"/>
+      <path d="M1130 224 V264 H190 V230 M178 242 L190 230 L202 242" stroke="var(--rule-strong)" stroke-width="3" fill="none"/>
+      <path d="M660 224 V264" stroke="var(--rule-strong)" stroke-width="3" fill="none"/>
+      <path id="loopL" d="M660 224 V264 H190 V230 M178 242 L190 230 L202 242" stroke="var(--ink)" stroke-width="4" fill="none"/>
+      <path id="loopC" d="M1130 224 V264 H190 V230 M178 242 L190 230 L202 242" stroke="var(--ink)" stroke-width="4" fill="none"/>
+      <circle id="bead" r="14" fill="var(--signal)" stroke="var(--bg)" stroke-width="4"/>
+    </svg>
+
+    <div class="g-box agent at" id="a0" style="left:0">
+      <div class="head"><i data-icon="pen-line"></i><span class="g-title">Writer</span></div>
+      <div class="sub">Drafts the scenes</div><span class="g-status idle">Waiting</span>
+    </div>
+    <div class="g-box agent at" id="a1" style="left:470px">
+      <div class="head"><i data-icon="book-open"></i><span class="g-title">Lorekeeper</span></div>
+      <div class="sub">Checks the story bible</div><span class="g-status idle">Waiting</span>
+    </div>
+    <div class="g-box agent at" id="a2" style="left:940px">
+      <div class="head"><i data-icon="gauge"></i><span class="g-title">Critic</span></div>
+      <div class="sub">Pacing, needs 8 of 10</div><span class="g-status idle">Waiting</span>
+    </div>
+    <div class="g-box agent at" id="a3" style="left:1410px">
+      <div class="head"><i data-icon="scroll-text"></i><span class="g-title">Script</span></div>
+      <div class="sub">script.yaml</div><span class="g-status idle">Waiting</span>
+    </div>
+    <span class="g-pin idle at" id="loop-pin" style="left:330px;top:276px">Rejected scripts go back, 5 rounds at most</span>
+
+    <!-- 1: project -->
+    <div class="panel" id="p0">
+      <span class="g-pin at" style="left:0;top:0">Once per series</span>
+      <div class="g-box is-ink at" style="left:0;top:44px;width:1792px;padding-block:12px">
+        <span class="g-code">cartoon project create --group noir_detective --prompt prompts/noir_series.txt</span>
+      </div>
+      <div class="ledger" id="l0" style="left:0;top:140px;width:1792px"></div>
+    </div>
+
+    <!-- 2: draft -->
+    <div class="panel" id="p1">
+      <span class="g-pin at" style="left:0;top:0">Example scenes</span>
+      <span class="g-pin idle at" style="left:1230px;top:0">23 to 25 scenes in all</span>
+      <div class="ledger" id="l1" style="left:0;top:48px;width:1792px">
+        <div class="head-row cols-scene"><span class="g-label">Scene</span><span class="g-label">Location</span><span class="g-label">Type</span><span class="g-label">Beat</span></div>
+      </div>
+    </div>
+
+    <!-- 3: lorekeeper -->
+    <div class="panel" id="p2">
+      <span class="g-pin at" style="left:0;top:0">Continuity checks</span>
+      <div class="ledger" id="l2" style="left:0;top:48px;width:860px"></div>
+      <span class="g-pin danger at" id="fb2-pin" style="left:920px;top:0">Example feedback</span>
+      <div class="g-box is-fail feedback at" id="fb2" style="left:920px;top:48px"><span class="g-code">Fix these CONTINUITY ERRORS:
+- [timeline] Scene 7: &lt;what clashes with the bible&gt;
+  → &lt;suggested fix&gt;</span></div>
+    </div>
+
+    <!-- 4: critic -->
+    <div class="panel" id="p3">
+      <span class="g-pin at" style="left:0;top:0">Pacing review, example run</span>
+      <div class="ledger" id="l3" style="left:0;top:48px;width:860px"></div>
+      <span class="g-pin danger at" id="fb3-pin" style="left:920px;top:0">Example feedback</span>
+      <div class="g-box is-fail feedback at" id="fb3" style="left:920px;top:48px"><span class="g-code">PACING SCORE: 6/10 — needs improvement
+Fix these issues:
+- Scene 3 [weak_hook]: &lt;description&gt;
+  → &lt;suggestion&gt;</span></div>
+    </div>
+
+    <!-- 5: output -->
+    <div class="panel" id="p4">
+      <span class="g-pin ok at" style="left:0;top:0">Accepted, then saved</span>
+      <div class="ledger" id="l4" style="left:0;top:48px;width:1792px"></div>
+    </div>
+  </div>
+</div>
+<script src="/__ffkit/ffkit-page.js"></script>
+<script src="stage.js"></script>
+<script src="gif.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+
+// Loop and thresholds follow script/pipeline.py (MAX_ITERATIONS 5, MIN_CRITIC_SCORE 8); beats and types follow script_spec.py.
+const S = [0, 3.2, 5.8, 8.8, 12.6];
+const P = [0.6, 3.5, 5.9, 8.9, 12.7];
+const X = [190, 660, 1130, 1600];
+const MOVES = [[5.8, 6.3, 0, 1], [7.2, 7.9, 1, 0], [8.3, 8.7, 0, 1], [8.8, 9.3, 1, 2], [10.7, 11.4, 2, 0], [11.7, 12.2, 0, 2], [12.7, 13.2, 2, 3]];
+
+const PROJECT = [["project.yaml", "Name, group and mode", "Written"], ["prompt.txt", "Copy of the series prompt", "Written"],
+  ["series.yaml", "Arc phases, episodes and cliffhangers", "Written"], ["group.yaml", "Read from library/noir_detective/", "Loaded"]];
+const SCENES = [["01", "city_streets", "Establishing", "Hook"], ["02", "office", "Dialogue", "Conflict"],
+  ["07", "jazz_bar", "Dialogue", "Complication"], ["15", "office", "Dialogue", "Decision"], ["24", "city_streets", "Effect", "Ending"]];
+const CHECKS = ["Character", "Location", "Timeline", "Loop", "Secret"];
+const REVIEW = ["Hook", "Cliffhanger", "Pattern interrupt", "Pacing score"];
+const FILES = [["output/shadows_of_the_big_city/01_<title>/script.yaml", "Accepted script, scenes with beats", "Saved"],
+  ["output/shadows_of_the_big_city/story_bible.yaml", "Bible updater adds loops and secrets", "Updated"],
+  ["history/critics/<time>_<title>.yaml", "Every critic review is kept", "Saved"]];
+
+function mk(parent, cls, cells) {
+  const r = G.el("div", `row ${cls}`, parent);
+  const nodes = cells.map(([text, kind]) => G.el("span", kind, r, text));
+  return { r, nodes };
+}
+const st = (o, cls, text) => { const n = o.nodes[o.nodes.length - 1]; n.className = `g-status ${cls}`; n.textContent = text; };
+const edge = (o, e) => { o.r.classList.toggle("is-ok", e === "ok"); o.r.classList.toggle("is-fail", e === "fail"); };
+
+function agent(node, state, word) {
+  node.classList.toggle("is-idle", state === "idle");
+  node.classList.toggle("on", state === "on");
+  node.classList.toggle("is-ok", state === "ok");
+  node.classList.toggle("is-fail", state === "fail");
+  const s = node.querySelector(".g-status");
+  s.className = `g-status ${state === "idle" ? "idle" : state === "ok" ? "ok" : state === "fail" ? "danger" : ""}`;
+  s.textContent = word;
+}
+
+let r0, r1, r2, r3, r4;
+
+G.start({
+  cmd: "cartoon script generate -p shadows_of_the_big_city -e 1",
+  duration: 14.2,
+  steps: [
+    { at: S[0], caption: "A project ties a series plan to the universe" },
+    { at: S[1], caption: "The writer drafts the scenes, each with a beat" },
+    { at: S[2], caption: "The lorekeeper checks it against the story bible" },
+    { at: S[3], caption: "The critic wants a pacing score of 8 or more" },
+    { at: S[4], caption: "The accepted script is saved to script.yaml" },
+  ],
+  setup() {
+    r0 = PROJECT.map(([f, d, s]) => mk($("l0"), "cols-ship", [[f, "f code"], [d, "f"], [s, "g-status ok"]]));
+    r1 = SCENES.map(([n, l, ty, b]) => mk($("l1"), "cols-scene", [[n, "f dim"], [l, "f code"], [ty, "f"], [b, "f beat"]]));
+    r2 = CHECKS.map((c) => mk($("l2"), "cols-check", [[c, "f"], ["Waiting", "g-status idle"]]));
+    r3 = REVIEW.map((c) => mk($("l3"), "cols-score", [[c, "f"], ["", "val"], ["Waiting", "g-status idle"]]));
+    r4 = FILES.map(([f, d, s]) => mk($("l4"), "cols-file", [[f, "f code"], [d, "f"], [s, "g-status ok"]]));
+  },
+  render(t) {
+    const { seg, show, draw, DUR, EASE } = G;
+    const win = (a, b) => t >= a && t < b;
+
+    // agent boxes and their states over time
+    [0, 1, 2, 3].forEach((i) => show($(`a${i}`), t, 0.7 + i * 0.25));
+    agent($("a0"), t < 3.4 ? "idle" : win(3.4, 5.7) ? "on" : win(7.9, 8.3) || win(11.4, 11.7) ? "on" : "ok", t < 3.4 ? "Waiting" : win(3.4, 5.7) ? "Drafting" : win(7.9, 8.3) || win(11.4, 11.7) ? "Revising" : "Drafted");
+    agent($("a1"), t < 6.3 ? "idle" : win(6.3, 6.9) ? "on" : win(6.9, 8.7) ? "fail" : "ok", t < 6.3 ? "Waiting" : win(6.3, 6.9) ? "Checking" : win(6.9, 8.7) ? "Rejected" : "Passed");
+    agent($("a2"), t < 9.3 ? "idle" : win(9.3, 9.9) ? "on" : win(9.9, 12.3) ? "fail" : "ok", t < 9.3 ? "Waiting" : win(9.3, 9.9) ? "Scoring" : win(9.9, 12.3) ? "Rejected" : "Accepted");
+    agent($("a3"), t < 13.2 ? "idle" : "ok", t < 13.2 ? "Waiting" : "Saved");
+    show($("loop-pin"), t, 0.9);
+    $("loop-pin").classList.toggle("idle", t < 7.2);
+    draw($("loopL"), seg(t, 7.2, 0.7, EASE.track));
+    draw($("loopC"), seg(t, 10.7, 0.7, EASE.track));
+
+    // panels swap in place
+    P.forEach((p, i) => {
+      const out = i < P.length - 1 ? seg(t, P[i + 1] - 0.2, DUR.dot) : 0;
+      $(`p${i}`).style.opacity = seg(t, p, DUR.dot) * (1 - out);
+    });
+
+    // 1: project files
+    r0.forEach((o, i) => { show(o.r, t, 1.4 + i * 0.35, DUR.dash); edge(o, t >= 1.7 + i * 0.35 ? "ok" : ""); });
+
+    // 2: draft scenes
+    r1.forEach((o, i) => { show(o.r, t, 3.9 + i * 0.3, DUR.dash); });
+
+    // 3: continuity, timeline is the flagged row
+    r2.forEach((o, i) => {
+      show(o.r, t, 6.0 + i * 0.1, DUR.dash);
+      if (i === 2) {
+        if (t < 6.4) st(o, "idle", "Waiting"), edge(o, "");
+        else if (t < 6.9) st(o, "", "Checking"), edge(o, "");
+        else if (t < 8.7) st(o, "danger", "Rejected"), edge(o, "fail");
+        else st(o, "ok", "Passed"), edge(o, "ok");
+      } else if (t < 6.3 + i * 0.1) st(o, "idle", "Waiting"), edge(o, "");
+      else st(o, "ok", "Passed"), edge(o, "ok");
+    });
+    const fb2 = seg(t, 7.0, DUR.dot) * (1 - seg(t, 8.5, DUR.dot));
+    $("fb2").style.opacity = fb2;
+    $("fb2-pin").style.opacity = fb2;
+
+    // 4: critic review, two rounds
+    const round1 = [["Weak", "danger", "fail", ""], ["Strong", "ok", "ok", ""], ["Yes", "ok", "ok", ""], ["Rejected", "danger", "fail", "6 / 10"]];
+    const round2 = [["Effective", "ok", "ok", ""], ["Strong", "ok", "ok", ""], ["Yes", "ok", "ok", ""], ["Accepted", "ok", "ok", "8 / 10"]];
+    r3.forEach((o, i) => {
+      show(o.r, t, 9.0 + i * 0.1, DUR.dash);
+      const [word, cls, e, val] = t >= 12.3 ? round2[i] : round1[i];
+      const shown = t >= 9.9 + i * 0.15;
+      if (shown) { st(o, cls, word); edge(o, e); o.nodes[1].textContent = val; }
+      else { st(o, "idle", "Waiting"); edge(o, ""); o.nodes[1].textContent = ""; }
+    });
+    const fb3 = seg(t, 10.5, DUR.dot) * (1 - seg(t, 12.1, DUR.dot));
+    $("fb3").style.opacity = fb3;
+    $("fb3-pin").style.opacity = fb3;
+
+    // 5: saved files
+    r4.forEach((o, i) => { show(o.r, t, 13.0 + i * 0.3, DUR.dash); edge(o, t >= 13.2 + i * 0.3 ? "ok" : ""); });
+
+    // gold bead rides the spine; the ink trace keeps the furthest reach
+    let x = X[0];
+    let reach = X[0];
+    MOVES.forEach(([a, b, from, to]) => {
+      const k = seg(t, a, b - a, EASE.track);
+      x += (X[to] - X[from]) * k;
+      if (to > from) reach = Math.max(reach, X[from] + (X[to] - X[from]) * k);
+    });
+    draw($("trk"), (reach - X[0]) / (X[3] - X[0]));
+    $("bead").setAttribute("cx", x);
+    $("bead").setAttribute("cy", 24);
+    $("bead").style.opacity = seg(t, 0.6, DUR.dash);
+  },
+});
+</script>
+</body>
+</html>

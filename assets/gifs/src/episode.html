@@ -1,0 +1,113 @@
+<!doctype html>
+<!-- episode GIF: `cartoon episode generate` runs all seven steps, script to export, and every step leaves its artifact. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>episode GIF</title>
+<link rel="stylesheet" href="kit/fonts.css">
+<link rel="stylesheet" href="kit/tokens.css">
+<link rel="stylesheet" href="video.css">
+<link rel="stylesheet" href="gif.css">
+<style>
+  .st { inline-size: 232px; block-size: 200px; padding: 16px 20px; display: flex; flex-direction: column; justify-content: space-between; }
+  .st .g-label { font-size: 26px; line-height: 32px; }
+  .st .g-title { font-size: 36px; line-height: 44px; }
+  .st.on { border-color: var(--ink); }
+  .ledger { position: absolute; inset-inline: 0; inset-block-start: 392px; border-block-start: 3px solid var(--ink); }
+  .row { display: grid; grid-template-columns: 96px 1fr 260px; align-items: center; block-size: 48px; border-block-end: 1px solid var(--rule); }
+  .row .n { font-family: var(--font-display); font-weight: 600; font-size: 26px; letter-spacing: 0.08em; font-variation-settings: "wdth" 88; color: var(--ink-dim); }
+  .row .f { font-family: var(--font-code); font-size: 28px; color: var(--ink-soft); }
+  .row .g-status { font-size: 24px; justify-self: end; }
+</style>
+</head>
+<body class="v-card">
+<div class="g-stage">
+  <div class="g-body" id="body">
+    <svg class="g-draw" viewBox="0 0 1792 744" width="1792" height="744">
+      <path d="M116 300 H1676" stroke="var(--rule-strong)" stroke-width="3" fill="none"/>
+      <path id="trk" d="M116 300 H1676" stroke="var(--ink)" stroke-width="4" fill="none"/>
+      <g id="ties"></g>
+      <circle id="bead" r="14" fill="var(--signal)" stroke="var(--bg)" stroke-width="4"/>
+    </svg>
+    <div id="stations"></div>
+    <div class="ledger" id="ledger"></div>
+  </div>
+</div>
+<script src="/__ffkit/ffkit-page.js"></script>
+<script src="stage.js"></script>
+<script src="gif.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+// Step names and artifact paths follow cartoon_genai/cli/episode.py and the stage constants.
+const STEPS = [
+  { name: "Script", icon: "scroll-text", file: "script.yaml" },
+  { name: "Scenes", icon: "image", file: "scenes/*.png" },
+  { name: "Audio", icon: "mic", file: "audio/*.wav" },
+  { name: "Animate", icon: "film", file: "clips/*.mp4" },
+  { name: "Subtitles", icon: "captions", file: "subtitled/*.mp4" },
+  { name: "Music", icon: "music", file: "audio/background_music.wav" },
+  { name: "Export", icon: "clapperboard", file: "final/Shadows of the big city - Episode 01: ….mp4" },
+];
+const T0 = 2.4, STEP = 1.5;
+const X = (i) => 116 + i * 260;
+
+G.start({
+  cmd: "cartoon episode generate -p shadows_of_the_big_city -e 1",
+  duration: T0 + STEPS.length * STEP + 1.2,
+  steps: [
+    { at: 0, caption: "One command runs the whole episode" },
+    { at: T0, caption: "Script, then a picture for every scene" },
+    { at: T0 + 2 * STEP, caption: "Voices first, so clips match the timing" },
+    { at: T0 + 4 * STEP, caption: "Subtitles and a music bed on top" },
+    { at: T0 + 6 * STEP, caption: "Out comes a vertical 9:16 episode" },
+  ],
+  setup() {
+    const svgNS = "http://www.w3.org/2000/svg";
+    STEPS.forEach((st, i) => {
+      const box = G.el("div", "g-box st is-idle", $("stations"));
+      box.id = `s${i}`;
+      box.style.left = `${i * 260}px`;
+      box.style.top = "0px";
+      G.el("span", "g-label", box, String(i + 1).padStart(2, "0"));
+      const icon = G.el("i", "", box);
+      icon.dataset.icon = st.icon;
+      G.el("span", "g-title", box, st.name);
+      const tie = document.createElementNS(svgNS, "path");
+      tie.setAttribute("d", `M${X(i)} 200 V300`);
+      tie.setAttribute("stroke", "var(--ink)");
+      tie.setAttribute("stroke-width", "3");
+      tie.setAttribute("fill", "none");
+      tie.id = `t${i}`;
+      $("ties").append(tie);
+      const row = G.el("div", "row", $("ledger"));
+      row.id = `r${i}`;
+      G.el("span", "n", row, String(i + 1).padStart(2, "0"));
+      G.el("span", "f", row, st.file);
+      G.el("span", "g-status ok", row, i === STEPS.length - 1 ? "9:16 ready" : "Written");
+    });
+  },
+  render(t) {
+    const { seg, show, draw, DUR, EASE } = G;
+    STEPS.forEach((st, i) => show($(`s${i}`), t, 0.6 + i * 0.12));
+    const run = (t - T0) / STEP;
+    const k = Math.max(0, Math.min(STEPS.length - 1, run));
+    const x = X(0) + (X(STEPS.length - 1) - X(0)) * (k / (STEPS.length - 1));
+    draw($("trk"), (x - X(0)) / (X(STEPS.length - 1) - X(0)));
+    $("bead").setAttribute("cx", x);
+    $("bead").setAttribute("cy", 300);
+    $("bead").style.opacity = seg(t, T0 - 0.4, DUR.dash);
+    STEPS.forEach((st, i) => {
+      const start = T0 + i * STEP;
+      const done = start + STEP * 0.8;
+      const box = $(`s${i}`);
+      box.classList.toggle("is-idle", t < start);
+      box.classList.toggle("on", t >= start && t < done);
+      box.classList.toggle("is-ok", t >= done);
+      draw($(`t${i}`), seg(t, start, DUR.word, EASE.track));
+      show($(`r${i}`), t, done);
+    });
+  },
+});
+</script>
+</body>
+</html>

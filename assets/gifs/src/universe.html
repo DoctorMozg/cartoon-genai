@@ -1,0 +1,235 @@
+<!doctype html>
+<!-- universe GIF: `cartoon group create` turns one prompt into a bible, three style references and checked cast and place images. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>universe GIF</title>
+<link rel="stylesheet" href="kit/fonts.css">
+<link rel="stylesheet" href="kit/tokens.css">
+<link rel="stylesheet" href="video.css">
+<link rel="stylesheet" href="gif.css">
+<style>
+  .at { position: absolute; }
+  .box-head { display: flex; align-items: center; gap: 16px; }
+  .box-head .g-code { font-size: 28px; line-height: 40px; font-weight: 500; }
+  .note { font-size: 26px; line-height: 36px; color: var(--ink-soft); }
+  .note.dim { color: var(--ink-dim); }
+  .lines { margin-block-start: 8px; }
+
+  .ledger { position: absolute; border-block-start: 3px solid var(--ink); }
+  .row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 16px; border-block-end: 1px solid var(--rule);
+    border-inline-start: 8px solid transparent; padding-inline: 16px 0; }
+  .row.is-ok { border-inline-start-color: var(--ok); }
+  .row.is-fail { border-inline-start-color: var(--danger); }
+  .row .f { font-size: 28px; color: var(--ink-soft); white-space: nowrap; }
+  .row .f.code { font-family: var(--font-code); font-size: 24px; color: var(--ink); }
+  .row .g-status { font-size: 24px; }
+  .plan .row { block-size: 48px; }
+  .cast .row { block-size: 52px; }
+  .tries .row { block-size: 52px; }
+  .tries .f, .reuse .f { font-size: 26px; }
+  .reuse .row { block-size: 48px; }
+</style>
+</head>
+<body class="v-card">
+<div class="g-stage">
+  <div class="g-body" id="body">
+    <svg class="g-draw" viewBox="0 0 1792 744" width="1792" height="744">
+      <path d="M0 690 H1792" stroke="var(--rule-strong)" stroke-width="3" fill="none"/>
+      <path id="trk" d="M0 690 H1792" stroke="var(--ink)" stroke-width="4" fill="none"/>
+      <g id="stops"></g>
+      <path id="c-bible" d="M560 604 H590 V123 H620" stroke="var(--ink)" stroke-width="3" fill="none"/>
+      <path id="c-rail" d="M650 198 V511" stroke="var(--ink)" stroke-width="3" fill="none"/>
+      <path id="c-char" d="M650 325 H690" stroke="var(--ink)" stroke-width="3" fill="none"/>
+      <path id="c-loc" d="M650 511 H690" stroke="var(--ink)" stroke-width="3" fill="none"/>
+      <path id="c-cs" d="M1180 325 H1205 V129 H1240" stroke="var(--ink)" stroke-width="3" fill="none"/>
+      <path id="c-ls" d="M1180 511 H1225 V285 H1240" stroke="var(--ink)" stroke-width="3" fill="none"/>
+      <circle id="bead" r="14" fill="var(--signal)" stroke="var(--bg)" stroke-width="4"/>
+    </svg>
+
+    <!-- left: prompt, then the bible it becomes -->
+    <span class="g-pin at" id="pin-l" style="left:0;top:0">Prompt</span>
+    <div class="g-box at" id="prompt" style="left:0;top:48px;width:560px;height:220px">
+      <div class="box-head"><i data-icon="file-text"></i><span class="g-code">prompts/noir_detective.txt</span></div>
+      <div class="lines">
+        <div class="note">A noir universe in 1930s New York</div>
+        <div class="note">Detective, femme fatale, captain</div>
+        <div class="note">8 locations, streets to a metro</div>
+      </div>
+    </div>
+    <span class="g-pin at" id="pin-b" style="left:0;top:296px">Plan, then group.yaml</span>
+    <div class="ledger plan" id="bible" style="left:0;top:340px;width:560px"></div>
+
+    <!-- middle: style references -->
+    <span class="g-pin at" id="pin-m" style="left:620px;top:0">Style references</span>
+    <div class="g-box at" id="mood" style="left:620px;top:48px;width:560px;height:150px">
+      <div class="box-head"><i data-icon="palette"></i><span class="g-code">mood_style.png</span></div>
+      <div class="note">Light and colour grade, no subjects</div>
+    </div>
+    <div class="g-box at" id="chs" style="left:690px;top:250px;width:490px;height:150px">
+      <div class="box-head"><i data-icon="user"></i><span class="g-code">character_style.png</span></div>
+      <div class="note">A neutral face, clean skin</div>
+      <div class="note dim">Starts from the mood image</div>
+    </div>
+    <div class="g-box at" id="lcs" style="left:690px;top:436px;width:490px;height:150px">
+      <div class="box-head"><i data-icon="map-pin"></i><span class="g-code">location_style.png</span></div>
+      <div class="note">A generic street or interior</div>
+      <div class="note dim">Starts from the mood image</div>
+    </div>
+
+    <!-- right: cast and places, then the retry and reuse panels -->
+    <span class="g-pin at" id="pin-r" style="left:1240px;top:0">Cast and places</span>
+    <div class="ledger cast" id="cast" style="left:1240px;top:48px;width:552px"></div>
+    <div class="at" id="tries" style="left:1240px;top:392px;width:552px">
+      <span class="g-pin">Example run: detective</span>
+      <div class="ledger tries" id="tries-l" style="position:relative;margin-block-start:12px"></div>
+      <div class="note dim" id="tries-n" style="margin-block-start:8px;font-size:24px">Up to 7 tries, then the best one is kept</div>
+    </div>
+    <div class="at" id="reuse" style="left:1240px;top:392px;width:552px">
+      <span class="g-pin ok">Reused by every episode</span>
+      <div class="ledger reuse" id="reuse-l" style="position:relative;margin-block-start:12px"></div>
+    </div>
+  </div>
+</div>
+<script src="/__ffkit/ffkit-page.js"></script>
+<script src="stage.js"></script>
+<script src="gif.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const svgNS = "http://www.w3.org/2000/svg";
+
+// Field names follow GroupSpec (groups/schemas/group_spec.py); entity ids are the XX_SAMPLES.md noir output.
+const BIBLE = ["Creative plan", "Backstory and setting", "Theme and viewpoint",
+  "Characters, want and need", "Locations and sound", "Style and 3 references"];
+const CAST = ["detective", "femme_fatale", "captain", "city_streets", "jazz_bar", "office"];
+const TRIES = [["Validator flags the image", "Retry", "danger"], ["Prompt fixer rewrites it", "", ""], ["Score 9 of 10 or more", "Accepted", "ok"]];
+const REUSE = [["library/noir_detective/", "Saved", true], ["Script: bible, cast and places"], ["Scenes: style image and portraits"], ["Voices and music from the group"]];
+
+const STOPS = [0, 360, 720, 1080, 1440];
+const STOP_NAMES = ["Prompt", "Bible", "Style", "Images", "Reuse"];
+const S = [0, 3.2, 5.8, 8.4, 12.0];
+
+// A status square renders even when empty, so rows without a status get no status node.
+function row(parent, label, { code = false, status } = {}) {
+  const r = G.el("div", "row", parent);
+  G.el("span", code ? "f code" : "f", r, label);
+  const st = status === undefined ? null : G.el("span", "g-status", r, status);
+  return { r, st };
+}
+function setStatus(o, cls, text, edge) {
+  o.st.className = `g-status ${cls}`;
+  o.st.textContent = text;
+  o.r.classList.toggle("is-ok", edge === "ok");
+  o.r.classList.toggle("is-fail", edge === "fail");
+}
+
+let bible, cast, tries, reuse, pins;
+
+G.start({
+  cmd: "cartoon group create --prompt prompts/noir_detective.txt",
+  duration: 14.2,
+  steps: [
+    { at: S[0], caption: "One prompt describes a whole world" },
+    { at: S[1], caption: "Claude plans the story, then writes the bible" },
+    { at: S[2], caption: "Three style references fix the look" },
+    { at: S[3], caption: "Each cast and place image is drawn and checked" },
+    { at: S[4], caption: "Every later episode reuses this universe" },
+  ],
+  setup() {
+    bible = BIBLE.map((l) => row($("bible"), l, { status: "Written" }));
+    cast = CAST.map((id) => row($("cast"), id, { code: true, status: "Queued" }));
+    tries = TRIES.map(([l, s]) => row($("tries-l"), l, { status: s ? "" : undefined }));
+    reuse = REUSE.map(([l, s]) => row($("reuse-l"), l, { code: !!s, status: s }));
+    pins = STOP_NAMES.map((n, i) => {
+      const p = G.el("span", "g-pin idle", $("body"), n);
+      p.style.position = "absolute";
+      p.style.left = `${STOPS[i]}px`;
+      p.style.top = "706px";
+      const tick = document.createElementNS(svgNS, "path");
+      tick.setAttribute("d", `M${STOPS[i] + 7} 678 V702`);
+      tick.setAttribute("stroke", "var(--ink)");
+      tick.setAttribute("stroke-width", "3");
+      $("stops").append(tick);
+      return p;
+    });
+  },
+  render(t) {
+    const { seg, show, draw, DUR, EASE } = G;
+
+    // step 1: the prompt
+    show($("pin-l"), t, 0.5);
+    show($("prompt"), t, 0.6);
+    $("prompt").classList.toggle("is-ok", t >= S[1]);
+
+    // step 2: the bible, one row per field
+    show($("pin-b"), t, S[1]);
+    $("bible").style.opacity = seg(t, S[1], DUR.dash);
+    bible.forEach((o, i) => {
+      show(o.r, t, S[1] + 0.2 + i * 0.4);
+      const done = t >= S[1] + 0.5 + i * 0.4;
+      setStatus(o, done ? "ok" : "idle", done ? "Written" : "Writing", done ? "ok" : "");
+    });
+
+    // step 3: mood first, the other two start from it
+    show($("pin-m"), t, S[2]);
+    show($("mood"), t, S[2] + 0.1);
+    draw($("c-bible"), seg(t, S[2], DUR.phrase, EASE.track));
+    draw($("c-rail"), seg(t, S[2] + 0.7, DUR.word, EASE.track));
+    draw($("c-char"), seg(t, S[2] + 1.0, DUR.dash, EASE.track));
+    draw($("c-loc"), seg(t, S[2] + 1.0, DUR.dash, EASE.track));
+    show($("chs"), t, S[2] + 1.1);
+    show($("lcs"), t, S[2] + 1.4);
+    $("mood").classList.toggle("is-ok", t >= S[2] + 0.9);
+    $("chs").classList.toggle("is-ok", t >= S[2] + 1.9);
+    $("lcs").classList.toggle("is-ok", t >= S[2] + 2.1);
+
+    // step 4: images, with one example retry
+    show($("pin-r"), t, S[3]);
+    $("cast").style.opacity = seg(t, S[3], DUR.dash);
+    draw($("c-cs"), seg(t, S[3], DUR.word, EASE.track));
+    draw($("c-ls"), seg(t, S[3], DUR.word, EASE.track));
+    cast.forEach((o, i) => {
+      show(o.r, t, S[3] + 0.1 + i * 0.12);
+      if (i === 0) {
+        if (t < 9.0) setStatus(o, "idle", "Drawing");
+        else if (t < 10.2) setStatus(o, "danger", "Retry", "fail");
+        else setStatus(o, "ok", "Accepted", "ok");
+      } else if (t < 10.4 + i * 0.2) setStatus(o, "idle", "Queued");
+      else setStatus(o, "ok", "Accepted", "ok");
+    });
+    const tOn = seg(t, 9.0, DUR.dash) * (1 - seg(t, 11.6, DUR.dash));
+    $("tries").style.opacity = tOn;
+    tries.forEach((o, i) => {
+      const at = [9.0, 9.6, 10.2][i];
+      show(o.r, t, at);
+      if (i === 0) setStatus(o, "danger", "Retry", "fail");
+      if (i === 2) setStatus(o, "ok", "Accepted", "ok");
+    });
+    show($("tries-n"), t, 10.6);
+
+    // step 5: what later stages read from the group
+    const rOn = seg(t, S[4], DUR.dash);
+    $("reuse").style.opacity = rOn;
+    reuse.forEach((o, i) => {
+      show(o.r, t, S[4] + 0.2 + i * 0.35);
+      o.r.classList.toggle("is-ok", t >= S[4] + 0.5 + i * 0.35);
+      if (o.st) setStatus(o, "ok", "Saved", t >= S[4] + 0.5 ? "ok" : "");
+    });
+
+    // gold bead rides the spine from stop to stop
+    const x = STOPS.reduce((acc, sx, i) => (i === 0 ? sx : acc + (sx - STOPS[i - 1]) * seg(t, S[i], DUR.phrase, EASE.track)), 0) + 7;
+    draw($("trk"), x / 1792);
+    $("bead").setAttribute("cx", x);
+    $("bead").setAttribute("cy", 690);
+    $("bead").style.opacity = seg(t, 0.4, DUR.dash);
+    const cur = S.reduce((c, s, i) => (t >= s ? i : c), 0);
+    pins.forEach((p, i) => {
+      p.classList.toggle("idle", i > cur);
+      p.classList.toggle("ok", i < cur);
+      p.style.opacity = seg(t, 0.4, DUR.dash);
+    });
+  },
+});
+</script>
+</body>
+</html>

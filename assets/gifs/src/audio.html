@@ -1,0 +1,201 @@
+<!doctype html>
+<!-- audio GIF: `cartoon audio generate` voices every line and adds SFX, `cartoon music generate` layers ambience and a bed; scene length comes from the audio. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>audio GIF</title>
+<link rel="stylesheet" href="kit/fonts.css">
+<link rel="stylesheet" href="kit/tokens.css">
+<link rel="stylesheet" href="video.css">
+<link rel="stylesheet" href="gif.css">
+<style>
+  .rule { position: absolute; inset-inline: 0; inset-block-start: 56px; border-block-start: 3px solid var(--ink); }
+  .lane { position: absolute; inset-inline: 0; block-size: 76px; border-block-end: 1px solid var(--rule); }
+  .lane .g-pin { position: absolute; inset-inline-start: 0; inset-block-start: 8px; font-size: 26px; }
+  .sub { position: absolute; inset-inline-start: 0; inset-block-start: 44px; display: flex; align-items: center; gap: 12px; font-family: var(--font-code); font-size: 22px; color: var(--ink-dim); }
+  .sub::before { content: ""; inline-size: 12px; block-size: 12px; background: var(--read); }
+  .col { position: absolute; inset-block-start: 16px; font-family: var(--font-code); font-size: 22px; color: var(--ink-dim); white-space: nowrap; }
+  .clip { padding: 0; block-size: 56px; overflow: hidden; }
+  .clip svg { position: absolute; inset-block-start: 0; inset-inline-start: 0; block-size: 52px; }
+  .clip .tag { position: absolute; inset-inline-start: 10px; inset-block-start: 10px; padding: 4px 10px; background: var(--surface); border: 1px solid var(--rule-strong); border-radius: 2px;
+    font-family: var(--font-display); font-weight: 600; font-size: 22px; line-height: 1; letter-spacing: 0.08em; font-variation-settings: "wdth" 88; text-transform: uppercase; white-space: nowrap; }
+  .clip .tag.code { font-family: var(--font-code); font-weight: 400; letter-spacing: 0; font-variation-settings: normal; text-transform: none; font-size: 22px; }
+  .blab { padding: 6px 16px; block-size: 44px; font-family: var(--font-code); font-size: 22px; text-align: center; white-space: nowrap; }
+  .note { position: absolute; font-size: 24px; line-height: 32px; color: var(--ink-soft); }
+</style>
+</head>
+<body class="v-card">
+<div class="g-stage">
+  <div class="g-body" id="body">
+    <svg class="g-draw" viewBox="0 0 1792 744" width="1792" height="744" id="svg"></svg>
+  </div>
+</div>
+<script src="/__ffkit/ffkit-page.js"></script>
+<script src="stage.js"></script>
+<script src="gif.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const svgNS = "http://www.w3.org/2000/svg";
+const CMD2 = "cartoon music generate -p shadows_of_the_big_city -e 1";
+const X0 = 360, TAIL = 56;
+const V0 = 2.7, VSTEP = 0.55;       // voices
+const S0 = 5.2, SSTEP = 0.5;        // sound effects
+const B0 = 7.6, BSTEP = 0.3;        // scene length brackets
+const MUS_AT = 9.8;                 // second command
+const A0 = 11.3, M0 = 12.7, SWAP = 13.4;
+
+// Names and ids follow the noir_detective group (docs/01_GROUP_PLAN.md). Timings and SFX prompts are illustrative.
+const SCENES = [
+  { n: "001", loc: "city_streets", w: 340, lane: 0, sfx: "Rain, thunder" },
+  { n: "002", loc: "jazz_bar", w: 420, lane: 2, sfx: "Glass clink" },
+  { n: "003", loc: "jazz_bar", w: 380, lane: 1, sfx: "Lighter click" },
+  { n: "004", loc: "office", w: 292, lane: 3, sfx: "Door creak" },
+];
+let acc = X0;
+SCENES.forEach((s) => { s.x = acc; acc += s.w; });
+const LANES = [
+  { name: "Narrator", sub: "voice_id" },
+  { name: "Jack Marlowe", sub: "voice_id" },
+  { name: "Vivian Cross", sub: "voice_id" },
+  { name: "Captain Burke", sub: "voice_id" },
+  { name: "Sound effects", sub: "audio_prompt" },
+  { name: "Ambient", sub: "ambient_prompt" },
+  { name: "Music", sub: "music_prompt" },
+];
+const LANE_Y = (i) => 59 + 76 * i;
+const AMBIENT = [
+  { loc: "city_streets", from: 0, to: 0 },
+  { loc: "jazz_bar", from: 1, to: 2 },
+  { loc: "office", from: 3, to: 3 },
+];
+
+const place = (node, x, y, w) => {
+  node.style.left = `${x}px`; node.style.top = `${y}px`;
+  if (w) node.style.inlineSize = `${w}px`;
+};
+const mk = (tag, attrs, parent) => {
+  const n = document.createElementNS(svgNS, tag);
+  Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v));
+  parent.append(n);
+  return n;
+};
+// Bars at a fixed 8px pitch; env shapes the loudness along the clip, level is its peak.
+function waveSvg(parent, w, seed, level, env) {
+  const h = 52;
+  const svg = mk("svg", { width: w, height: h, viewBox: `0 0 ${w} ${h}` }, parent);
+  const n = Math.floor((w - 12) / 8);
+  let d = "";
+  for (let i = 0; i < n; i++) {
+    const a = level * env(i / Math.max(1, n - 1)) * (0.3 + 0.7 * Math.abs(Math.sin(i * 0.9 + seed) * Math.cos(i * 0.37 + seed * 1.7)));
+    const half = Math.max(2, a * (h - 14)) / 2;
+    d += `M${10 + i * 8} ${h / 2 - half} V${h / 2 + half}`;
+  }
+  mk("path", { d, stroke: "var(--ink)", "stroke-width": 3, fill: "none" }, svg);
+  return svg;
+}
+const speech = (u) => Math.min(1, 0.25 + 3 * u * (1 - u) * 1.6);
+const fadeOut = (u) => (u < 0.65 ? 1 : Math.max(0.1, 1 - (u - 0.65) / 0.35));
+const flat = () => 1;
+const swell = (u) => 0.6 + 0.4 * Math.sin(u * Math.PI * 2);
+
+function addClip(parent, id, x, y, w, tag, opts, seed, level, env) {
+  const box = G.el("div", "g-box clip", parent);
+  box.id = id;
+  place(box, x, y, w);
+  waveSvg(box, w - 4, seed, level, env);
+  if (tag) G.el("span", `tag${opts.code ? " code" : ""}`, box, tag);
+  return box;
+}
+
+// A clip is gold only while its audio is being made, then it settles to a plain box.
+function runClip(t, id, at, dur) {
+  const box = $(id);
+  const k = G.seg(t, at, dur, G.EASE.linear);
+  G.show(box, t, at, G.DUR.dash);
+  box.classList.toggle("is-turn", t >= at && t < at + dur + 0.12);
+  box.querySelector("svg").style.clipPath = `inset(0 ${(1 - k) * 100}% 0 0)`;
+}
+
+G.start({
+  cmd: "cartoon audio generate -p shadows_of_the_big_city -e 1",
+  duration: 14.4,
+  steps: [
+    { at: 0, caption: "Each character speaks in their own voice" },
+    { at: 5.0, caption: "Sound effects follow the cameraman's audio prompt" },
+    { at: 7.4, caption: "The mix sets how long each scene runs" },
+    { at: 9.6, caption: "Music adds ambience per location and a bed" },
+    { at: SWAP, caption: "Export cuts every clip to these lengths" },
+  ],
+  setup() {
+    const body = $("body");
+    G.el("div", "rule", body);
+    LANES.forEach((l, i) => {
+      const lane = G.el("div", "lane", body);
+      lane.id = `ln${i}`;
+      place(lane, 0, LANE_Y(i));
+      G.el("span", "g-pin", lane, l.name);
+      G.el("span", "sub", lane, l.sub);
+    });
+    const ill = G.el("span", "g-pin idle", body, "Illustrative timings");
+    ill.style.position = "absolute"; ill.style.fontSize = "24px"; place(ill, 0, 14);
+    ill.id = "ill";
+
+    SCENES.forEach((s, i) => {
+      const c = G.el("span", "col", body, `${s.n}  ${s.loc}`);
+      c.id = `col${i}`;
+      place(c, s.x + 12, 16);
+      if (i > 0) mk("path", { d: `M${s.x} 0 V${LANE_Y(7) - 3}`, stroke: "var(--rule-strong)", "stroke-width": 1.5, fill: "none" }, $("svg"));
+    });
+
+    SCENES.forEach((s, i) => {
+      addClip(body, `v${i}`, s.x + 4, LANE_Y(s.lane) + 10, s.w - TAIL - 8, null, {}, i * 2.3, 0.95, speech);
+      addClip(body, `x${i}`, s.x + 4, LANE_Y(4) + 10, s.w - 8, s.sfx, {}, i * 1.7 + 4, 0.55, fadeOut);
+    });
+    AMBIENT.forEach((a, i) => {
+      const x = SCENES[a.from].x + 4;
+      const w = SCENES[a.to].x + SCENES[a.to].w - 4 - x;
+      addClip(body, `a${i}`, x, LANE_Y(5) + 10, w, a.loc, { code: true }, i * 3.1, 0.3, flat);
+    });
+    addClip(body, "m", X0 + 4, LANE_Y(6) + 10, acc - X0 - 8, "MusicGen bed", {}, 7, 0.5, swell);
+
+    SCENES.forEach((s, i) => {
+      const x1 = s.x + 4, x2 = s.x + s.w - 4;
+      mk("path", { id: `br${i}`, d: `M${x1} 654 V676 M${x1} 665 H${x2} M${x2} 654 V676`, stroke: "var(--ink)", "stroke-width": 3, fill: "none" }, $("svg"));
+      const lab = G.el("div", "g-box is-ok blab", body);
+      lab.id = `bl${i}`;
+      place(lab, x1, 690, s.w - 8);
+    });
+    const sl = G.el("span", "g-pin", body, "Scene length");
+    sl.id = "sl"; sl.style.position = "absolute"; place(sl, 0, 650);
+    const sn = G.el("div", "note", body, "Dialogue plus a silent tail");
+    sn.id = "sn"; place(sn, 0, 690);
+  },
+  render(t, p, f, s) {
+    const { seg, show, draw, DUR, EASE } = G;
+    if (t >= MUS_AT) {
+      const typing = G.type(s.g.cmdNode, CMD2, t, MUS_AT + 0.2, 0.03);
+      s.g.cursor.style.opacity = typing || t < MUS_AT + 0.2 ? 1 : 0;
+    }
+
+    show($("ill"), t, 0.3);
+    LANES.forEach((_, i) => show($(`ln${i}`), t, 0.5 + i * 0.12));
+    SCENES.forEach((_, i) => show($(`col${i}`), t, 0.6 + i * 0.12));
+
+    SCENES.forEach((sc, i) => {
+      runClip(t, `v${i}`, V0 + i * VSTEP, 0.5);
+      runClip(t, `x${i}`, S0 + i * SSTEP, 0.45);
+      const at = B0 + i * BSTEP;
+      draw($(`br${i}`), seg(t, at, DUR.word, EASE.track));
+      show($(`bl${i}`), t, at + 0.25);
+      $(`bl${i}`).textContent = t < SWAP ? `scene_${sc.n}_base.wav` : `scene_${sc.n}.wav`;
+    });
+    show($("sl"), t, B0 - 0.1);
+    show($("sn"), t, B0 - 0.1);
+
+    AMBIENT.forEach((_, i) => runClip(t, `a${i}`, A0 + i * 0.45, 0.4));
+    runClip(t, "m", M0, 0.7);
+  },
+});
+</script>
+</body>
+</html>
