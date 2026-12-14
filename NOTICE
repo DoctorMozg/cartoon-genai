@@ -1,7 +1,8 @@
 cartoon-genai
 Copyright (c) 2026 Stanislav Gonorovskii
 
-This project is distributed under the Apache License, Version 2.0 (see LICENSE).
+This project is distributed under the MIT License (see LICENSE), except the
+vendored files listed below, which stay under the Apache License, Version 2.0.
 
 It bundles and interfaces with third-party software and models. The relevant
 attributions are listed below.
@@ -11,8 +12,8 @@ Vendored source files (redistributed under Apache License 2.0)
 ================================================================================
 
 The following files in cartoon_genai/flux/ are derived from upstream projects
-released under the Apache License, Version 2.0. A copy of the Apache-2.0
-license is available at http://www.apache.org/licenses/LICENSE-2.0.
+released under the Apache License, Version 2.0, and remain under it. A copy of
+the license is in cartoon_genai/flux/LICENSE.
 
   cartoon_genai/flux/pipeline_flux_ipa.py
     Copyright 2024 Black Forest Labs and The HuggingFace Team.

@@ -10,7 +10,7 @@
   <a href="#architecture"><img src="https://img.shields.io/badge/video-9%3A16-6445A3?style=flat" alt="video: 9:16" /></a>
   <a href="#highlights"><img src="https://img.shields.io/badge/Local%20visuals-126B67?style=flat" alt="Local image + video" /></a>
   <a href="https://www.youtube.com/@NeonSheepStories"><img src="https://img.shields.io/badge/Watch-A92D3B?style=flat&amp;logo=youtube" alt="Watch examples" /></a>
-  <a href="#license"><img src="https://img.shields.io/badge/license-Apache--2.0-1D5EAA?style=flat" alt="Code license: Apache-2.0" /></a>
+  <a href="#license"><img src="https://img.shields.io/badge/license-MIT-1D5EAA?style=flat" alt="Code license: MIT" /></a>
 </p>
 
 Examples of generated content can be seen here: [Neon Sheep Stories](https://www.youtube.com/@NeonSheepStories)
@@ -171,6 +171,6 @@ See [`NOTICE`](NOTICE) for full third-party attribution.
 
 ## License
 
-[Apache-2.0](LICENSE) © 2026 Stanislav Gonorovskii.
+[MIT](LICENSE) © 2026 Stanislav Gonorovskii. Files vendored in `cartoon_genai/flux/` stay under [Apache-2.0](cartoon_genai/flux/LICENSE).
 
 Model weights loaded at runtime carry their own licenses — in particular, FLUX.1 [dev] and MusicGen are released under non-commercial terms. You are responsible for reviewing and complying with each model's license for your use case.

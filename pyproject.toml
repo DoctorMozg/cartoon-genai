@@ -3,8 +3,8 @@ name = "cartoon-genai"
 version = "0.1.0"
 description = "Automated generation of short-form animated content in motion comic style"
 readme = "README.md"
-license = "Apache-2.0"
-license-files = ["LICENSE", "NOTICE"]
+license = "MIT AND Apache-2.0"
+license-files = ["LICENSE", "NOTICE", "cartoon_genai/flux/LICENSE"]
 requires-python = ">=3.13"
 dependencies = [
     "pydantic-ai>=1.36.0",
